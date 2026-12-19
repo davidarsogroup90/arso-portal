@@ -271,7 +271,7 @@
       h('div', { class: 'foto' }, icono('camara', 'currentColor', 22), nombreFoto, foto),
       h('label', { class: 'check', for: 'urg' }, urg, h('span', {}, h('span', { style: 'display:block;font-weight:600' }, t('urgente')), h('span', { class: 'muted small' }, t('urgenteHint')))),
       boton, msg,
-      h('p', { class: 'muted small', style: 'text-align:center;margin:0;line-height:1.6' }, t('emergencia'), h('br'), `${t('otras')} ${C.telefono || ''}`));
+      h('p', { class: 'muted small', style: 'text-align:center;margin:0;line-height:1.6' }, t('emergencia'), h('br'), t('otras'), ' ', C.telefono ? h('a', { href: 'tel:+1' + C.telefono.replace(/\D/g, '').slice(-10) }, C.telefono) : ''));
     pinta(h('div', { class: 'wrap' }, encabezadoVolver(t('reportar')), h('main', {}, form)));
   }
 
