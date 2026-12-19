@@ -134,6 +134,13 @@ drop policy if exists msg_admin_cambiar on public.mensajes;
 create policy msg_admin_cambiar on public.mensajes for update to authenticated
   using (public.es_admin()) with check (public.es_admin());
 
+-- Permisos de tabla para quien inició sesión (las reglas de arriba deciden qué filas ve).
+-- Los proyectos nuevos de Supabase no los dan solos.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.admins, public.inquilinos, public.pagos, public.reportes, public.mensajes to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.mi_email(), public.es_admin(), public.mi_inquilino_id() to authenticated;
+
 -- Los visitantes sin sesión no tocan nada.
 revoke all on public.admins, public.inquilinos, public.pagos, public.reportes, public.mensajes from anon;
 
