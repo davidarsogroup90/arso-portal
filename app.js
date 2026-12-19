@@ -94,9 +94,10 @@
     if (error) throw error;
     return data;
   }
+  const detalle = (e) => h('p', { class: 'muted small', style: 'margin:0;overflow-wrap:anywhere' }, 'Detalle: ' + [e && e.status, e && (e.code || e.name), e && (e.message || String(e))].filter(Boolean).join(' · '));
   function fallo(e) {
     console.error(e);
-    pinta(h('div', { class: 'wrap stack', style: 'padding-top:40px' }, aviso(t('error'), true),
+    pinta(h('div', { class: 'wrap stack', style: 'padding-top:40px' }, aviso(t('error'), true), detalle(e),
       h('button', { class: 'btn claro', onclick: () => render() }, 'Reintentar / Retry')));
   }
   function cambiarIdioma() { lang = lang === 'es' ? 'en' : 'es'; localStorage.setItem('arso-lang', lang); document.documentElement.lang = lang; render(); }
@@ -158,7 +159,8 @@
       boton.disabled = true; msg.replaceChildren();
       const { error } = await sb.auth.signInWithOtp({ email: email.value.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } });
       boton.disabled = false;
-      msg.replaceChildren(error ? aviso(error.status === 429 ? 'Espera un minuto antes de pedir otro enlace.' : t('error'), true) : aviso(t('enlaceEnviado')));
+      if (error) console.error(error);
+      msg.replaceChildren(...(error ? [aviso(error.status === 429 ? 'Espera un minuto antes de pedir otro enlace.' : t('error'), true), detalle(error)] : [aviso(t('enlaceEnviado'))]));
     } },
       h('label', { class: 'campo', for: 'email' }, t('correo'), email), boton);
     pinta(h('div', { class: 'wrap' },
