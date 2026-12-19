@@ -1,0 +1,104 @@
+# Portal de inquilinos de Arso Group: guía para ponerlo en marcha
+
+Esta guía es para alguien que no programa. Son 5 pasos y toman entre 30 y 45 minutos.
+Todo es gratis para empezar.
+
+**Qué hace el portal**
+
+- **Inquilinos (celular):** ven cuánto deben y tocan "Pagar renta", reportan problemas con foto y te mandan mensajes. Está en español y en inglés.
+- **Arso Group (computadora o celular):** ve quién pagó este mes y marca los pagos, atiende los reportes y contesta mensajes. También agrega inquilinos.
+- **Entrada sin contraseña:** cada persona escribe su correo y le llega un enlace para entrar. Solo pueden entrar los correos que tú registres.
+
+---
+
+## Paso 1. Crear la base de datos en Supabase
+
+1. Entra a **supabase.com** y crea una cuenta. Puedes entrar con Google.
+2. Toca **New project**.
+   - **Name:** `arso-portal`
+   - **Database password:** toca "Generate" y guárdala en tu gestor de contraseñas. No la compartas con nadie.
+   - **Region:** `West US`
+3. Espera unos 2 minutos a que el proyecto esté listo.
+
+## Paso 2. Cargar las tablas y las reglas de seguridad
+
+1. En el menú de la izquierda abre **SQL Editor** y toca **New query**.
+2. Abre el archivo `supabase/schema.sql` de este proyecto, copia **todo** su contenido, pégalo y toca **Run**.
+   Debe decir "Success".
+3. Abre otra **New query** y pega esta línea, cambiando el correo por el tuyo (en minúsculas):
+
+   ```sql
+   insert into public.admins (email) values ('tu-correo@gmail.com');
+   ```
+
+   Toca **Run**. Repite la línea con otro correo si otra persona de Arso Group también va a administrar.
+
+## Paso 3. Configurar el correo que envía los enlaces de entrada
+
+El correo que trae Supabase de fábrica solo manda unos pocos mensajes por hora y solo a tu equipo. Para tus inquilinos necesitas conectar tu propio correo. Lo más sencillo es usar Gmail:
+
+1. En tu cuenta de Google, activa la **verificación en dos pasos** (myaccount.google.com, sección Seguridad).
+2. En esa misma sección busca **Contraseñas de aplicaciones**, crea una llamada `Portal Arso` y copia la clave de 16 letras.
+3. En Supabase ve a **Authentication › Emails › SMTP Settings** y activa **Enable custom SMTP**:
+   - **Sender email:** tu Gmail
+   - **Sender name:** `Arso Group`
+   - **Host:** `smtp.gmail.com`
+   - **Port:** `465`
+   - **Username:** tu Gmail
+   - **Password:** la clave de 16 letras del punto 2
+4. Toca **Save**.
+
+Opcional: en **Authentication › Emails › Templates › Magic Link** puedes traducir el correo, por ejemplo con el asunto "Tu enlace para entrar al portal de Arso Group".
+
+## Paso 4. Mándame dos datos
+
+En Supabase ve a **Project Settings › API** y copia:
+
+- **Project URL**, que se ve así: `https://abcdxyz.supabase.co`
+- **anon public key**, una clave larga que empieza con `eyJ`
+
+Estas dos **sí** se pueden compartir: están hechas para ir dentro de la página.
+**Nunca** compartas la `service_role` key ni la contraseña de la base de datos.
+
+Con esos dos datos yo completo el archivo `config.js`.
+
+## Paso 5. Publicar la página (GitHub Pages)
+
+1. Yo subo el código a tu repositorio de GitHub.
+2. En GitHub, dentro del repositorio, ve a **Settings › Pages**.
+   En **Branch** elige `main` y la carpeta `/ (root)`, y toca **Save**.
+3. En 1 o 2 minutos aparece la dirección de tu portal, algo como
+   `https://tu-usuario.github.io/arso-portal/`.
+4. De vuelta en Supabase, ve a **Authentication › URL Configuration**:
+   - **Site URL:** pega esa dirección.
+   - **Redirect URLs:** agrega la misma dirección.
+
+¡Listo! Abre la dirección, escribe tu correo y entra como administrador.
+
+---
+
+## Uso diario
+
+**Agregar a un inquilino:** ve a **Inquilinos › Agregar inquilino** y llena nombre, correo, propiedad, renta y día de pago. Luego mándale la dirección del portal y dile que entre con ese correo.
+
+**Enlace para pagar (opcional):** si cobras con Stripe, crea un "Payment Link" por el monto de la renta y pégalo en el campo **Enlace para pagar** del inquilino. El botón "Pagar renta" lo abrirá. Si lo dejas vacío, el inquilino verá: "Paga como siempre lo haces".
+
+**Marcar un pago:** en **Resumen › Pagos del mes**, toca **Marcar pagado**. El inquilino lo verá en su portal.
+
+**Reportes:** toca un reporte para ver la foto y cambiar su estado (Recibido, En proceso o Terminado). El inquilino ve el estado en su inicio.
+
+**Mensajes:** toca el nombre del inquilino para ver la conversación y contestar. La pantalla se actualiza sola cada 10 segundos.
+
+**Si alguien deja de rentar:** abre su ficha, quita **Activo** y guarda. Ya no podrá entrar.
+
+## Lo que no hace todavía (se puede agregar después)
+
+- Avisarte por correo o mensaje de texto cuando llega un reporte o un mensaje. Por ahora hay que abrir el portal.
+- Cobrar y registrar el pago solo. Por ahora tú marcas el pago, o usas el enlace de Stripe.
+- Usar tu propio dominio, como `portal.arsogroup.com`. GitHub Pages lo permite cuando compres el dominio.
+
+## Seguridad
+
+- Cada inquilino solo puede ver sus propios datos, reportes, fotos y mensajes. Esto lo controla la base de datos, no la página.
+- Un inquilino no puede marcar pagos, cambiar su renta ni cambiar el estado de un reporte.
+- Las fotos se guardan en una carpeta privada. Solo las ven el inquilino que las subió y Arso Group.
