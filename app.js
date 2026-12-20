@@ -25,6 +25,8 @@
       reporteTexto: 'Arso Group ya lo recibió. Te avisaremos por mensaje.', alInicio: 'Volver al inicio', escribe: 'Escribe un mensaje…', enviar: 'Enviar',
       sinMensajes: 'Escríbenos aquí cualquier duda.', fotoGrande: 'La foto pesa más de 10 MB. Elige otra.', error: 'Algo falló. Revisa tu conexión e inténtalo otra vez.',
       estados: { nuevo: 'Recibido', en_proceso: 'En proceso', terminado: 'Terminado' }, ahora: 'Ahora',
+      miContrato: 'Mi contrato', contratoTermina: 'Tu contrato termina el', contratoDesde: 'Empezó el', contratoVencido: 'Tu contrato terminó el',
+      contratoRenovar: 'Si quieres renovar, mándanos un mensaje.', misDocumentos: 'Mis documentos', contratoYDocs: 'Contrato y documentos', abrir: 'Abrir', contrato: 'Contrato',
     },
     en: {
       otroIdioma: 'Español', entrarTitulo: 'Tenant portal', entrarTexto: 'Enter your email and we will send you a link to sign in. No password needed.',
@@ -39,6 +41,8 @@
       reporteTexto: 'Arso Group received it. We will message you.', alInicio: 'Back to home', escribe: 'Write a message…', enviar: 'Send',
       sinMensajes: 'Write to us here with any question.', fotoGrande: 'The photo is larger than 10 MB. Choose another one.', error: 'Something went wrong. Check your connection and try again.',
       estados: { nuevo: 'Received', en_proceso: 'In progress', terminado: 'Done' }, ahora: 'Now',
+      miContrato: 'My lease', contratoTermina: 'Your lease ends on', contratoDesde: 'Started on', contratoVencido: 'Your lease ended on',
+      contratoRenovar: 'If you want to renew, send us a message.', misDocumentos: 'My documents', contratoYDocs: 'Lease and documents', abrir: 'Open', contrato: 'Lease',
     },
   };
   let lang = localStorage.getItem('arso-lang') || (navigator.language || 'es').slice(0, 2);
@@ -66,7 +70,7 @@
     chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
     flecha: '<path d="M9 6l6 6-6 6"/>', atras: '<path d="M15 18l-6-6 6-6"/>',
     camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-    check: '<path d="M5 12l5 5L20 7"/>', enviar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    check: '<path d="M5 12l5 5L20 7"/>', doc: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>', enviar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   };
   function icono(nombre, color = 'currentColor', size = 24) {
     const s = document.createElement('span');
@@ -81,6 +85,23 @@
   const fecha = (iso) => new Date(iso).toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
   const fechaHora = (iso) => new Date(iso).toLocaleString(loc(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const nombreMes = (isoMes) => new Date(isoMes + 'T12:00:00').toLocaleDateString(loc(), { month: 'long', year: 'numeric' });
+  // Fechas sin hora (AAAA-MM-DD), como las del contrato.
+  const fechaDia = (d) => new Date(d + 'T12:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' });
+  function hoyISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  const diasHasta = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(hoyISO() + 'T12:00:00')) / 86400000);
+  function faltan(d) {
+    const n = diasHasta(d);
+    if (n < 0) return `venció hace ${-n} ${-n === 1 ? 'día' : 'días'}`;
+    if (n === 0) return 'vence hoy';
+    return `en ${n} ${n === 1 ? 'día' : 'días'}`;
+  }
+  // Enlaces temporales (1 hora) para abrir archivos privados.
+  async function enlacesDocs(docs) {
+    if (!docs.length) return {};
+    const { data, error } = await sb.storage.from('documentos').createSignedUrls(docs.map((d) => d.archivo), 3600);
+    if (error) { console.error(error); return {}; }
+    return Object.fromEntries((data || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+  }
   function mesActual() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; }
   const linkSeguro = (u) => (typeof u === 'string' && /^https:\/\//i.test(u.trim()) ? u.trim() : null);
   function ruta() {
@@ -201,10 +222,12 @@
   async function inqInicio(vigente) {
     const yo = st.yo;
     pinta(h('div', { class: 'wrap' }, encabezadoInq(), h('p', { class: 'cargando' }, '…')));
-    const [pagos, reportes] = await Promise.all([
+    const [pagos, reportes, docs] = await Promise.all([
       q(sb.from('pagos').select('mes,monto').eq('inquilino_id', yo.id).order('mes', { ascending: false }).limit(6)),
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', yo.id).order('creado', { ascending: false }).limit(5)),
+      q(sb.from('documentos').select('id,nombre,es_contrato,archivo,creado').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
     ]);
+    const urls = await enlacesDocs(docs);
     if (!vigente()) return;
     const mes = mesActual();
     const pagado = pagos.some((p) => p.mes === mes);
@@ -227,6 +250,7 @@
         tarjeta,
         h('a', { class: 'accion', href: '#reportar' }, icono('llave', '#3B7A44'), h('span', { class: 'txt' }, t('reportar')), icono('flecha', '#5A6270', 20)),
         h('a', { class: 'accion', href: '#mensajes' }, icono('chat', '#3B7A44'), h('span', { class: 'txt' }, t('mensaje')), icono('flecha', '#5A6270', 20)),
+        seccionContrato(yo, docs, urls),
         h('section', {}, h('h2', {}, t('misReportes')),
           h('div', { class: 'card lista', style: 'padding:4px 16px' },
             reportes.length ? reportes.map((r) => h('div', { class: 'row between' },
@@ -237,6 +261,28 @@
           h('div', { class: 'card lista', style: 'padding:4px 16px' },
             pagos.length ? pagos.map((p) => h('div', { class: 'row between' }, h('span', {}, nombreMes(p.mes)), h('span', { style: 'font-variant-numeric:tabular-nums' }, dinero(p.monto) + ' ✓')))
               : h('div', { class: 'muted' }, t('sinPagos')))))));
+  }
+
+  function seccionContrato(yo, docs, urls) {
+    if (!yo.contrato_fin && !docs.length) return null;
+    const partes = [];
+    if (yo.contrato_fin) {
+      const n = diasHasta(yo.contrato_fin);
+      partes.push(h('div', { style: 'padding:12px 0' },
+        h('div', { style: 'font-weight:600' }, `${t(n < 0 ? 'contratoVencido' : 'contratoTermina')} ${fechaDia(yo.contrato_fin)}`),
+        yo.contrato_inicio ? h('div', { class: 'muted small' }, `${t('contratoDesde')} ${fechaDia(yo.contrato_inicio)}`) : null,
+        n <= 60 ? h('div', { class: 'muted small' }, h('a', { href: '#mensajes' }, t('contratoRenovar'))) : null));
+    }
+    for (const d of docs) {
+      const url = urls[d.archivo];
+      partes.push(h('div', { class: 'row between' },
+        h('div', { class: 'row', style: 'min-width:0;gap:10px' }, icono('doc', '#3B7A44', 22),
+          h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:500;overflow-wrap:anywhere' }, d.nombre),
+            h('div', { class: 'muted small' }, (d.es_contrato ? t('contrato') + ' · ' : '') + fecha(d.creado)))),
+        url ? h('a', { class: 'btn chico claro', href: url, target: '_blank', rel: 'noopener noreferrer', style: 'width:auto' }, t('abrir')) : null));
+    }
+    return h('section', {}, h('h2', {}, t(!docs.length ? 'miContrato' : yo.contrato_fin ? 'contratoYDocs' : 'misDocumentos')),
+      h('div', { class: 'card lista', style: 'padding:4px 16px' }, partes));
   }
 
   function inqReportar() {
@@ -350,7 +396,7 @@
     pinta(paginaAdmin('resumen', h('p', { class: 'cargando' }, 'Cargando…')));
     const mes = mesActual();
     const [inqs, pagos, reps, msgs] = await Promise.all([
-      q(sb.from('inquilinos').select('id,nombre,propiedad,renta,dia_pago').eq('activo', true).order('nombre')),
+      q(sb.from('inquilinos').select('id,nombre,propiedad,renta,dia_pago,contrato_fin').eq('activo', true).order('nombre')),
       q(sb.from('pagos').select('id,inquilino_id').eq('mes', mes)),
       q(sb.from('reportes').select('id,inquilino_id,descripcion,urgente,estado,creado').neq('estado', 'terminado').order('urgente', { ascending: false }).order('creado')),
       q(sb.from('mensajes').select('inquilino_id,texto,creado').eq('de_admin', false).eq('leido', false).order('creado', { ascending: false })),
@@ -361,6 +407,7 @@
     const ultimoMsg = new Map();
     for (const m of msgs) if (!ultimoMsg.has(m.inquilino_id)) ultimoMsg.set(m.inquilino_id, m);
     const nombre = (id) => porId[id]?.nombre || '—';
+    const porVencer = inqs.filter((i) => i.contrato_fin && diasHasta(i.contrato_fin) <= 60).sort((a, b) => a.contrato_fin.localeCompare(b.contrato_fin));
 
     const filasPago = inqs.map((i) => {
       const pid = pagoDe[i.id];
@@ -390,7 +437,12 @@
             h('span', { class: 'pill ' + r.estado }, T.es.estados[r.estado]))) : h('div', { class: 'muted' }, 'No hay reportes abiertos.'))),
         h('section', { class: 'card' }, h('h2', {}, 'Mensajes nuevos'),
           h('div', { class: 'lista' }, ultimoMsg.size ? [...ultimoMsg.values()].map((m) => h('a', { href: '#inquilino/' + m.inquilino_id, style: 'display:block;color:inherit;font-weight:400' },
-            h('div', { style: 'font-weight:600' }, nombre(m.inquilino_id)), h('div', { class: 'muted small', style: 'overflow-wrap:anywhere' }, m.texto.slice(0, 90)))) : h('div', { class: 'muted' }, 'No hay mensajes sin leer.')))),
+            h('div', { style: 'font-weight:600' }, nombre(m.inquilino_id)), h('div', { class: 'muted small', style: 'overflow-wrap:anywhere' }, m.texto.slice(0, 90)))) : h('div', { class: 'muted' }, 'No hay mensajes sin leer.'))),
+        h('section', { class: 'card' }, h('h2', {}, 'Contratos por vencer'),
+          h('div', { class: 'lista' }, porVencer.length ? porVencer.map((i) => h('a', { href: '#inquilino/' + i.id, class: 'row between', style: 'color:inherit;font-weight:400' },
+            h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, i.nombre), h('div', { class: 'muted small' }, `${i.propiedad || ''} · termina el ${fechaDia(i.contrato_fin)}`)),
+            h('span', { class: 'pill ' + (diasHasta(i.contrato_fin) <= 30 ? 'urgente' : 'pendiente') }, faltan(i.contrato_fin))))
+            : h('div', { class: 'muted' }, 'Ningún contrato termina en los próximos 60 días.')))),
       h('section', { class: 'card', style: 'padding:0' },
         h('h2', { style: 'padding:16px 16px 4px' }, `Pagos de ${nombreMes(mes)}`),
         inqs.length ? h('div', { class: 'tabla-box' }, h('table', {},
@@ -406,11 +458,12 @@
     pinta(paginaAdmin('inquilinos',
       h('div', { class: 'row between' }, h('h1', {}, 'Inquilinos'), h('a', { class: 'btn chico', href: '#nuevo' }, 'Agregar inquilino')),
       h('section', { class: 'card', style: 'padding:0' }, h('div', { class: 'tabla-box' }, h('table', {},
-        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Nombre'), h('th', { scope: 'col' }, 'Correo'), h('th', { scope: 'col' }, 'Propiedad'), h('th', { scope: 'col', class: 'num' }, 'Renta'), h('th', { scope: 'col' }, 'Enlace de pago'), h('th', { scope: 'col' }, 'Estado'))),
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Nombre'), h('th', { scope: 'col' }, 'Correo'), h('th', { scope: 'col' }, 'Propiedad'), h('th', { scope: 'col', class: 'num' }, 'Renta'), h('th', { scope: 'col' }, 'Enlace de pago'), h('th', { scope: 'col' }, 'Contrato hasta'), h('th', { scope: 'col' }, 'Estado'))),
         h('tbody', {}, inqs.length ? inqs.map((i) => h('tr', {},
           h('td', {}, h('a', { href: '#inquilino/' + i.id }, i.nombre)), h('td', {}, i.email), h('td', {}, i.propiedad), h('td', { class: 'num' }, dinero(i.renta)),
-          h('td', {}, linkSeguro(i.link_pago) ? 'Sí' : h('span', { class: 'muted' }, 'No')), h('td', {}, i.activo ? 'Activo' : h('span', { class: 'muted' }, 'Inactivo'))))
-          : h('tr', {}, h('td', { colspan: '6', class: 'muted' }, 'Todavía no hay inquilinos.'))))))));
+          h('td', {}, linkSeguro(i.link_pago) ? 'Sí' : h('span', { class: 'muted' }, 'No')),
+          h('td', {}, i.contrato_fin ? h('span', { class: i.activo && diasHasta(i.contrato_fin) <= 60 ? 'urg' : '' }, fechaDia(i.contrato_fin)) : h('span', { class: 'muted' }, '—')), h('td', {}, i.activo ? 'Activo' : h('span', { class: 'muted' }, 'Inactivo'))))
+          : h('tr', {}, h('td', { colspan: '7', class: 'muted' }, 'Todavía no hay inquilinos.'))))))));
   }
 
   function admFormInquilino(inq) {
@@ -423,6 +476,8 @@
       renta: h('input', { type: 'number', min: '0', step: '0.01', required: true, value: inq?.renta ?? '' }),
       dia_pago: h('input', { type: 'number', min: '1', max: '31', required: true, value: inq?.dia_pago ?? 1 }),
       link_pago: h('input', { type: 'url', value: inq?.link_pago || '', placeholder: 'https://… (opcional)' }),
+      contrato_inicio: h('input', { type: 'date', value: inq?.contrato_inicio || '' }),
+      contrato_fin: h('input', { type: 'date', value: inq?.contrato_fin || '' }),
       activo: h('input', { type: 'checkbox', checked: inq ? inq.activo : true, style: 'width:22px;height:22px' }),
     };
     const msg = h('div');
@@ -431,8 +486,10 @@
       e.preventDefault(); msg.replaceChildren();
       const link = f.link_pago.value.trim();
       if (link && !linkSeguro(link)) { msg.append(aviso('El enlace de pago debe empezar con https://', true)); return; }
+      const ini = f.contrato_inicio.value || null, fin = f.contrato_fin.value || null;
+      if (ini && fin && fin < ini) { msg.append(aviso('El contrato no puede terminar antes de empezar.', true)); return; }
       const datos = { nombre: f.nombre.value.trim(), email: f.email.value.trim().toLowerCase(), propiedad: f.propiedad.value.trim(),
-        renta: +f.renta.value, dia_pago: +f.dia_pago.value, link_pago: link || null, activo: f.activo.checked };
+        renta: +f.renta.value, dia_pago: +f.dia_pago.value, link_pago: link || null, contrato_inicio: ini, contrato_fin: fin, activo: f.activo.checked };
       boton.disabled = true;
       try {
         const fila = nuevo ? await q(sb.from('inquilinos').insert(datos).select().single())
@@ -445,9 +502,10 @@
       }
     } },
       h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(240px,1fr))' },
-        campo('Nombre', f.nombre), campo('Correo', f.email), campo('Propiedad o unidad', f.propiedad), campo('Renta mensual ($)', f.renta), campo('Día de pago', f.dia_pago), campo('Enlace para pagar', f.link_pago)),
+        campo('Nombre', f.nombre), campo('Correo', f.email), campo('Propiedad o unidad', f.propiedad), campo('Renta mensual ($)', f.renta), campo('Día de pago', f.dia_pago), campo('Enlace para pagar', f.link_pago),
+        campo('Contrato empieza', f.contrato_inicio), campo('Contrato termina', f.contrato_fin)),
       h('label', { class: 'row', style: 'font-weight:600' }, f.activo, 'Activo (puede entrar al portal)'),
-      h('p', { class: 'muted small', style: 'margin:0' }, 'El inquilino entra escribiendo este correo en el portal. Si quitas "Activo", ya no podrá entrar.'),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'El inquilino entra escribiendo este correo en el portal. Si quitas "Activo", ya no podrá entrar. Con la fecha de fin del contrato te avisamos por correo 60, 30 y 7 días antes.'),
       h('div', { class: 'row' }, boton), msg);
     if (nuevo) pinta(paginaAdmin('inquilinos', h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, 'Agregar inquilino'), form));
     return form;
@@ -455,22 +513,83 @@
 
   async function admInquilino(id, vigente) {
     pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
-    const [inq, reps, pagos] = await Promise.all([
+    const [inq, reps, pagos, docs] = await Promise.all([
       q(sb.from('inquilinos').select('*').eq('id', id).maybeSingle()),
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', id).order('creado', { ascending: false }).limit(20)),
       q(sb.from('pagos').select('mes,monto').eq('inquilino_id', id).order('mes', { ascending: false }).limit(12)),
+      q(sb.from('documentos').select('*').eq('inquilino_id', id).order('creado', { ascending: false })),
     ]);
+    const urls = await enlacesDocs(docs);
     if (!vigente()) return;
     if (!inq) { pinta(paginaAdmin('inquilinos', aviso('No se encontró ese inquilino.', true))); return; }
     const lado = h('div', { class: 'stack' },
       h('details', { class: 'card' }, h('summary', { style: 'font-weight:600;cursor:pointer;min-height:32px' }, 'Datos del inquilino'), h('div', { style: 'margin-top:12px' }, admFormInquilino(inq))),
+      admDocumentos(inq, docs, urls),
       h('section', { class: 'card' }, h('h2', {}, 'Reportes'), h('div', { class: 'lista' }, reps.length ? reps.map((r) => h('a', { href: '#reporte/' + r.id, class: 'row between', style: 'color:inherit;font-weight:400' },
         h('span', { style: 'overflow-wrap:anywhere' }, r.urgente ? h('span', { class: 'urg' }, 'Urgente · ') : null, r.descripcion.slice(0, 60), h('span', { class: 'muted small' }, ' · ' + fecha(r.creado))),
         h('span', { class: 'pill ' + r.estado }, T.es.estados[r.estado]))) : h('div', { class: 'muted' }, 'Sin reportes.'))),
       h('section', { class: 'card' }, h('h2', {}, 'Pagos registrados'), h('div', { class: 'lista' }, pagos.length ? pagos.map((p) => h('div', { class: 'row between' }, h('span', {}, nombreMes(p.mes)), h('span', {}, dinero(p.monto)))) : h('div', { class: 'muted' }, 'Sin pagos registrados.'))));
     await vistaChat({ inquilinoId: id, soyAdmin: true, vigente,
-      cabecera: h('div', { class: 'stack', style: 'gap:4px;margin-bottom:12px' }, h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, inq.nombre), h('div', { class: 'muted' }, `${inq.propiedad} · ${inq.email}`), h('h2', { style: 'margin-top:16px' }, 'Conversación')),
+      cabecera: h('div', { class: 'stack', style: 'gap:4px;margin-bottom:12px' }, h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, inq.nombre), h('div', { class: 'muted' }, `${inq.propiedad} · ${inq.email}`),
+        inq.contrato_fin ? h('div', { class: 'muted small' }, `Contrato hasta el ${fechaDia(inq.contrato_fin)} (${faltan(inq.contrato_fin)})`) : null, h('h2', { style: 'margin-top:16px' }, 'Conversación')),
       contenedor: (chat) => paginaAdmin('inquilinos', h('div', { class: 'grid', style: 'align-items:start' }, chat, lado)) });
+  }
+
+  function admDocumentos(inq, docs, urls) {
+    const lista = docs.map((d) => {
+      const borrar = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: async () => {
+        if (!confirm(`¿Borrar "${d.nombre}"? ${inq.nombre} ya no lo podrá ver.`)) return;
+        borrar.disabled = true;
+        try {
+          await q(sb.from('documentos').delete().eq('id', d.id));
+          const { error } = await sb.storage.from('documentos').remove([d.archivo]);
+          if (error) console.error(error);
+          render();
+        } catch (e) { console.error(e); borrar.disabled = false; alert('No se pudo borrar. Inténtalo otra vez.'); }
+      } }, 'Borrar');
+      const url = urls[d.archivo];
+      return h('div', { class: 'row between' },
+        h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, d.nombre),
+          h('div', { class: 'muted small' }, (d.es_contrato ? 'Contrato · ' : '') + fecha(d.creado))),
+        h('div', { class: 'row', style: 'gap:8px' },
+          url ? h('a', { class: 'btn chico claro', href: url, target: '_blank', rel: 'noopener noreferrer', style: 'width:auto' }, 'Abrir') : null, borrar));
+    });
+
+    const nombre = h('input', { type: 'text', required: true, maxlength: '200', placeholder: 'Ej.: Contrato 2026-2027' });
+    const archivo = h('input', { type: 'file', required: true, accept: 'application/pdf,image/*', onchange: () => {
+      const f = archivo.files[0];
+      if (f && !nombre.value.trim()) nombre.value = f.name.replace(/\.[^.]+$/, '').slice(0, 200);
+    } });
+    const esContrato = h('input', { type: 'checkbox', style: 'width:22px;height:22px' });
+    const msg = h('div');
+    const boton = h('button', { class: 'btn chico', type: 'submit' }, 'Subir documento');
+    const form = h('form', { class: 'stack', style: 'gap:12px;margin-top:16px', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      const f = archivo.files[0];
+      if (!f) return;
+      if (f.size > 20 * 1024 * 1024) { msg.append(aviso('El archivo pesa más de 20 MB. Elige otro.', true)); return; }
+      const ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'pdf';
+      const ruta = `${inq.id}/${crypto.randomUUID()}.${ext}`;
+      boton.disabled = true; boton.textContent = 'Subiendo…';
+      try {
+        await q(sb.storage.from('documentos').upload(ruta, f, { contentType: f.type || 'application/pdf' }));
+        try { await q(sb.from('documentos').insert({ inquilino_id: inq.id, nombre: nombre.value.trim(), es_contrato: esContrato.checked, archivo: ruta })); }
+        catch (err) { await sb.storage.from('documentos').remove([ruta]); throw err; }
+        render();
+      } catch (err) {
+        console.error(err); boton.disabled = false; boton.textContent = 'Subir documento';
+        msg.append(aviso(/mime|type/i.test(err.message || '') ? 'Ese tipo de archivo no se puede subir. Usa PDF o foto.' : 'No se pudo subir. Inténtalo otra vez.', true), detalle(err));
+      }
+    } },
+      h('label', { class: 'campo' }, 'Archivo (PDF o foto)', archivo),
+      h('label', { class: 'campo' }, 'Nombre', nombre),
+      h('label', { class: 'row', style: 'font-weight:600' }, esContrato, 'Es el contrato'),
+      h('div', {}, boton), msg);
+
+    return h('section', { class: 'card' }, h('h2', {}, 'Documentos'),
+      h('p', { class: 'muted small', style: 'margin:0 0 4px' }, `${inq.nombre} puede ver y descargar estos documentos desde su portal.`),
+      h('div', { class: 'lista' }, lista.length ? lista : h('div', { class: 'muted' }, 'Todavía no hay documentos.')),
+      form);
   }
 
   async function admReporte(id, vigente) {

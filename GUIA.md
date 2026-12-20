@@ -110,6 +110,18 @@ Si un inquilino manda varios mensajes seguidos, solo te avisa del primero cada 1
 
 Para cambiar la dirección del portal más adelante, por ejemplo al conectar tu dominio, vuelve a correr solo el `insert … on conflict …` con la nueva dirección.
 
+## Contratos y documentos
+
+Esto agrega las fechas del contrato, los documentos de cada inquilino (PDF o foto) y un correo diario cuando un contrato está por vencer.
+
+1. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/documentos.sql` y toca **Run**. Debe decir *Success*.
+2. En el panel abre un inquilino › **Datos del inquilino**. Pon **Contrato empieza** y **Contrato termina**, y toca **Guardar cambios**.
+3. En la tarjeta **Documentos** elige el archivo, ponle nombre, marca **Es el contrato** si lo es, y toca **Subir documento**.
+
+- El inquilino ve la fecha de fin y sus documentos en su portal, y puede abrirlos. No puede subir ni borrar nada.
+- En **Resumen** aparece la tarjeta **Contratos por vencer**, con los que terminan en 60 días o menos.
+- Si ya tienes los avisos por correo, te llega un correo 60, 30 y 7 días antes de que venza cada contrato, a las 8 de la mañana (hora de Arizona).
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).
@@ -121,3 +133,4 @@ Para cambiar la dirección del portal más adelante, por ejemplo al conectar tu 
 - Cada inquilino solo puede ver sus propios datos, reportes, fotos y mensajes. Esto lo controla la base de datos, no la página.
 - Un inquilino no puede marcar pagos, cambiar su renta ni cambiar el estado de un reporte.
 - Las fotos se guardan en una carpeta privada. Solo las ven el inquilino que las subió y Arso Group.
+- Los documentos también están en una carpeta privada. Cada inquilino solo ve los suyos, y solo Arso Group puede subir o borrar.
