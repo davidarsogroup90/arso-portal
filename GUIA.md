@@ -165,6 +165,25 @@ Importante:
 - La renta sale de los pagos que marcas en **Resumen**, según la propiedad de cada inquilino. Si un inquilino no está ligado a una propiedad, su renta aparece como "General / sin propiedad".
 - Solo Arso Group ve los gastos y los recibos. Los inquilinos nunca.
 
+## Recordatorios de renta
+
+Todos los días a las 8 am (hora de Arizona), el portal revisa a los inquilinos activos:
+- **3 días antes** de su día de pago les manda un recordatorio.
+- **Al día siguiente** del día de pago, si su pago no está marcado, les manda un aviso de atraso. A ti te llega la lista de rentas atrasadas.
+
+Los recordatorios llegan como mensaje en el portal del inquilino. No se manda nada a quien ya tiene su pago marcado, a quien está inactivo, o a quien ya terminó su contrato.
+
+1. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/recordatorios.sql` y toca **Run**.
+2. Listo. En **Resumen** verás los últimos recordatorios enviados.
+
+**Para que también les llegue por correo** necesitas tu dominio verificado en Resend (ver "Dominio propio"). Después corre esto en el SQL Editor, con tu dominio:
+
+```sql
+update public.avisos_config set remitente = 'Arso Group <avisos@tudominio.com>' where id = 1;
+```
+
+Para apagar los recordatorios: `update public.avisos_config set recordatorios = false where id = 1;`
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).

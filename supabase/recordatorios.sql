@@ -1,0 +1,141 @@
+-- =====================================================================
+-- Arso Group · Recordatorios de renta
+-- Todos los días a las 8 am (Arizona) revisa a los inquilinos activos:
+--   · 3 días antes de su día de pago: recordatorio.
+--   · 1 día después, si el pago no está marcado: aviso de atraso.
+-- El recordatorio llega como mensaje en el portal del inquilino.
+-- Si configuras un remitente con tu dominio (ver abajo), también le llega por correo.
+-- A Arso Group le llega la lista de rentas atrasadas.
+-- Necesita: schema.sql, avisos.sql y documentos.sql.
+-- Cómo usarlo: Supabase › SQL Editor › pegar todo › Run.
+-- Se puede correr más de una vez sin romper nada.
+-- =====================================================================
+
+-- Remitente para correos a inquilinos (vacío = solo mensaje en el portal).
+alter table if exists public.avisos_config add column if not exists remitente text;
+alter table if exists public.avisos_config add column if not exists recordatorios boolean not null default true;
+
+-- Registro de recordatorios enviados (evita mandar el mismo dos veces).
+create table if not exists public.recordatorios (
+  id            bigint generated always as identity primary key,
+  inquilino_id  uuid not null references public.inquilinos(id) on delete cascade,
+  mes           date not null check (extract(day from mes) = 1),
+  tipo          text not null check (tipo in ('antes', 'atraso')),
+  vence         date not null,
+  correo        boolean not null default false,
+  enviado       timestamptz not null default now(),
+  unique (inquilino_id, mes, tipo)
+);
+create index if not exists recordatorios_fecha_idx on public.recordatorios (enviado desc);
+
+alter table public.recordatorios enable row level security;
+drop policy if exists rec_admin on public.recordatorios;
+create policy rec_admin on public.recordatorios for select to authenticated using (public.es_admin());
+grant select on public.recordatorios to authenticated;
+revoke all on public.recordatorios from anon;
+
+create or replace function public.recordar_rentas(p_hoy date default (now() at time zone 'America/Phoenix')::date)
+returns integer language plpgsql security definer set search_path = public, extensions as $$
+declare
+  meses_es text[] := array['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  meses_en text[] := array['January','February','March','April','May','June','July','August','September','October','November','December'];
+  clave  text;
+  v_correo text; v_portal text; v_remitente text; v_activo boolean := true;
+  r      record;
+  total  integer := 0;
+  texto  text;
+  asunto text;
+  mes_es text; mes_en text; vence_es text; vence_en text; monto text;
+  atrasos text := '';
+begin
+  if to_regclass('public.avisos_config') is not null then
+    execute 'select correo, portal_url, remitente, recordatorios from public.avisos_config where id = 1'
+      into v_correo, v_portal, v_remitente, v_activo;
+  end if;
+  if v_activo is false then return 0; end if;
+  begin
+    select decrypted_secret into clave from vault.decrypted_secrets where name = 'resend_api_key' limit 1;
+  exception when others then clave := null;
+  end;
+
+  for r in
+    with meses as (
+      select (date_trunc('month', p_hoy) + make_interval(months => n))::date as mes from generate_series(-1, 1) n
+    ), venc as (
+      select i.id, i.nombre, i.email, i.renta, m.mes,
+             make_date(extract(year from m.mes)::int, extract(month from m.mes)::int,
+                       least(i.dia_pago, extract(day from (m.mes + interval '1 month - 1 day'))::int)) as vence,
+             i.contrato_inicio, i.contrato_fin
+        from public.inquilinos i cross join meses m
+       where i.activo and i.renta > 0
+    )
+    select v.*, case when v.vence - 3 = p_hoy then 'antes' else 'atraso' end as tipo
+      from venc v
+     where (v.vence - 3 = p_hoy or v.vence + 1 = p_hoy)
+       and not exists (select 1 from public.pagos p where p.inquilino_id = v.id and p.mes = v.mes)
+       and (v.contrato_inicio is null or v.contrato_inicio <= v.vence)
+       and (v.contrato_fin is null or v.contrato_fin >= v.mes)
+  loop
+    insert into public.recordatorios (inquilino_id, mes, tipo, vence) values (r.id, r.mes, r.tipo, r.vence)
+      on conflict (inquilino_id, mes, tipo) do nothing;
+    if not found then continue; end if;   -- ya se mandó antes
+
+    mes_es := meses_es[extract(month from r.mes)::int] || ' de ' || extract(year from r.mes)::int;
+    mes_en := meses_en[extract(month from r.mes)::int] || ' ' || extract(year from r.mes)::int;
+    vence_es := extract(day from r.vence)::int || ' de ' || meses_es[extract(month from r.vence)::int];
+    vence_en := meses_en[extract(month from r.vence)::int] || ' ' || extract(day from r.vence)::int;
+    monto := '$' || to_char(r.renta, 'FM999,999,990.00');
+
+    if r.tipo = 'antes' then
+      asunto := 'Recordatorio de renta · Rent reminder';
+      texto  := 'Recordatorio: tu renta de ' || mes_es || ' por ' || monto || ' vence el ' || vence_es || '. Puedes pagar desde el portal.'
+             || E'\n\nReminder: your ' || mes_en || ' rent of ' || monto || ' is due on ' || vence_en || '. You can pay from the portal.';
+    else
+      asunto := 'Renta pendiente · Rent past due';
+      texto  := 'Aviso: no hemos registrado tu renta de ' || mes_es || ' por ' || monto || ', que venció el ' || vence_es || '. Si ya pagaste, ignora este mensaje.'
+             || E'\n\nNotice: we have not recorded your ' || mes_en || ' rent of ' || monto || ', which was due on ' || vence_en || '. If you already paid, please ignore this message.';
+      atrasos := atrasos || '• ' || r.nombre || ' · ' || monto || ' · venció el ' || vence_es
+                 || coalesce(E'\n  ' || v_portal || '#inquilino/' || r.id, '') || E'\n';
+    end if;
+
+    insert into public.mensajes (inquilino_id, de_admin, texto) values (r.id, true, texto);
+
+    if clave is not null and coalesce(v_remitente, '') <> '' then
+      begin
+        perform net.http_post(
+          url     := 'https://api.resend.com/emails',
+          headers := jsonb_build_object('Authorization', 'Bearer ' || clave, 'Content-Type', 'application/json'),
+          body    := jsonb_build_object(
+            'from', v_remitente, 'to', jsonb_build_array(r.email), 'subject', asunto,
+            'text', 'Hola ' || r.nombre || E',\n\n' || texto
+                    || coalesce(E'\n\nPortal: ' || v_portal, '')
+                    || E'\n\nNo respondas a este correo; escríbenos desde el portal. / Please do not reply to this email; message us from the portal.\n\nArso Group'));
+        update public.recordatorios set correo = true where inquilino_id = r.id and mes = r.mes and tipo = r.tipo;
+      exception when others then null;   -- si el correo falla, el mensaje en el portal ya quedó
+      end;
+    end if;
+    total := total + 1;
+  end loop;
+
+  -- Lista de rentas atrasadas para Arso Group.
+  if atrasos <> '' and clave is not null and v_correo is not null then
+    begin
+      perform net.http_post(
+        url     := 'https://api.resend.com/emails',
+        headers := jsonb_build_object('Authorization', 'Bearer ' || clave, 'Content-Type', 'application/json'),
+        body    := jsonb_build_object(
+          'from', 'Portal Arso Group <onboarding@resend.dev>', 'to', jsonb_build_array(v_correo),
+          'subject', 'Rentas atrasadas',
+          'text', E'Estas rentas vencieron ayer y no están marcadas como pagadas:\n\n' || atrasos
+                  || E'\nYa les mandamos un aviso en el portal. Si ya te pagaron, márcalo en Resumen.'));
+    exception when others then null;
+    end;
+  end if;
+  return total;
+end $$;
+
+revoke all on function public.recordar_rentas(date) from public, anon, authenticated;
+
+-- Todos los días a las 8:05 am de Arizona (15:05 UTC).
+create extension if not exists pg_cron;
+select cron.schedule('recordar-rentas', '5 15 * * *', 'select public.recordar_rentas()');

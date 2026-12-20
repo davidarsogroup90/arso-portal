@@ -25,6 +25,7 @@
       reporteTexto: 'Arso Group ya lo recibió. Te avisaremos por mensaje.', alInicio: 'Volver al inicio', escribe: 'Escribe un mensaje…', enviar: 'Enviar',
       sinMensajes: 'Escríbenos aquí cualquier duda.', fotoGrande: 'La foto pesa más de 10 MB. Elige otra.', error: 'Algo falló. Revisa tu conexión e inténtalo otra vez.',
       estados: { nuevo: 'Recibido', en_proceso: 'En proceso', terminado: 'Terminado' }, ahora: 'Ahora',
+      venceEn: (n) => (n === 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : `Vence en ${n} días`), atrasada: 'Atrasada desde el',
       miContrato: 'Mi contrato', contratoTermina: 'Tu contrato termina el', contratoDesde: 'Empezó el', contratoVencido: 'Tu contrato terminó el',
       contratoRenovar: 'Si quieres renovar, mándanos un mensaje.',
       porFirmar: 'Tienes un contrato para firmar', porFirmarTexto: 'Léelo con calma y fírmalo desde aquí.', leerFirmar: 'Leer y firmar', ver: 'Ver',
@@ -48,6 +49,7 @@
       reporteTexto: 'Arso Group received it. We will message you.', alInicio: 'Back to home', escribe: 'Write a message…', enviar: 'Send',
       sinMensajes: 'Write to us here with any question.', fotoGrande: 'The photo is larger than 10 MB. Choose another one.', error: 'Something went wrong. Check your connection and try again.',
       estados: { nuevo: 'Received', en_proceso: 'In progress', terminado: 'Done' }, ahora: 'Now',
+      venceEn: (n) => (n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : `Due in ${n} days`), atrasada: 'Past due since',
       miContrato: 'My lease', contratoTermina: 'Your lease ends on', contratoDesde: 'Started on', contratoVencido: 'Your lease ended on',
       contratoRenovar: 'If you want to renew, send us a message.',
       porFirmar: 'You have a lease to sign', porFirmarTexto: 'Read it carefully and sign it here.', leerFirmar: 'Read and sign', ver: 'View',
@@ -115,6 +117,11 @@
     const { data, error } = await sb.storage.from('documentos').createSignedUrls(docs.map((d) => d.archivo), 3600);
     if (error) { console.error(error); return {}; }
     return Object.fromEntries((data || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+  }
+  // Fecha en que vence la renta de un mes (si el día no existe, el último día del mes).
+  function venceRenta(mesISO, dia) {
+    const [y, m] = mesISO.split('-').map(Number); const ultimo = new Date(y, m, 0).getDate();
+    return `${mesISO.slice(0, 8)}${String(Math.min(+dia || 1, ultimo)).padStart(2, '0')}`;
   }
   function mesActual() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; }
   const linkSeguro = (u) => (typeof u === 'string' && /^https:\/\//i.test(u.trim()) ? u.trim() : null);
@@ -263,8 +270,11 @@
       tarjeta.append(h('div', { class: 'row' }, h('span', { style: 'width:44px;height:44px;border-radius:50%;background:#3B7A44;display:flex;align-items:center;justify-content:center' }, icono('check', '#fff')),
         h('div', { style: 'font-size:18px;font-weight:600' }, `${t('rentaDe')} ${nombreMes(mes)} ${t('pagada')}`)));
     } else {
+      const vence = venceRenta(mes, yo.dia_pago), faltanDias = diasHasta(vence);
       tarjeta.append(h('div', { class: 'muted small', style: 'font-size:14px' }, `${t('rentaDe')} ${nombreMes(mes)} · ${t('venceDia')} ${yo.dia_pago}`),
         h('div', { class: 'big' }, dinero(yo.renta)),
+        faltanDias < 0 ? h('div', { class: 'pill urgente', style: 'align-self:flex-start' }, `${t('atrasada')} ${fecha(vence + 'T12:00:00')}`)
+          : faltanDias <= 3 ? h('div', { class: 'pill en_proceso', style: 'align-self:flex-start' }, t('venceEn')(faltanDias)) : null,
         link ? h('a', { class: 'btn oro', href: link, target: '_blank', rel: 'noopener noreferrer' }, t('pagarRenta'))
              : h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, t('sinLink')));
     }
@@ -437,11 +447,12 @@
   async function admResumen(vigente) {
     pinta(paginaAdmin('resumen', h('p', { class: 'cargando' }, 'Cargando…')));
     const mes = mesActual();
-    const [inqs, pagos, reps, msgs] = await Promise.all([
+    const [inqs, pagos, reps, msgs, recs] = await Promise.all([
       q(sb.from('inquilinos').select('*').eq('activo', true).order('nombre')),
       q(sb.from('pagos').select('id,inquilino_id').eq('mes', mes)),
       q(sb.from('reportes').select('id,inquilino_id,descripcion,urgente,estado,creado').neq('estado', 'terminado').order('urgente', { ascending: false }).order('creado')),
       q(sb.from('mensajes').select('inquilino_id,texto,creado').eq('de_admin', false).eq('leido', false).order('creado', { ascending: false })),
+      opcional(sb.from('recordatorios').select('*').order('enviado', { ascending: false }).limit(8)),
     ]);
     if (!vigente()) return;
     const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
@@ -463,7 +474,9 @@
       } }, pid ? 'Deshacer' : 'Marcar pagado');
       return h('tr', {},
         h('td', {}, h('a', { href: '#inquilino/' + i.id }, i.nombre)), h('td', {}, i.propiedad), h('td', { class: 'num' }, dinero(i.renta)), h('td', { class: 'num' }, i.dia_pago),
-        h('td', {}, h('span', { class: 'pill ' + (pid ? 'pagado' : 'pendiente') }, pid ? 'Pagado' : 'Pendiente')), h('td', {}, boton));
+        h('td', {}, pid ? h('span', { class: 'pill pagado' }, 'Pagado')
+          : diasHasta(venceRenta(mes, i.dia_pago)) < 0 ? h('span', { class: 'pill urgente' }, 'Atrasada')
+          : h('span', { class: 'pill en_proceso' }, 'Pendiente')), h('td', {}, boton));
     });
 
     pinta(paginaAdmin('resumen',
@@ -490,7 +503,13 @@
         inqs.length ? h('div', { class: 'tabla-box' }, h('table', {},
           h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Inquilino'), h('th', { scope: 'col' }, 'Propiedad'), h('th', { scope: 'col', class: 'num' }, 'Renta'), h('th', { scope: 'col', class: 'num' }, 'Día'), h('th', { scope: 'col' }, 'Estado'), h('th', { scope: 'col' }, h('span', { class: 'muted' }, 'Acción')))),
           h('tbody', {}, filasPago)))
-          : h('p', { style: 'padding:0 16px 16px' }, 'Todavía no hay inquilinos. ', h('a', { href: '#nuevo' }, 'Agrega el primero'), '.'))));
+          : h('p', { style: 'padding:0 16px 16px' }, 'Todavía no hay inquilinos. ', h('a', { href: '#nuevo' }, 'Agrega el primero'), '.')),
+      h('section', { class: 'card' }, h('h2', {}, 'Recordatorios de renta'),
+        h('p', { class: 'muted small', style: 'margin:0 0 8px' }, 'Automáticos, todos los días a las 8 am: un recordatorio 3 días antes del día de pago, y un aviso al día siguiente si el pago no está marcado. Le llegan al inquilino como mensaje en su portal' + (recs.some((r) => r.correo) ? ' y por correo.' : '. Por correo, cuando conectes tu dominio.')),
+        h('div', { class: 'lista' }, recs.length ? recs.map((r) => h('a', { href: '#inquilino/' + r.inquilino_id, class: 'row between', style: 'color:inherit;font-weight:400' },
+          h('div', {}, h('div', { style: 'font-weight:600' }, nombre(r.inquilino_id)), h('div', { class: 'muted small' }, `Renta de ${nombreMes(r.mes)} · ${fecha(r.enviado)}${r.correo ? ' · también por correo' : ''}`)),
+          h('span', { class: 'pill ' + (r.tipo === 'atraso' ? 'urgente' : 'nuevo') }, r.tipo === 'atraso' ? 'Atraso' : 'Recordatorio')))
+          : h('div', { class: 'muted' }, 'Todavía no se ha mandado ninguno.')))));
   }
 
   async function admInquilinos(vigente) {
