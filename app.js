@@ -87,6 +87,11 @@
     const r = location.hash.replace(/^#\/?/, '');
     return /access_token|error=|type=/.test(r) ? '' : r;
   }
+  function marca(version) {
+    const src = { completo: 'img/logo.png', claro: 'img/logo-horizontal-claro.png' }[version] || 'img/logo-horizontal.png';
+    const alto = version === 'completo' ? 120 : 36;
+    return h('img', { src, alt: C.empresa, style: `height:${alto}px;width:auto;display:block` });
+  }
   function pinta(...nodos) { app.replaceChildren(...nodos); }
   function aviso(texto, error) { return h('div', { class: 'aviso' + (error ? ' error' : ''), role: error ? 'alert' : 'status' }, texto); }
   async function q(promesa) {
@@ -164,13 +169,14 @@
     } },
       h('label', { class: 'campo', for: 'email' }, t('correo'), email), boton);
     pinta(h('div', { class: 'wrap' },
-      h('header', { class: 'top' }, h('div', { class: 'brand' }, C.empresa), h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma'))),
-      h('main', { class: 'stack', style: 'padding-top:24px' }, h('h1', {}, t('entrarTitulo')), h('p', { class: 'muted', style: 'margin:0' }, t('entrarTexto')), form, msg)));
+      h('header', { class: 'top', style: 'justify-content:flex-end' }, h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma'))),
+      h('div', { style: 'display:flex;justify-content:center;padding:8px 0 16px' }, marca('completo')),
+      h('main', { class: 'stack', style: 'padding-top:8px' }, h('h1', {}, t('entrarTitulo')), h('p', { class: 'muted', style: 'margin:0' }, t('entrarTexto')), form, msg)));
   }
 
   function pantallaNoRegistrado() {
     pinta(h('div', { class: 'wrap' },
-      h('header', { class: 'top' }, h('div', { class: 'brand' }, C.empresa), h('button', { class: 'link', onclick: salir }, t('salir'))),
+      h('header', { class: 'top' }, marca(), h('button', { class: 'link', onclick: salir }, t('salir'))),
       h('main', { class: 'stack', style: 'padding-top:24px' }, aviso(t('noRegistrado'), true), h('p', { class: 'muted' }, st.session.user.email))));
   }
 
@@ -183,7 +189,7 @@
   }
 
   function encabezadoInq() {
-    return h('header', { class: 'top' }, h('div', { class: 'brand' }, C.empresa),
+    return h('header', { class: 'top' }, marca(),
       h('div', { class: 'row' }, h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma')), h('button', { class: 'link', onclick: salir }, t('salir'))));
   }
   function encabezadoVolver(titulo) {
@@ -334,7 +340,7 @@
   function barraAdmin(activa, nuevos) {
     const tab = (href, txt, clave, extra) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, extra || null);
     return h('header', { class: 'top oscuro' },
-      h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, h('div', { class: 'brand' }, C.empresa),
+      h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
         h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'))),
       h('button', { class: 'link', onclick: salir }, 'Salir'));
   }
