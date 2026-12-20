@@ -91,9 +91,28 @@ Con esos dos datos yo completo el archivo `config.js`.
 
 **Si alguien deja de rentar:** abre su ficha, quita **Activo** y guarda. Ya no podrá entrar.
 
+## Avisos por correo (opcional)
+
+Te llega un correo a tu Gmail cuando un inquilino manda un mensaje o un reporte. Los urgentes llegan con 🚨 en el asunto.
+Si un inquilino manda varios mensajes seguidos, solo te avisa del primero cada 10 minutos.
+
+1. Crea una cuenta gratis en **resend.com** con el **mismo Gmail** donde quieres recibir los avisos. El plan gratis solo envía al correo de la cuenta, y eso es justo lo que necesitamos.
+2. En Resend ve a **API Keys › Create API Key**. Nombre: `Portal Arso`. Permiso: **Sending access**. Copia la clave, que empieza con `re_`. Esta clave es secreta: no la compartas.
+3. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/avisos.sql` y toca **Run**.
+4. En el editor vacío pega esto. Cambia la clave, tu correo y la dirección del portal, y toca **Run**:
+
+   ```sql
+   select vault.create_secret('re_TU_CLAVE_AQUI', 'resend_api_key');
+   insert into public.avisos_config (id, correo, portal_url)
+   values (1, 'tu-correo@gmail.com', 'https://tu-portal/')
+   on conflict (id) do update set correo = excluded.correo, portal_url = excluded.portal_url;
+   ```
+
+Para cambiar la dirección del portal más adelante, por ejemplo al conectar tu dominio, vuelve a correr solo el `insert … on conflict …` con la nueva dirección.
+
 ## Lo que no hace todavía (se puede agregar después)
 
-- Avisarte por correo o mensaje de texto cuando llega un reporte o un mensaje. Por ahora hay que abrir el portal.
+- Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).
 - Cobrar y registrar el pago solo. Por ahora tú marcas el pago, o usas el enlace de Stripe.
 - Usar tu propio dominio, como `portal.arsogroup.com`. GitHub Pages lo permite cuando compres el dominio.
 
