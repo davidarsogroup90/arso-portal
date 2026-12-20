@@ -135,6 +135,26 @@ Esto agrega las fechas del contrato, los documentos de cada inquilino (PDF o fot
 - En **Resumen** aparece la tarjeta **Contratos por vencer**, con los que terminan en 60 días o menos.
 - Si ya tienes los avisos por correo, te llega un correo 60, 30 y 7 días antes de que venza cada contrato, a las 8 de la mañana (hora de Arizona).
 
+## Contratos para firmar
+
+Plantillas de contrato que tú editas, y contratos que el inquilino firma en el portal.
+
+1. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/contratos.sql` y toca **Run**. Necesita que antes hayas corrido `propiedades.sql`.
+2. En el panel toca **Contratos** › **Cargar plantilla desde archivo** y elige tu archivo de plantilla (.txt). También puedes tocar **Nueva plantilla** y pegar el texto.
+3. En la plantilla revisa los **Datos fijos** (arrendador, dirección, teléfono, correo para avisos de salida, cargos) y toca **Guardar plantilla**.
+   - Para tener un contrato distinto por propiedad: toca **Hacer una copia**, cambia **Se usa para** a esa propiedad y edita el texto.
+4. Para hacer un contrato: abre al inquilino › **Crear contrato**. Los datos ya vienen llenos; revisa y toca **Crear borrador**.
+5. Revisa el texto (lo puedes cambiar todo), escribe tu nombre como arrendador y toca **Enviar … para firmar**.
+6. El inquilino recibe un correo para entrar al portal. Ahí ve **Leer y firmar**, escribe su nombre, firma con el dedo y acepta.
+7. Te llega un correo cuando firma. El contrato firmado queda guardado y **ya no se puede cambiar ni borrar**. Los dos pueden imprimirlo o guardarlo en PDF.
+
+Qué se guarda de cada firma: nombre, dibujo de la firma, fecha y hora, correo, IP, navegador y la huella (SHA-256) del texto exacto que firmó.
+
+Importante:
+- Para que el correo le llegue al inquilino, Supabase debe tener tu Gmail configurado (Paso 3 de esta guía).
+- Tu plantilla no está en este código (que es público). Solo se guarda en tu base de datos privada.
+- Pide a un abogado que revise tu plantilla una vez.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).

@@ -26,7 +26,14 @@
       sinMensajes: 'Escríbenos aquí cualquier duda.', fotoGrande: 'La foto pesa más de 10 MB. Elige otra.', error: 'Algo falló. Revisa tu conexión e inténtalo otra vez.',
       estados: { nuevo: 'Recibido', en_proceso: 'En proceso', terminado: 'Terminado' }, ahora: 'Ahora',
       miContrato: 'Mi contrato', contratoTermina: 'Tu contrato termina el', contratoDesde: 'Empezó el', contratoVencido: 'Tu contrato terminó el',
-      contratoRenovar: 'Si quieres renovar, mándanos un mensaje.', misDocumentos: 'Mis documentos', contratoYDocs: 'Contrato y documentos', abrir: 'Abrir', contrato: 'Contrato',
+      contratoRenovar: 'Si quieres renovar, mándanos un mensaje.',
+      porFirmar: 'Tienes un contrato para firmar', porFirmarTexto: 'Léelo con calma y fírmalo desde aquí.', leerFirmar: 'Leer y firmar', ver: 'Ver',
+      enIngles: 'El contrato está en inglés.', leeAntes: 'Lee todo el contrato antes de firmar. Tu firma aplica al contrato y a todos sus anexos.',
+      nombreCompleto: 'Tu nombre completo', dibujaFirma: 'Firma aquí con tu dedo o el mouse', borrarFirma: 'Borrar firma',
+      aceptoFirma: 'Acepto firmar este contrato de forma electrónica. Mi firma electrónica vale igual que una firma a mano.',
+      firmarBtn: 'Firmar contrato', firmando: 'Firmando…', faltaNombre: 'Escribe tu nombre completo.', faltaFirma: 'Dibuja tu firma.',
+      faltaAcepto: 'Marca la casilla para aceptar.', yaFirmaste: 'Firmaste tu contrato', yaFirmasteTexto: 'Arso Group ya recibió tu firma. Puedes ver o guardar tu contrato cuando quieras.',
+      imprimir: 'Imprimir o guardar PDF', firmadoEl: 'Firmado', misDocumentos: 'Mis documentos', contratoYDocs: 'Contrato y documentos', abrir: 'Abrir', contrato: 'Contrato',
     },
     en: {
       otroIdioma: 'Español', entrarTitulo: 'Tenant portal', entrarTexto: 'Enter your email and we will send you a link to sign in. No password needed.',
@@ -42,7 +49,14 @@
       sinMensajes: 'Write to us here with any question.', fotoGrande: 'The photo is larger than 10 MB. Choose another one.', error: 'Something went wrong. Check your connection and try again.',
       estados: { nuevo: 'Received', en_proceso: 'In progress', terminado: 'Done' }, ahora: 'Now',
       miContrato: 'My lease', contratoTermina: 'Your lease ends on', contratoDesde: 'Started on', contratoVencido: 'Your lease ended on',
-      contratoRenovar: 'If you want to renew, send us a message.', misDocumentos: 'My documents', contratoYDocs: 'Lease and documents', abrir: 'Open', contrato: 'Lease',
+      contratoRenovar: 'If you want to renew, send us a message.',
+      porFirmar: 'You have a lease to sign', porFirmarTexto: 'Read it carefully and sign it here.', leerFirmar: 'Read and sign', ver: 'View',
+      enIngles: 'The lease is in English.', leeAntes: 'Read the whole lease before signing. Your signature applies to the lease and all its addenda.',
+      nombreCompleto: 'Your full name', dibujaFirma: 'Sign here with your finger or mouse', borrarFirma: 'Clear signature',
+      aceptoFirma: 'I agree to sign this lease electronically. My electronic signature has the same effect as a handwritten signature.',
+      firmarBtn: 'Sign lease', firmando: 'Signing…', faltaNombre: 'Type your full name.', faltaFirma: 'Draw your signature.',
+      faltaAcepto: 'Check the box to agree.', yaFirmaste: 'You signed your lease', yaFirmasteTexto: 'Arso Group received your signature. You can view or save your lease anytime.',
+      imprimir: 'Print or save PDF', firmadoEl: 'Signed', misDocumentos: 'My documents', contratoYDocs: 'Lease and documents', abrir: 'Open', contrato: 'Lease',
     },
   };
   let lang = localStorage.getItem('arso-lang') || (navigator.language || 'es').slice(0, 2);
@@ -213,6 +227,7 @@
     const r = ruta();
     if (r === 'reportar') return inqReportar();
     if (r === 'mensajes') return inqMensajes(vigente);
+    if (r.startsWith('contrato/')) return inqContrato(r.slice(9), vigente);
     return inqInicio(vigente);
   }
 
@@ -234,8 +249,11 @@
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', yo.id).order('creado', { ascending: false }).limit(5)),
       opcional(sb.from('documentos').select('id,nombre,es_contrato,archivo,creado').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
     ]);
-    const urls = await enlacesDocs(docs);
+    const [urls, contratos] = await Promise.all([enlacesDocs(docs),
+      opcional(sb.from('contratos').select('id,titulo,estado,firmado').eq('inquilino_id', yo.id).order('creado', { ascending: false }))]);
     if (!vigente()) return;
+    const porFirmar = contratos.filter((c) => c.estado === 'enviado');
+    const firmados = contratos.filter((c) => c.estado === 'firmado');
     const mes = mesActual();
     const pagado = pagos.some((p) => p.mes === mes);
     const link = linkSeguro(yo.link_pago);
@@ -254,10 +272,14 @@
     pinta(h('div', { class: 'wrap' }, encabezadoInq(),
       h('main', { class: 'stack' },
         h('div', {}, h('h1', {}, `${t('hola')}, ${yo.nombre.split(' ')[0]}`), yo.propiedad ? h('p', { class: 'muted', style: 'margin:4px 0 0' }, yo.propiedad) : null),
+        porFirmar.map((c) => h('section', { class: 'card stack', style: 'gap:10px;border:2px solid #3B7A44' },
+          h('div', { class: 'row', style: 'gap:10px' }, icono('doc', '#3B7A44'), h('div', { style: 'font-weight:600;font-size:17px' }, t('porFirmar'))),
+          h('div', { class: 'muted', style: 'margin:0' }, `${c.titulo}. ${t('porFirmarTexto')}`),
+          h('a', { class: 'btn', href: '#contrato/' + c.id }, t('leerFirmar')))),
         tarjeta,
         h('a', { class: 'accion', href: '#reportar' }, icono('llave', '#3B7A44'), h('span', { class: 'txt' }, t('reportar')), icono('flecha', '#5A6270', 20)),
         h('a', { class: 'accion', href: '#mensajes' }, icono('chat', '#3B7A44'), h('span', { class: 'txt' }, t('mensaje')), icono('flecha', '#5A6270', 20)),
-        seccionContrato(yo, docs, urls),
+        seccionContrato(yo, docs, urls, firmados),
         h('section', {}, h('h2', {}, t('misReportes')),
           h('div', { class: 'card lista', style: 'padding:4px 16px' },
             reportes.length ? reportes.map((r) => h('div', { class: 'row between' },
@@ -270,8 +292,8 @@
               : h('div', { class: 'muted' }, t('sinPagos')))))));
   }
 
-  function seccionContrato(yo, docs, urls) {
-    if (!yo.contrato_fin && !docs.length) return null;
+  function seccionContrato(yo, docs, urls, firmados = []) {
+    if (!yo.contrato_fin && !docs.length && !firmados.length) return null;
     const partes = [];
     if (yo.contrato_fin) {
       const n = diasHasta(yo.contrato_fin);
@@ -279,6 +301,13 @@
         h('div', { style: 'font-weight:600' }, `${t(n < 0 ? 'contratoVencido' : 'contratoTermina')} ${fechaDia(yo.contrato_fin)}`),
         yo.contrato_inicio ? h('div', { class: 'muted small' }, `${t('contratoDesde')} ${fechaDia(yo.contrato_inicio)}`) : null,
         n <= 60 ? h('div', { class: 'muted small' }, h('a', { href: '#mensajes' }, t('contratoRenovar'))) : null));
+    }
+    for (const c of firmados) {
+      partes.push(h('div', { class: 'row between' },
+        h('div', { class: 'row', style: 'min-width:0;gap:10px' }, icono('doc', '#3B7A44', 22),
+          h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:500;overflow-wrap:anywhere' }, c.titulo),
+            h('div', { class: 'muted small' }, `${t('firmadoEl')} · ${fecha(c.firmado)}`))),
+        h('a', { class: 'btn chico claro', href: '#contrato/' + c.id, style: 'width:auto' }, t('ver'))));
     }
     for (const d of docs) {
       const url = urls[d.archivo];
@@ -288,7 +317,7 @@
             h('div', { class: 'muted small' }, (d.es_contrato ? t('contrato') + ' · ' : '') + fecha(d.creado)))),
         url ? h('a', { class: 'btn chico claro', href: url, target: '_blank', rel: 'noopener noreferrer', style: 'width:auto' }, t('abrir')) : null));
     }
-    return h('section', {}, h('h2', {}, t(!docs.length ? 'miContrato' : yo.contrato_fin ? 'contratoYDocs' : 'misDocumentos')),
+    return h('section', {}, h('h2', {}, t(!docs.length && !firmados.length ? 'miContrato' : yo.contrato_fin ? 'contratoYDocs' : 'misDocumentos')),
       h('div', { class: 'card lista', style: 'padding:4px 16px' }, partes));
   }
 
@@ -386,6 +415,10 @@
     if (r === 'inquilinos') return admInquilinos(vigente);
     if (r === 'nuevo') return admNuevo(vigente);
     if (r === 'propiedades') return admPropiedades(vigente);
+    if (r === 'contratos') return admContratos(vigente);
+    if (r.startsWith('plantilla/')) return admPlantilla(r.slice(10), vigente);
+    if (r.startsWith('contrato-nuevo/')) return admContratoNuevo(r.slice(15), vigente);
+    if (r.startsWith('contrato/')) return admContrato(r.slice(9), vigente);
     if (r.startsWith('inquilino/')) return admInquilino(r.slice(10), vigente);
     if (r.startsWith('reporte/')) return admReporte(r.slice(8), vigente);
     return admResumen(vigente);
@@ -395,7 +428,7 @@
     const tab = (href, txt, clave, extra) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, extra || null);
     return h('header', { class: 'top oscuro' },
       h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'))),
       h('button', { class: 'link', onclick: salir }, 'Salir'));
   }
   const paginaAdmin = (activa, ...contenido) => h('div', {}, barraAdmin(activa), h('main', { class: 'wrap ancho stack', style: 'padding-top:24px' }, ...contenido));
@@ -533,18 +566,21 @@
 
   async function admInquilino(id, vigente) {
     pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
-    const [inq, reps, pagos, docs, props] = await Promise.all([
+    const [inq, reps, pagos, docs, props, contratos] = await Promise.all([
       q(sb.from('inquilinos').select('*').eq('id', id).maybeSingle()),
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', id).order('creado', { ascending: false }).limit(20)),
       q(sb.from('pagos').select('mes,monto').eq('inquilino_id', id).order('mes', { ascending: false }).limit(12)),
       opcional(sb.from('documentos').select('*').eq('inquilino_id', id).order('creado', { ascending: false })),
       listaPropiedades(),
+      opcional(sb.from('contratos').select('id,titulo,estado,creado,firmado').eq('inquilino_id', id).order('creado', { ascending: false })),
     ]);
     const urls = await enlacesDocs(docs);
     if (!vigente()) return;
     if (!inq) { pinta(paginaAdmin('inquilinos', aviso('No se encontró ese inquilino.', true))); return; }
     const lado = h('div', { class: 'stack' },
       h('details', { class: 'card' }, h('summary', { style: 'font-weight:600;cursor:pointer;min-height:32px' }, 'Datos del inquilino'), h('div', { style: 'margin-top:12px' }, admFormInquilino(inq, props))),
+      h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Contratos'), h('a', { class: 'btn chico', href: '#contrato-nuevo/' + inq.id }, 'Crear contrato')),
+        h('div', { class: 'lista' }, contratos.length ? contratos.map(filaContrato) : h('div', { class: 'muted' }, 'Todavía no hay contratos.'))),
       admDocumentos(inq, docs, urls),
       h('section', { class: 'card' }, h('h2', {}, 'Reportes'), h('div', { class: 'lista' }, reps.length ? reps.map((r) => h('a', { href: '#reporte/' + r.id, class: 'row between', style: 'color:inherit;font-weight:400' },
         h('span', { style: 'overflow-wrap:anywhere' }, r.urgente ? h('span', { class: 'urg' }, 'Urgente · ') : null, r.descripcion.slice(0, 60), h('span', { class: 'muted small' }, ' · ' + fecha(r.creado))),
@@ -702,6 +738,386 @@
         } },
           h('label', { class: 'campo', for: 'estado' }, 'Estado', sel), h('div', {}, boton), msg,
           h('a', { href: '#inquilino/' + r.inquilino_id }, `Escribirle a ${r.inquilinos?.nombre || 'el inquilino'} ›`)))));
+  }
+
+  // ======================= Contratos para firmar =======================
+  const ESTADOS_CONTRATO = { borrador: ['Borrador', 'nuevo'], enviado: ['Enviado para firmar', 'en_proceso'], firmado: ['Firmado', 'terminado'] };
+  const pillContrato = (estado) => h('span', { class: 'pill ' + ESTADOS_CONTRATO[estado][1] }, ESTADOS_CONTRATO[estado][0]);
+  const filaContrato = (c) => h('a', { href: '#contrato/' + c.id, class: 'row between', style: 'color:inherit;font-weight:400' },
+    h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, c.titulo),
+      h('div', { class: 'muted small' }, (c.inquilinos ? c.inquilinos.nombre + ' · ' : '') + (c.firmado ? 'firmado el ' + fecha(c.firmado) : 'creado el ' + fecha(c.creado)))),
+    pillContrato(c.estado));
+
+  // Campos que se llenan solos en una plantilla: [clave, etiqueta, tipo]
+  const CAMPOS = [
+    ['inquilino', 'Nombre del inquilino', 'texto'], ['propiedad', 'Dirección de la propiedad', 'texto'], ['unidad', 'Unidad', 'texto'],
+    ['renta', 'Renta mensual', 'dinero'], ['dia_pago', 'Día de pago', 'texto'], ['inicio', 'Fecha de inicio', 'fecha'], ['fin', 'Fecha de fin', 'fecha'],
+    ['deposito', 'Depósito de seguridad', 'dinero'], ['prorrateo', 'Renta prorrateada', 'dinero'], ['cargo_mascota', 'Cargo por mascota', 'dinero'],
+    ['cargo_tardio', 'Cargo por pago tardío', 'dinero'], ['cargo_tardio_dia', 'Cargo tardío por día', 'dinero'],
+    ['ocupantes', 'Otros ocupantes', 'texto'], ['terminos_especiales', 'Términos especiales', 'largo'],
+    ['arrendador', 'Arrendador (Landlord)', 'texto'], ['direccion_arrendador', 'Dirección del arrendador', 'texto'],
+    ['telefono', 'Teléfono de emergencias', 'texto'], ['correo_avisos', 'Correo para avisos de salida', 'texto'], ['fecha_hoy', 'Fecha del contrato', 'fecha'],
+  ];
+  // Los que se guardan en la plantilla (iguales para todos los inquilinos).
+  const FIJOS = ['arrendador', 'direccion_arrendador', 'telefono', 'correo_avisos', 'deposito', 'cargo_mascota', 'cargo_tardio', 'cargo_tardio_dia'];
+  const etiquetaCampo = (k) => (CAMPOS.find((c) => c[0] === k) || [k, k])[1];
+  const fechaUS = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}` : '');
+  function valorParaContrato(k, tipo, v) {
+    v = String(v ?? '').trim();
+    if (tipo === 'dinero') { if (!v) return '$0.00'; const n = Number(v.replace(/[$,\s]/g, '')); return Number.isFinite(n) && /\d/.test(v) ? dinero(n) : v; }
+    if (tipo === 'fecha') return fechaUS(v) || '__________';
+    if (!v) return k === 'ocupantes' || k === 'terminos_especiales' ? 'None' : 'N/A';
+    return v;
+  }
+  const llenar = (texto, v) => texto.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k) => (k in v ? v[k] : m));
+  const sinLlenar = (texto) => [...new Set((texto.match(/\{\{\s*[a-z_]+\s*\}\}/g) || []).map((x) => x.replace(/[{}\s]/g, '')))];
+  async function huellaDe(texto) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  const fechaHoraAZ = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Phoenix', month: '2-digit', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' (Arizona time)';
+
+  // Dibuja el contrato: "# Título" es un encabezado; una línea vacía separa párrafos.
+  function documento(c) {
+    const art = h('article', { class: 'doc' });
+    let parrafo = null;
+    for (const linea of c.texto.split(/\r?\n/)) {
+      if (/^#\s+/.test(linea)) { parrafo = null; art.append(h('h2', {}, linea.replace(/^#\s+/, ''))); continue; }
+      if (!linea.trim()) { parrafo = null; continue; }
+      if (!parrafo) { parrafo = h('p'); art.append(parrafo); } else parrafo.append(h('br'));
+      parrafo.append(linea);
+    }
+    if (c.estado !== 'borrador') {
+      const firmas = h('div', { class: 'firmas' });
+      firmas.append(h('div', { class: 'firma' }, h('div', { class: 'muted small' }, 'LANDLORD'),
+        h('div', { class: 'firma-nombre' }, c.arrendador_firma || '—'),
+        h('div', { class: 'muted small' }, 'Signed electronically' + (c.enviado ? ' · ' + fechaHoraAZ(c.enviado) : ''))));
+      firmas.append(c.estado === 'firmado'
+        ? h('div', { class: 'firma' }, h('div', { class: 'muted small' }, 'TENANT'),
+            c.firma_imagen && /^data:image\/png;base64,/.test(c.firma_imagen) ? h('img', { src: c.firma_imagen, alt: 'Firma de ' + c.firma_nombre, class: 'firma-img' }) : null,
+            h('div', { class: 'firma-nombre' }, c.firma_nombre),
+            h('div', { class: 'muted small' }, 'Signed electronically · ' + fechaHoraAZ(c.firmado)),
+            h('div', { class: 'muted small', style: 'overflow-wrap:anywhere' }, [c.firma_email, c.firma_ip ? 'IP ' + c.firma_ip : null].filter(Boolean).join(' · ')))
+        : h('div', { class: 'firma' }, h('div', { class: 'muted small' }, 'TENANT'), h('div', { class: 'muted', style: 'padding:24px 0' }, 'Pending signature')));
+      art.append(firmas);
+      if (c.huella) art.append(h('p', { class: 'muted small', style: 'overflow-wrap:anywhere;margin-top:16px' }, 'Document fingerprint (SHA-256): ' + c.huella));
+    }
+    return art;
+  }
+
+  // Cuadro para firmar con el dedo o el mouse.
+  function cuadroFirma() {
+    const canvas = h('canvas', { class: 'firma-pad', 'aria-label': t('dibujaFirma'), role: 'img' });
+    let ctx = null, dibujando = false, hay = false, ultimo = null;
+    const ajustar = () => {
+      const r = canvas.getBoundingClientRect(); const ppp = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(r.width * ppp)); canvas.height = Math.max(1, Math.round(r.height * ppp));
+      ctx = canvas.getContext('2d'); ctx.scale(ppp, ppp); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1C2430';
+      hay = false;
+    };
+    const punto = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    canvas.addEventListener('pointerdown', (e) => { if (!ctx) ajustar(); dibujando = true; ultimo = punto(e); canvas.setPointerCapture(e.pointerId); e.preventDefault(); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dibujando) return; const p = punto(e);
+      ctx.beginPath(); ctx.moveTo(...ultimo); ctx.lineTo(...p); ctx.stroke(); ultimo = p; hay = true; e.preventDefault();
+    });
+    const fin = () => { dibujando = false; };
+    canvas.addEventListener('pointerup', fin); canvas.addEventListener('pointercancel', fin);
+    requestAnimationFrame(ajustar);
+    return { canvas, borrar: ajustar, tieneFirma: () => hay,
+      imagen: () => { // Copia reducida en fondo blanco para que pese poco.
+        const ancho = Math.min(600, canvas.width), alto = Math.round(canvas.height * ancho / canvas.width);
+        const c2 = document.createElement('canvas'); c2.width = ancho; c2.height = alto;
+        const x = c2.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, ancho, alto); x.drawImage(canvas, 0, 0, ancho, alto);
+        return c2.toDataURL('image/png');
+      } };
+  }
+  const botonImprimir = (texto) => h('button', { class: 'btn claro no-print', type: 'button', style: 'width:auto', onclick: () => window.print() }, texto);
+
+  // ---------- Inquilino: leer y firmar ----------
+  async function inqContrato(id, vigente) {
+    pinta(h('div', { class: 'wrap' }, encabezadoVolver(t('contrato')), h('p', { class: 'cargando' }, '…')));
+    const num = Number(id);
+    const c = Number.isInteger(num) ? await q(sb.from('contratos').select('*').eq('id', num).maybeSingle()) : null;
+    if (!vigente()) return;
+    if (!c) { pinta(h('div', { class: 'wrap' }, encabezadoVolver(t('contrato')), aviso(t('error'), true))); return; }
+    const cuerpo = [h('h1', { style: 'font-size:22px' }, c.titulo)];
+    if (c.estado === 'firmado') {
+      cuerpo.push(h('div', { class: 'ok no-print', style: 'padding:8px 0' }, h('div', { class: 'circ' }, icono('check', '#23502A', 30)), h('div', { style: 'font-weight:600' }, t('yaFirmaste'))),
+        h('div', { class: 'no-print' }, botonImprimir(t('imprimir'))), documento(c));
+    } else {
+      const nombre = h('input', { type: 'text', id: 'firma-nombre', maxlength: '200', autocomplete: 'name', value: st.yo.nombre || '' });
+      const pad = cuadroFirma();
+      const acepto = h('input', { type: 'checkbox', id: 'acepto' });
+      const msg = h('div');
+      const boton = h('button', { class: 'btn', type: 'submit' }, t('firmarBtn'));
+      const form = h('form', { class: 'card stack no-print', style: 'gap:14px', onsubmit: async (e) => {
+        e.preventDefault(); msg.replaceChildren();
+        if (nombre.value.trim().length < 2) { msg.append(aviso(t('faltaNombre'), true)); return; }
+        if (!pad.tieneFirma()) { msg.append(aviso(t('faltaFirma'), true)); return; }
+        if (!acepto.checked) { msg.append(aviso(t('faltaAcepto'), true)); return; }
+        boton.disabled = true; boton.textContent = t('firmando');
+        try {
+          await q(sb.rpc('firmar_contrato', { p_id: c.id, p_nombre: nombre.value.trim(), p_imagen: pad.imagen(), p_huella: await huellaDe(c.texto) }));
+          render(); window.scrollTo(0, 0);
+        } catch (err) {
+          console.error(err); boton.disabled = false; boton.textContent = t('firmarBtn');
+          msg.append(aviso(err.message && !/fetch/i.test(err.message) ? err.message : t('error'), true));
+        }
+      } },
+        h('h2', { style: 'margin:0' }, t('firmarBtn')),
+        h('label', { class: 'campo', for: 'firma-nombre' }, t('nombreCompleto'), nombre),
+        h('div', { class: 'campo' }, t('dibujaFirma'), pad.canvas,
+          h('div', {}, h('button', { class: 'link', type: 'button', onclick: pad.borrar }, t('borrarFirma')))),
+        h('label', { class: 'check', for: 'acepto' }, acepto, h('span', {}, t('aceptoFirma'))),
+        boton, msg);
+      cuerpo.push(h('p', { class: 'muted', style: 'margin:0' }, `${t('enIngles')} ${t('leeAntes')}`), documento(c), form);
+    }
+    pinta(h('div', { class: 'wrap' }, encabezadoVolver(t('contrato')), h('main', { class: 'stack' }, cuerpo)));
+  }
+
+  // ---------- Arso Group: contratos y plantillas ----------
+  function leerArchivoPlantilla(texto, nombreArchivo) {
+    const datos = { nombre: nombreArchivo.replace(/\.[^.]+$/, '').slice(0, 200) || 'Plantilla', valores: {}, texto };
+    const lineas = texto.replace(/^\uFEFF/, '').split(/\r?\n/);
+    if (lineas[0].trim() === 'ARSO-PLANTILLA') {
+      const corte = lineas.indexOf('---');
+      if (corte > 0) {
+        for (const l of lineas.slice(1, corte)) {
+          const m = l.match(/^([a-z_]+):\s?(.*)$/); if (!m) continue;
+          if (m[1] === 'nombre') datos.nombre = m[2].trim().slice(0, 200) || datos.nombre;
+          else if (FIJOS.includes(m[1])) datos.valores[m[1]] = m[2].trim();
+        }
+        datos.texto = lineas.slice(corte + 1).join('\n');
+      }
+    }
+    return datos;
+  }
+
+  async function admContratos(vigente) {
+    pinta(paginaAdmin('contratos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [plantillas, contratos, props] = await Promise.all([
+      opcional(sb.from('plantillas').select('id,nombre,propiedad_id,actualizado').order('nombre')),
+      opcional(sb.from('contratos').select('id,titulo,estado,creado,firmado,inquilinos(nombre)').order('creado', { ascending: false }).limit(100)),
+      listaPropiedades(),
+    ]);
+    if (!vigente()) return;
+    const nombreProp = (id) => props.find((p) => p.id === id)?.nombre;
+    const msg = h('div');
+    const archivo = h('input', { type: 'file', accept: '.txt,text/plain', class: 'no-print', 'aria-label': 'Cargar plantilla desde archivo', onchange: async () => {
+      const f = archivo.files[0]; if (!f) return; msg.replaceChildren();
+      try {
+        const datos = leerArchivoPlantilla(await f.text(), f.name);
+        const fila = await q(sb.from('plantillas').insert(datos).select('id').single());
+        location.hash = '#plantilla/' + fila.id;
+      } catch (err) { console.error(err); msg.append(aviso('No se pudo cargar el archivo.', true), detalle(err)); }
+    } });
+    const pendientes = contratos.filter((c) => c.estado !== 'firmado');
+    const firmados = contratos.filter((c) => c.estado === 'firmado');
+    pinta(paginaAdmin('contratos',
+      h('h1', {}, 'Contratos'),
+      h('div', { class: 'grid', style: 'align-items:start' },
+        h('section', { class: 'card' }, h('h2', {}, 'Por firmar y borradores'),
+          h('div', { class: 'lista' }, pendientes.length ? pendientes.map(filaContrato) : h('div', { class: 'muted' }, 'No hay contratos pendientes.')),
+          h('p', { class: 'muted small', style: 'margin:12px 0 0' }, 'Para crear un contrato, abre al inquilino en ', h('a', { href: '#inquilinos' }, 'Inquilinos'), ' y toca "Crear contrato".')),
+        h('section', { class: 'card' }, h('h2', {}, 'Firmados'),
+          h('div', { class: 'lista' }, firmados.length ? firmados.map(filaContrato) : h('div', { class: 'muted' }, 'Todavía no hay contratos firmados.')))),
+      h('section', { class: 'card' },
+        h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', {}, 'Plantillas'), h('a', { class: 'btn chico', href: '#plantilla/nueva' }, 'Nueva plantilla')),
+        h('div', { class: 'lista' }, plantillas.length ? plantillas.map((p) => h('div', { class: 'row between' },
+          h('div', { style: 'min-width:0' }, h('a', { href: '#plantilla/' + p.id, style: 'font-weight:600' }, p.nombre),
+            h('div', { class: 'muted small' }, (p.propiedad_id ? 'Para ' + (nombreProp(p.propiedad_id) || 'una propiedad') : 'Para todas las propiedades') + ' · cambiada el ' + fecha(p.actualizado))),
+          h('a', { class: 'btn chico claro', href: '#plantilla/' + p.id, style: 'width:auto' }, 'Editar')))
+          : h('div', { class: 'muted' }, 'Todavía no hay plantillas.')),
+        h('div', { class: 'campo', style: 'margin-top:16px' }, 'Cargar plantilla desde archivo (.txt)', archivo), msg)));
+  }
+
+  async function admPlantilla(id, vigente) {
+    pinta(paginaAdmin('contratos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const nueva = id === 'nueva';
+    const [p, props] = await Promise.all([
+      nueva ? null : q(sb.from('plantillas').select('*').eq('id', Number(id)).maybeSingle()),
+      listaPropiedades(),
+    ]);
+    if (!vigente()) return;
+    if (!nueva && !p) { pinta(paginaAdmin('contratos', aviso('No se encontró esa plantilla.', true))); return; }
+    const nombre = h('input', { type: 'text', required: true, maxlength: '200', value: p?.nombre || '' });
+    const prop = h('select', {}, h('option', { value: '' }, 'Todas las propiedades'),
+      props.map((x) => h('option', { value: String(x.id), selected: p?.propiedad_id === x.id }, x.nombre)));
+    const fijos = Object.fromEntries(FIJOS.map((k) => [k, h('input', { type: 'text', value: p?.valores?.[k] ?? '' })]));
+    const texto = h('textarea', { class: 'texto-contrato', required: true, value: p?.texto || '', spellcheck: 'false' });
+    const insertar = (k) => { texto.focus(); texto.setRangeText(`{{${k}}}`, texto.selectionStart, texto.selectionEnd, 'end'); };
+    const msg = h('div');
+    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar plantilla');
+    const datos = () => ({ nombre: nombre.value.trim(), propiedad_id: prop.value ? +prop.value : null, texto: texto.value,
+      valores: Object.fromEntries(FIJOS.map((k) => [k, fijos[k].value.trim()])), actualizado: new Date().toISOString() });
+    const form = h('form', { class: 'stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren(); boton.disabled = true;
+      try {
+        if (nueva) { const fila = await q(sb.from('plantillas').insert(datos()).select('id').single()); location.hash = '#plantilla/' + fila.id; return; }
+        await q(sb.from('plantillas').update(datos()).eq('id', p.id)); msg.append(aviso('Guardada.'));
+      } catch (err) { console.error(err); msg.append(aviso('No se pudo guardar.', true), detalle(err)); }
+      boton.disabled = false;
+    } },
+      h('section', { class: 'card stack' },
+        h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(240px,1fr))' },
+          h('label', { class: 'campo' }, 'Nombre de la plantilla', nombre), h('label', { class: 'campo' }, 'Se usa para', prop))),
+      h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Datos fijos'),
+        h('p', { class: 'muted small', style: 'margin:0' }, 'Se ponen solos en cada contrato. Los puedes cambiar al crear cada contrato.'),
+        h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' }, FIJOS.map((k) => h('label', { class: 'campo' }, etiquetaCampo(k), fijos[k])))),
+      h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Texto del contrato'),
+        h('p', { class: 'muted small', style: 'margin:0' }, 'Una línea que empieza con "# " es un título. Deja una línea vacía entre párrafos. Toca un campo para ponerlo donde está el cursor; se llena solo con los datos de cada inquilino.'),
+        h('div', { class: 'chips' }, CAMPOS.map(([k, etq]) => h('button', { type: 'button', class: 'chip', title: etq, onclick: () => insertar(k) }, `{{${k}}}`))),
+        texto),
+      h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, boton,
+        nueva ? null : h('button', { class: 'btn claro', type: 'button', style: 'width:auto', onclick: async (e) => {
+          e.target.disabled = true;
+          try { const fila = await q(sb.from('plantillas').insert({ ...datos(), nombre: (nombre.value.trim() + ' (copia)').slice(0, 200) }).select('id').single()); location.hash = '#plantilla/' + fila.id; }
+          catch (err) { console.error(err); e.target.disabled = false; msg.append(aviso('No se pudo copiar.', true)); }
+        } }, 'Hacer una copia'),
+        nueva ? null : h('button', { class: 'btn claro', type: 'button', style: 'width:auto', onclick: async (e) => {
+          if (!confirm(`¿Borrar la plantilla "${p.nombre}"? Los contratos que ya hiciste con ella no cambian.`)) return;
+          e.target.disabled = true;
+          try { await q(sb.from('plantillas').delete().eq('id', p.id)); location.hash = '#contratos'; }
+          catch (err) { console.error(err); e.target.disabled = false; msg.append(aviso('No se pudo borrar.', true)); }
+        } }, 'Borrar')),
+      msg);
+    pinta(paginaAdmin('contratos', h('a', { href: '#contratos' }, '‹ Contratos'), h('h1', {}, nueva ? 'Nueva plantilla' : 'Plantilla'), form));
+  }
+
+  async function admContratoNuevo(inqId, vigente) {
+    pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [inq, plantillas, props] = await Promise.all([
+      q(sb.from('inquilinos').select('*').eq('id', inqId).maybeSingle()),
+      opcional(sb.from('plantillas').select('*').order('nombre')),
+      listaPropiedades(),
+    ]);
+    if (!vigente()) return;
+    if (!inq) { pinta(paginaAdmin('inquilinos', aviso('No se encontró ese inquilino.', true))); return; }
+    const volver = h('a', { href: '#inquilino/' + inq.id }, '‹ ' + inq.nombre);
+    if (!plantillas.length) {
+      pinta(paginaAdmin('inquilinos', volver, h('h1', {}, 'Crear contrato'),
+        h('section', { class: 'card' }, h('p', { style: 'margin:0' }, 'Primero agrega una plantilla en ', h('a', { href: '#contratos' }, 'Contratos'), '.'))));
+      return;
+    }
+    const propNombre = props.find((p) => p.id === inq.propiedad_id)?.nombre || inq.propiedad || '';
+    const sugerida = plantillas.find((p) => p.propiedad_id && p.propiedad_id === inq.propiedad_id) || plantillas.find((p) => !p.propiedad_id) || plantillas[0];
+    const sel = h('select', {}, plantillas.map((p) => h('option', { value: String(p.id), selected: p === sugerida }, p.nombre)));
+    const delInquilino = { inquilino: inq.nombre, propiedad: propNombre, unidad: inq.unidad || '', renta: inq.renta, dia_pago: inq.dia_pago,
+      inicio: inq.contrato_inicio || '', fin: inq.contrato_fin || '', fecha_hoy: hoyISO(), ocupantes: '', terminos_especiales: '', prorrateo: '' };
+    const campos = Object.fromEntries(CAMPOS.map(([k, , tipo]) => [k, tipo === 'largo' ? h('textarea', { style: 'min-height:80px' })
+      : h('input', { type: tipo === 'fecha' ? 'date' : 'text', placeholder: tipo === 'dinero' ? 'Ej.: 1500' : '' })]));
+    const plantillaActual = () => plantillas.find((p) => String(p.id) === sel.value);
+    const prellenar = () => { const v = { ...delInquilino, ...(plantillaActual().valores || {}) }; for (const [k] of CAMPOS) campos[k].value = v[k] ?? ''; };
+    sel.addEventListener('change', prellenar); prellenar();
+    const msg = h('div');
+    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Crear borrador');
+    const form = h('form', { class: 'stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      const pl = plantillaActual();
+      const valores = Object.fromEntries(CAMPOS.map(([k, , tipo]) => [k, valorParaContrato(k, tipo, campos[k].value)]));
+      const texto = llenar(pl.texto, valores);
+      if (!texto.trim()) { msg.append(aviso('La plantilla no tiene texto.', true)); return; }
+      boton.disabled = true;
+      try {
+        const fila = await q(sb.from('contratos').insert({ inquilino_id: inq.id, titulo: `${pl.nombre} · ${inq.nombre}`.slice(0, 200), texto }).select('id').single());
+        location.hash = '#contrato/' + fila.id;
+      } catch (err) { console.error(err); boton.disabled = false; msg.append(aviso('No se pudo crear.', true), detalle(err)); }
+    } },
+      h('section', { class: 'card stack' }, h('label', { class: 'campo' }, 'Plantilla', sel)),
+      h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Datos del contrato'),
+        h('p', { class: 'muted small', style: 'margin:0' }, 'Ya vienen llenos con los datos del inquilino y de la plantilla. Cambia lo que haga falta. Después podrás revisar y editar todo el texto antes de enviarlo.'),
+        h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' },
+          CAMPOS.map(([k, etq, tipo]) => h('label', { class: 'campo', style: tipo === 'largo' ? 'grid-column:1/-1' : null }, etq, campos[k])))),
+      h('div', {}, boton), msg);
+    pinta(paginaAdmin('inquilinos', volver, h('h1', {}, 'Crear contrato para ' + inq.nombre), form));
+  }
+
+  async function admContrato(id, vigente) {
+    pinta(paginaAdmin('contratos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const num = Number(id);
+    const c = Number.isInteger(num) ? await q(sb.from('contratos').select('*, inquilinos(id,nombre,email)').eq('id', num).maybeSingle()) : null;
+    if (!vigente()) return;
+    if (!c) { pinta(paginaAdmin('contratos', aviso('No se encontró ese contrato.', true))); return; }
+    const inq = c.inquilinos || {};
+    const msg = h('div');
+    const cabeza = [h('a', { href: '#inquilino/' + c.inquilino_id, class: 'no-print' }, '‹ ' + (inq.nombre || 'Inquilino')),
+      h('div', { class: 'row between no-print', style: 'flex-wrap:wrap' }, h('h1', { style: 'font-size:24px' }, c.titulo), pillContrato(c.estado))];
+
+    // Manda el enlace de entrada al correo del inquilino y le deja un mensaje en el portal.
+    async function avisarInquilino(reenvio) {
+      const avisos = [];
+      try {
+        await q(sb.from('mensajes').insert({ inquilino_id: c.inquilino_id, de_admin: true,
+          texto: `Te mandamos tu contrato "${c.titulo}" para firmar. En la página de inicio del portal toca "Leer y firmar". / We sent you your lease to sign. On the portal home page tap "Read and sign".` }));
+      } catch (err) { console.error(err); avisos.push('No se pudo dejar el mensaje en el portal.'); }
+      const { error } = await sb.auth.signInWithOtp({ email: inq.email, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) { console.error(error); avisos.push(`El correo a ${inq.email} no salió${error.status === 429 ? ' (espera un minuto y toca "Reenviar correo")' : ''}. Detalle: ${error.message}`); }
+      return avisos.length ? aviso(avisos.join(' '), true) : aviso(reenvio ? `Listo. Le volvimos a mandar el correo a ${inq.email}.` : `Enviado. A ${inq.email} le llegó un correo con el enlace para entrar al portal y firmar.`);
+    }
+
+    if (c.estado === 'borrador') {
+      const titulo = h('input', { type: 'text', maxlength: '200', value: c.titulo });
+      const texto = h('textarea', { class: 'texto-contrato', value: c.texto, spellcheck: 'false' });
+      const vista = h('div');
+      const faltan = sinLlenar(c.texto);
+      const firmante = h('input', { type: 'text', maxlength: '200', autocomplete: 'name', placeholder: 'Ej.: David …' });
+      const guardar = async () => { await q(sb.from('contratos').update({ titulo: titulo.value.trim() || c.titulo, texto: texto.value }).eq('id', c.id)); };
+      const enviar = h('button', { class: 'btn', type: 'button', style: 'width:auto', onclick: async () => {
+        msg.replaceChildren();
+        if (firmante.value.trim().length < 2) { msg.append(aviso('Escribe tu nombre para firmar como arrendador.', true)); return; }
+        if (sinLlenar(texto.value).length && !confirm('El contrato todavía tiene campos sin llenar: ' + sinLlenar(texto.value).join(', ') + '. ¿Enviarlo así?')) return;
+        if (!confirm(`¿Enviar el contrato a ${inq.nombre} (${inq.email}) para que lo firme? Ya no podrás cambiar el texto, a menos que lo regreses a borrador antes de que firme.`)) return;
+        enviar.disabled = true;
+        try {
+          await q(sb.from('contratos').update({ titulo: titulo.value.trim() || c.titulo, texto: texto.value, estado: 'enviado', arrendador_firma: firmante.value.trim() }).eq('id', c.id));
+          const resultado = await avisarInquilino(false);
+          await admContrato(id, vigente); msg.replaceChildren(resultado);
+          document.querySelector('main')?.prepend(resultado);
+        } catch (err) { console.error(err); enviar.disabled = false; msg.append(aviso('No se pudo enviar.', true), detalle(err)); }
+      } }, `Enviar a ${inq.nombre} para firmar`);
+      pinta(paginaAdmin('contratos', ...cabeza,
+        faltan.length ? aviso('Faltan estos campos por llenar: ' + faltan.map((k) => `{{${k}}}`).join(', ') + '. Escribe el dato en su lugar.', true) : null,
+        h('section', { class: 'card stack' },
+          h('label', { class: 'campo' }, 'Título', titulo),
+          h('label', { class: 'campo' }, 'Texto del contrato (puedes cambiar lo que quieras)', texto),
+          h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },
+            h('button', { class: 'btn chico', type: 'button', onclick: async (e) => {
+              msg.replaceChildren(); e.target.disabled = true;
+              try { await guardar(); msg.append(aviso('Guardado.')); } catch (err) { console.error(err); msg.append(aviso('No se pudo guardar.', true), detalle(err)); }
+              e.target.disabled = false;
+            } }, 'Guardar cambios'),
+            h('button', { class: 'btn chico claro', type: 'button', onclick: () => vista.replaceChildren(vista.childNodes.length ? '' : documento({ ...c, texto: texto.value })) }, 'Ver cómo queda'),
+            h('button', { class: 'btn chico claro', type: 'button', onclick: async (e) => {
+              if (!confirm('¿Borrar este borrador?')) return; e.target.disabled = true;
+              try { await q(sb.from('contratos').delete().eq('id', c.id)); location.hash = '#inquilino/' + c.inquilino_id; }
+              catch (err) { console.error(err); e.target.disabled = false; msg.append(aviso('No se pudo borrar.', true)); }
+            } }, 'Borrar borrador')),
+          vista),
+        h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Enviar para firmar'),
+          h('p', { class: 'muted small', style: 'margin:0' }, `Firmas tú primero como arrendador escribiendo tu nombre. A ${inq.email} le llegará un correo para entrar al portal, y ahí leerá y firmará el contrato. Te avisamos por correo cuando firme.`),
+          h('label', { class: 'campo' }, 'Tu nombre (firma del arrendador)', firmante), h('div', {}, enviar)),
+        msg));
+      return;
+    }
+
+    const acciones = h('div', { class: 'row no-print', style: 'gap:8px;flex-wrap:wrap' });
+    if (c.estado === 'enviado') {
+      acciones.append(
+        h('button', { class: 'btn chico', type: 'button', onclick: async (e) => { e.target.disabled = true; msg.replaceChildren(await avisarInquilino(true)); e.target.disabled = false; } }, 'Reenviar correo'),
+        h('button', { class: 'btn chico claro', type: 'button', onclick: async (e) => {
+          if (!confirm('¿Regresarlo a borrador? El inquilino ya no lo verá hasta que lo vuelvas a enviar.')) return;
+          e.target.disabled = true;
+          try { await q(sb.from('contratos').update({ estado: 'borrador' }).eq('id', c.id)); render(); }
+          catch (err) { console.error(err); e.target.disabled = false; msg.append(aviso('No se pudo cambiar. Quizás ya lo firmó: recarga la página.', true)); }
+        } }, 'Regresar a borrador para editar'));
+    }
+    acciones.append(botonImprimir('Imprimir o guardar PDF'));
+    pinta(paginaAdmin('contratos', ...cabeza,
+      h('p', { class: 'muted no-print', style: 'margin:0' }, c.estado === 'firmado'
+        ? `Firmado por ${c.firma_nombre} el ${fechaHora(c.firmado)} · Ya no se puede cambiar.`
+        : `Enviado a ${inq.email} el ${fechaHora(c.enviado)} · Esperando su firma.`),
+      acciones, msg, documento(c)));
   }
 
   init().catch(fallo);

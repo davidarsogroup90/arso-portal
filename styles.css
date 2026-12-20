@@ -89,3 +89,27 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .tabs a[aria-current=page] { color: #fff; background: #2C3644; font-weight: 600; }
 .badge { background: var(--gold); color: var(--ink); border-radius: 999px; padding: 0 7px; font-size: 12px; font-weight: 700; margin-left: 4px; }
 img.foto-rep { max-width: 100%; border-radius: 10px; display: block; }
+
+/* ---------- Contratos ---------- */
+.doc { background: #fff; border: 1px solid #E2DFD7; border-radius: 14px; padding: 24px 22px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.doc h2 { font-size: 17px; letter-spacing: 0.02em; margin: 24px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--verde-bg); }
+.doc h2:first-child { margin-top: 0; }
+.doc p { margin: 0 0 12px; }
+.firmas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 24px; }
+.firma { border-top: 2px solid var(--ink); padding-top: 8px; }
+.firma-img { display: block; max-width: 100%; height: 80px; object-fit: contain; object-position: left; margin: 4px 0; }
+.firma-nombre { font-weight: 600; font-size: 16px; }
+.firma-pad { display: block; width: 100%; height: 180px; background: #fff; border: 2px dashed #B9B5AA; border-radius: 12px; touch-action: none; cursor: crosshair; margin-top: 6px; }
+.texto-contrato { min-height: 480px; font-size: 14px; line-height: 1.5; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid #CFCCC3; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; cursor: pointer; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.chip:hover { background: var(--verde-bg); }
+@media print {
+  body { background: #fff; }
+  header, nav, .no-print, button { display: none !important; }
+  .wrap, .wrap.ancho { max-width: none; padding: 0; }
+  .doc { border: 0; padding: 0; font-size: 11.5pt; }
+  .doc h2 { break-after: avoid; }
+  .firmas { break-inside: avoid; }
+}
+#acepto { accent-color: var(--verde); }
