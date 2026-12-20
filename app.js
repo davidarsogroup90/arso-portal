@@ -416,6 +416,7 @@
     if (r === 'nuevo') return admNuevo(vigente);
     if (r === 'propiedades') return admPropiedades(vigente);
     if (r === 'contratos') return admContratos(vigente);
+    if (r === 'gastos' || r.startsWith('gastos/')) return admGastos(r.slice(7), vigente);
     if (r.startsWith('plantilla/')) return admPlantilla(r.slice(10), vigente);
     if (r.startsWith('contrato-nuevo/')) return admContratoNuevo(r.slice(15), vigente);
     if (r.startsWith('contrato/')) return admContrato(r.slice(9), vigente);
@@ -428,7 +429,7 @@
     const tab = (href, txt, clave, extra) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, extra || null);
     return h('header', { class: 'top oscuro' },
       h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#gastos', 'Gastos', 'gastos'))),
       h('button', { class: 'link', onclick: salir }, 'Salir'));
   }
   const paginaAdmin = (activa, ...contenido) => h('div', {}, barraAdmin(activa), h('main', { class: 'wrap ancho stack', style: 'padding-top:24px' }, ...contenido));
@@ -1118,6 +1119,167 @@
         ? `Firmado por ${c.firma_nombre} el ${fechaHora(c.firmado)} · Ya no se puede cambiar.`
         : `Enviado a ${inq.email} el ${fechaHora(c.enviado)} · Esperando su firma.`),
       acciones, msg, documento(c)));
+  }
+
+  // ======================= Gastos por propiedad =======================
+  const CATEGORIAS = {
+    reparaciones: 'Reparaciones y mantenimiento', servicios: 'Servicios (agua, luz, gas)', impuestos: 'Impuestos de propiedad',
+    seguro: 'Seguro', hipoteca: 'Hipoteca / intereses', hoa: 'HOA', jardineria: 'Jardinería', limpieza: 'Limpieza', plagas: 'Control de plagas',
+    administracion: 'Administración', legal: 'Legal y contabilidad', publicidad: 'Publicidad', electrodomesticos: 'Electrodomésticos y muebles', otro: 'Otro',
+  };
+  const fechaCorta = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  function descargarCSV(nombre, filas) {
+    const celda = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const csv = '\uFEFF' + filas.map((f) => f.map(celda).join(',')).join('\r\n');
+    const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: nombre });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  async function admGastos(anio, vigente) {
+    const hoy = new Date().getFullYear();
+    anio = /^\d{4}$/.test(anio || '') ? +anio : hoy;
+    pinta(paginaAdmin('gastos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [gastos, pagos, inqs, props] = await Promise.all([
+      opcional(sb.from('gastos').select('*').gte('fecha', `${anio}-01-01`).lte('fecha', `${anio}-12-31`).order('fecha', { ascending: false }).order('id', { ascending: false })),
+      q(sb.from('pagos').select('inquilino_id,monto,mes').gte('mes', `${anio}-01-01`).lte('mes', `${anio}-12-01`)),
+      q(sb.from('inquilinos').select('*')),
+      listaPropiedades(),
+    ]);
+    const { data: firmadas } = gastos.length && gastos.some((g) => g.recibo)
+      ? await sb.storage.from('recibos').createSignedUrls(gastos.filter((g) => g.recibo).map((g) => g.recibo), 3600) : { data: [] };
+    if (!vigente()) return;
+    const urlRecibo = Object.fromEntries((firmadas || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+    const nombreProp = (id) => (id == null ? 'General (sin propiedad)' : props.find((p) => p.id === id)?.nombre || 'Propiedad borrada');
+
+    // Renta cobrada por propiedad (según los pagos marcados en el portal).
+    const propDeInq = Object.fromEntries(inqs.map((i) => [i.id, i.propiedad_id ?? null]));
+    const porProp = new Map();
+    const fila = (id) => { if (!porProp.has(id)) porProp.set(id, { renta: 0, gastos: 0 }); return porProp.get(id); };
+    for (const p of pagos) fila(propDeInq[p.inquilino_id] ?? null).renta += +p.monto;
+    for (const g of gastos) fila(g.propiedad_id).gastos += +g.monto;
+    const totRenta = pagos.reduce((a, p) => a + +p.monto, 0), totGastos = gastos.reduce((a, g) => a + +g.monto, 0);
+    const porCat = {};
+    for (const g of gastos) porCat[g.categoria] = (porCat[g.categoria] || 0) + +g.monto;
+    const ordenProps = [...porProp.keys()].sort((a, b) => (a == null) - (b == null) || nombreProp(a).localeCompare(nombreProp(b)));
+
+    // --- Formulario (sirve para agregar y para cambiar) ---
+    let editando = null;
+    const f = {
+      fecha: h('input', { type: 'date', required: true, value: anio === hoy ? hoyISO() : `${anio}-12-31` }),
+      propiedad: h('select', {}, h('option', { value: '' }, 'General (sin propiedad)'), props.map((p) => h('option', { value: String(p.id) }, p.nombre))),
+      categoria: h('select', {}, Object.entries(CATEGORIAS).map(([k, v]) => h('option', { value: k }, v))),
+      monto: h('input', { type: 'number', min: '0.01', step: '0.01', required: true, placeholder: 'Ej.: 250.00' }),
+      descripcion: h('input', { type: 'text', maxlength: '500', placeholder: 'Ej.: Plomero, fuga en el baño' }),
+      recibo: h('input', { type: 'file', accept: 'application/pdf,image/*' }),
+    };
+    f.categoria.value = 'reparaciones';
+    const msg = h('div');
+    const titulo = h('h2', { style: 'margin:0' }, 'Anotar un gasto');
+    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar gasto');
+    const cancelar = h('button', { class: 'btn claro', type: 'button', style: 'width:auto;display:none', onclick: () => render() }, 'Cancelar');
+    const notaRecibo = h('span', { class: 'muted small' });
+    function editar(g) {
+      editando = g; titulo.textContent = 'Cambiar gasto'; boton.textContent = 'Guardar cambios'; cancelar.style.display = '';
+      f.fecha.value = g.fecha; f.propiedad.value = g.propiedad_id == null ? '' : String(g.propiedad_id); f.categoria.value = g.categoria;
+      f.monto.value = g.monto; f.descripcion.value = g.descripcion; f.recibo.value = '';
+      notaRecibo.textContent = g.recibo ? 'Ya tiene recibo. Si eliges otro archivo, se reemplaza.' : '';
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' }); f.monto.focus({ preventScroll: true });
+    }
+    const form = h('form', { class: 'card stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      const archivo = f.recibo.files[0];
+      if (archivo && archivo.size > 20 * 1024 * 1024) { msg.append(aviso('El recibo pesa más de 20 MB. Elige otro.', true)); return; }
+      const datos = { fecha: f.fecha.value, propiedad_id: f.propiedad.value ? +f.propiedad.value : null, categoria: f.categoria.value,
+        monto: Math.round(+f.monto.value * 100) / 100, descripcion: f.descripcion.value.trim() };
+      if (!(datos.monto > 0)) { msg.append(aviso('Escribe el monto.', true)); return; }
+      boton.disabled = true;
+      let nuevo = null;
+      try {
+        if (archivo) {
+          const ext = (archivo.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'pdf';
+          nuevo = `${datos.fecha.slice(0, 4)}/${crypto.randomUUID()}.${ext}`;
+          await q(sb.storage.from('recibos').upload(nuevo, archivo, { contentType: archivo.type || 'application/pdf' }));
+          datos.recibo = nuevo;
+        }
+        if (editando) await q(sb.from('gastos').update(datos).eq('id', editando.id));
+        else await q(sb.from('gastos').insert(datos));
+        if (editando?.recibo && nuevo) await sb.storage.from('recibos').remove([editando.recibo]);
+        const y = datos.fecha.slice(0, 4);
+        if (+y !== anio) location.hash = '#gastos/' + y; else render();
+      } catch (err) {
+        console.error(err); boton.disabled = false;
+        if (nuevo) await sb.storage.from('recibos').remove([nuevo]);
+        msg.append(aviso(/mime|type/i.test(err.message || '') ? 'Ese tipo de archivo no se puede subir. Usa PDF o foto.' : 'No se pudo guardar. Inténtalo otra vez.', true), detalle(err));
+      }
+    } },
+      titulo,
+      h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(200px,1fr))' },
+        h('label', { class: 'campo' }, 'Fecha', f.fecha), h('label', { class: 'campo' }, 'Propiedad', f.propiedad),
+        h('label', { class: 'campo' }, 'Categoría', f.categoria), h('label', { class: 'campo' }, 'Monto ($)', f.monto)),
+      h('label', { class: 'campo' }, 'Nota (opcional)', f.descripcion),
+      h('label', { class: 'campo' }, 'Recibo: foto o PDF (opcional)', f.recibo, notaRecibo),
+      h('div', { class: 'row', style: 'gap:8px' }, boton, cancelar), msg);
+
+    // --- Lista con filtro por propiedad ---
+    const filtro = h('select', { 'aria-label': 'Filtrar por propiedad' }, h('option', { value: 'todas' }, 'Todas las propiedades'),
+      h('option', { value: '' }, 'General (sin propiedad)'), props.map((p) => h('option', { value: String(p.id) }, p.nombre)));
+    const lista = h('div', { class: 'tabla-box' });
+    const totalFiltro = h('span', { class: 'muted' });
+    function pintarLista() {
+      const v = filtro.value;
+      const visibles = gastos.filter((g) => v === 'todas' || (v === '' ? g.propiedad_id == null : g.propiedad_id === +v));
+      totalFiltro.textContent = `${visibles.length} ${visibles.length === 1 ? 'gasto' : 'gastos'} · ${dinero(visibles.reduce((a, g) => a + +g.monto, 0))}`;
+      lista.replaceChildren(visibles.length ? h('table', {},
+        h('thead', {}, h('tr', {}, ['Fecha', 'Propiedad', 'Categoría', 'Nota'].map((x) => h('th', { scope: 'col' }, x)), h('th', { scope: 'col', class: 'num' }, 'Monto'), h('th', { scope: 'col' }, h('span', { class: 'muted' }, 'Acciones')))),
+        h('tbody', {}, visibles.map((g) => h('tr', {},
+          h('td', { style: 'white-space:nowrap' }, fechaCorta(g.fecha)), h('td', { style: 'min-width:120px' }, nombreProp(g.propiedad_id)), h('td', { style: 'min-width:120px' }, CATEGORIAS[g.categoria]),
+          h('td', { style: 'min-width:160px' }, g.descripcion || h('span', { class: 'muted' }, '—')), h('td', { class: 'num' }, dinero(g.monto)),
+          h('td', {}, h('div', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' },
+            g.recibo && urlRecibo[g.recibo] ? h('a', { class: 'btn chico claro', href: urlRecibo[g.recibo], target: '_blank', rel: 'noopener noreferrer', style: 'width:auto' }, 'Recibo') : null,
+            h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: () => editar(g) }, 'Cambiar'),
+            h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: async (e) => {
+              if (!confirm(`¿Borrar el gasto de ${dinero(g.monto)} del ${fechaCorta(g.fecha)}?`)) return;
+              e.target.disabled = true;
+              try { await q(sb.from('gastos').delete().eq('id', g.id)); if (g.recibo) await sb.storage.from('recibos').remove([g.recibo]); render(); }
+              catch (err) { console.error(err); e.target.disabled = false; alert('No se pudo borrar. Inténtalo otra vez.'); }
+            } }, 'Borrar')))))))
+        : h('p', { class: 'muted', style: 'padding:0 16px 16px;margin:0' }, 'No hay gastos aquí.'));
+    }
+    filtro.addEventListener('change', pintarLista);
+    pintarLista();
+
+    const anios = h('select', { 'aria-label': 'Año', onchange: (e) => { location.hash = '#gastos/' + e.target.value; } },
+      [...new Set([hoy + 1, hoy, hoy - 1, hoy - 2, hoy - 3, hoy - 4, anio])].sort((a, b) => b - a).map((y) => h('option', { value: String(y), selected: y === anio }, String(y))));
+    const csv = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto;white-space:nowrap', onclick: () => descargarCSV(`gastos-${anio}.csv`,
+      [['Fecha', 'Propiedad', 'Categoría', 'Nota', 'Monto', 'Recibo'],
+        ...[...gastos].reverse().map((g) => [g.fecha, nombreProp(g.propiedad_id), CATEGORIAS[g.categoria], g.descripcion, (+g.monto).toFixed(2), g.recibo ? 'Sí' : 'No'])]) }, 'Descargar para Excel');
+    const neto = totRenta - totGastos;
+
+    pinta(paginaAdmin('gastos',
+      h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h1', {}, 'Gastos'), h('div', { class: 'row', style: 'gap:8px' }, anios, csv)),
+      h('div', { class: 'tiles' },
+        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, `Renta cobrada en ${anio}`), h('div', { class: 'big' }, dinero(totRenta))),
+        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, `Gastos en ${anio}`), h('div', { class: 'big' }, dinero(totGastos))),
+        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Te queda'), h('div', { class: 'big', style: neto < 0 ? 'color:var(--bad)' : '' }, dinero(neto)))),
+      form,
+      h('div', { class: 'grid', style: 'align-items:start' },
+        h('section', { class: 'card', style: 'padding:0' }, h('h2', { style: 'padding:16px 16px 4px' }, 'Por propiedad'),
+          ordenProps.length ? h('div', { class: 'tabla-box' }, h('table', {},
+            h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Propiedad'), h('th', { scope: 'col', class: 'num' }, 'Renta'), h('th', { scope: 'col', class: 'num' }, 'Gastos'), h('th', { scope: 'col', class: 'num' }, 'Te queda'))),
+            h('tbody', {}, ordenProps.map((id) => { const x = porProp.get(id); return h('tr', {},
+              h('td', {}, h('button', { class: 'link', type: 'button', style: 'min-height:0;padding:0;text-align:left', onclick: () => { filtro.value = id == null ? '' : String(id); pintarLista(); filtro.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, id == null ? 'General / sin propiedad' : nombreProp(id))),
+              h('td', { class: 'num' }, dinero(x.renta)), h('td', { class: 'num' }, dinero(x.gastos)),
+              h('td', { class: 'num', style: x.renta - x.gastos < 0 ? 'color:var(--bad);font-weight:600' : 'font-weight:600' }, dinero(x.renta - x.gastos))); }),
+              h('tr', { style: 'font-weight:700' }, h('td', {}, 'Total'), h('td', { class: 'num' }, dinero(totRenta)), h('td', { class: 'num' }, dinero(totGastos)), h('td', { class: 'num' }, dinero(neto))))))
+            : h('p', { class: 'muted', style: 'padding:0 16px 16px;margin:0' }, 'Todavía no hay renta ni gastos en este año.'),
+          h('p', { class: 'muted small', style: 'padding:0 16px 16px;margin:0' }, 'La renta sale de los pagos que marcas en Resumen, según la propiedad de cada inquilino.')),
+        h('section', { class: 'card' }, h('h2', {}, 'Por categoría'),
+          h('div', { class: 'lista' }, Object.keys(porCat).length ? Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
+            h('div', { class: 'row between' }, h('span', {}, CATEGORIAS[k]), h('span', { style: 'font-variant-numeric:tabular-nums;font-weight:600' }, dinero(v))))
+            : h('div', { class: 'muted' }, 'Sin gastos.')))),
+      h('section', { class: 'card', style: 'padding:0' },
+        h('div', { class: 'row between', style: 'padding:16px 16px 8px;flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, `Gastos de ${anio}`), h('div', { class: 'row', style: 'gap:10px' }, totalFiltro, filtro)),
+        lista)));
   }
 
   init().catch(fallo);

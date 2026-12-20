@@ -155,6 +155,16 @@ Importante:
 - Tu plantilla no está en este código (que es público). Solo se guarda en tu base de datos privada.
 - Pide a un abogado que revise tu plantilla una vez.
 
+## Gastos por propiedad
+
+1. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/gastos.sql` y toca **Run**. Necesita que antes hayas corrido `propiedades.sql`.
+2. En el panel toca **Gastos**. Anota fecha, propiedad, categoría, monto, una nota y, si quieres, la foto o el PDF del recibo.
+3. Arriba ves la renta cobrada, los gastos y lo que te queda en el año. Abajo, el mismo cálculo **por propiedad** y **por categoría**.
+4. **Descargar para Excel** baja todos los gastos del año para tu contador.
+
+- La renta sale de los pagos que marcas en **Resumen**, según la propiedad de cada inquilino. Si un inquilino no está ligado a una propiedad, su renta aparece como "General / sin propiedad".
+- Solo Arso Group ve los gastos y los recibos. Los inquilinos nunca.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).
