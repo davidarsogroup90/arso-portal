@@ -212,7 +212,7 @@
 
     const tarjeta = h('section', { class: 'card oscura stack', style: 'gap:12px' });
     if (pagado) {
-      tarjeta.append(h('div', { class: 'row' }, h('span', { style: 'width:44px;height:44px;border-radius:50%;background:#2E7D72;display:flex;align-items:center;justify-content:center' }, icono('check', '#fff')),
+      tarjeta.append(h('div', { class: 'row' }, h('span', { style: 'width:44px;height:44px;border-radius:50%;background:#3B7A44;display:flex;align-items:center;justify-content:center' }, icono('check', '#fff')),
         h('div', { style: 'font-size:18px;font-weight:600' }, `${t('rentaDe')} ${nombreMes(mes)} ${t('pagada')}`)));
     } else {
       tarjeta.append(h('div', { class: 'muted small', style: 'font-size:14px' }, `${t('rentaDe')} ${nombreMes(mes)} · ${t('venceDia')} ${yo.dia_pago}`),
@@ -225,8 +225,8 @@
       h('main', { class: 'stack' },
         h('div', {}, h('h1', {}, `${t('hola')}, ${yo.nombre.split(' ')[0]}`), yo.propiedad ? h('p', { class: 'muted', style: 'margin:4px 0 0' }, yo.propiedad) : null),
         tarjeta,
-        h('a', { class: 'accion', href: '#reportar' }, icono('llave', '#1F6F66'), h('span', { class: 'txt' }, t('reportar')), icono('flecha', '#5A6270', 20)),
-        h('a', { class: 'accion', href: '#mensajes' }, icono('chat', '#1F6F66'), h('span', { class: 'txt' }, t('mensaje')), icono('flecha', '#5A6270', 20)),
+        h('a', { class: 'accion', href: '#reportar' }, icono('llave', '#3B7A44'), h('span', { class: 'txt' }, t('reportar')), icono('flecha', '#5A6270', 20)),
+        h('a', { class: 'accion', href: '#mensajes' }, icono('chat', '#3B7A44'), h('span', { class: 'txt' }, t('mensaje')), icono('flecha', '#5A6270', 20)),
         h('section', {}, h('h2', {}, t('misReportes')),
           h('div', { class: 'card lista', style: 'padding:4px 16px' },
             reportes.length ? reportes.map((r) => h('div', { class: 'row between' },
@@ -265,7 +265,7 @@
         }
         await q(sb.from('reportes').insert({ inquilino_id: yo.id, descripcion: desc.value.trim(), urgente: urg.checked, foto: ruta }));
         pinta(h('div', { class: 'wrap' }, encabezadoVolver(t('reportar')),
-          h('div', { class: 'ok' }, h('div', { class: 'circ' }, icono('check', '#165049', 30)), h('h1', { style: 'font-size:22px' }, t('reporteEnviado')),
+          h('div', { class: 'ok' }, h('div', { class: 'circ' }, icono('check', '#23502A', 30)), h('h1', { style: 'font-size:22px' }, t('reporteEnviado')),
             h('p', { class: 'muted', style: 'margin:0' }, t('reporteTexto')), h('a', { class: 'btn', href: '#', style: 'margin-top:12px' }, t('alInicio')))));
       } catch (err) {
         console.error(err);
