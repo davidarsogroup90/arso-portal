@@ -110,6 +110,19 @@ Si un inquilino manda varios mensajes seguidos, solo te avisa del primero cada 1
 
 Para cambiar la dirección del portal más adelante, por ejemplo al conectar tu dominio, vuelve a correr solo el `insert … on conflict …` con la nueva dirección.
 
+## Propiedades
+
+Una lista de tus propiedades que puedes cambiar desde el portal.
+
+1. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/propiedades.sql` y toca **Run**. Debe decir *Success*.
+2. En el panel toca la pestaña **Propiedades**. Ahí puedes:
+   - **Agregar** una propiedad nueva, con sus unidades si tiene (ej.: `1 y 2`).
+   - **Cambiar** el nombre o las unidades. El cambio aparece solo en todos sus inquilinos.
+   - **Borrar** una propiedad de la lista. Sus inquilinos siguen en el portal con la dirección que tenían.
+3. Al agregar o editar un inquilino, elige su **Propiedad** de la lista y escribe su **Unidad** si aplica.
+
+Las direcciones se guardan solo en tu base de datos privada, nunca en este código (que es público). Los inquilinos no ven la lista; solo ven su propia dirección.
+
 ## Contratos y documentos
 
 Esto agrega las fechas del contrato, los documentos de cada inquilino (PDF o foto) y un correo diario cuando un contrato está por vencer.

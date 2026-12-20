@@ -120,6 +120,13 @@
     if (error) throw error;
     return data;
   }
+  // Para tablas nuevas: si todavía no se corrió su archivo SQL, se toma como lista vacía.
+  async function opcional(promesa) {
+    const { data, error } = await promesa;
+    if (error && /PGRST205|42P01|PGRST204|42703/.test(error.code || '')) { console.warn('Falta correr un archivo SQL:', error.message); return []; }
+    if (error) throw error;
+    return data;
+  }
   const detalle = (e) => h('p', { class: 'muted small', style: 'margin:0;overflow-wrap:anywhere' }, 'Detalle: ' + [e && e.status, e && (e.code || e.name), e && (e.message || String(e))].filter(Boolean).join(' · '));
   function fallo(e) {
     console.error(e);
@@ -225,7 +232,7 @@
     const [pagos, reportes, docs] = await Promise.all([
       q(sb.from('pagos').select('mes,monto').eq('inquilino_id', yo.id).order('mes', { ascending: false }).limit(6)),
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', yo.id).order('creado', { ascending: false }).limit(5)),
-      q(sb.from('documentos').select('id,nombre,es_contrato,archivo,creado').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
+      opcional(sb.from('documentos').select('id,nombre,es_contrato,archivo,creado').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
     ]);
     const urls = await enlacesDocs(docs);
     if (!vigente()) return;
@@ -377,7 +384,8 @@
     lang = 'es';
     const r = ruta();
     if (r === 'inquilinos') return admInquilinos(vigente);
-    if (r === 'nuevo') return admFormInquilino(null);
+    if (r === 'nuevo') return admNuevo(vigente);
+    if (r === 'propiedades') return admPropiedades(vigente);
     if (r.startsWith('inquilino/')) return admInquilino(r.slice(10), vigente);
     if (r.startsWith('reporte/')) return admReporte(r.slice(8), vigente);
     return admResumen(vigente);
@@ -387,7 +395,7 @@
     const tab = (href, txt, clave, extra) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, extra || null);
     return h('header', { class: 'top oscuro' },
       h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'))),
       h('button', { class: 'link', onclick: salir }, 'Salir'));
   }
   const paginaAdmin = (activa, ...contenido) => h('div', {}, barraAdmin(activa), h('main', { class: 'wrap ancho stack', style: 'padding-top:24px' }, ...contenido));
@@ -396,7 +404,7 @@
     pinta(paginaAdmin('resumen', h('p', { class: 'cargando' }, 'Cargando…')));
     const mes = mesActual();
     const [inqs, pagos, reps, msgs] = await Promise.all([
-      q(sb.from('inquilinos').select('id,nombre,propiedad,renta,dia_pago,contrato_fin').eq('activo', true).order('nombre')),
+      q(sb.from('inquilinos').select('*').eq('activo', true).order('nombre')),
       q(sb.from('pagos').select('id,inquilino_id').eq('mes', mes)),
       q(sb.from('reportes').select('id,inquilino_id,descripcion,urgente,estado,creado').neq('estado', 'terminado').order('urgente', { ascending: false }).order('creado')),
       q(sb.from('mensajes').select('inquilino_id,texto,creado').eq('de_admin', false).eq('leido', false).order('creado', { ascending: false })),
@@ -466,13 +474,23 @@
           : h('tr', {}, h('td', { colspan: '7', class: 'muted' }, 'Todavía no hay inquilinos.'))))))));
   }
 
-  function admFormInquilino(inq) {
+  const listaPropiedades = () => opcional(sb.from('propiedades').select('id,nombre,unidades').order('nombre'));
+  async function admNuevo(vigente) {
+    pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const props = await listaPropiedades();
+    if (!vigente()) return;
+    pinta(paginaAdmin('inquilinos', h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, 'Agregar inquilino'), admFormInquilino(null, props)));
+  }
+
+  function admFormInquilino(inq, props) {
     const nuevo = !inq;
     const campo = (etq, input) => h('label', { class: 'campo' }, etq, input);
     const f = {
       nombre: h('input', { type: 'text', required: true, value: inq?.nombre || '' }),
       email: h('input', { type: 'email', required: true, value: inq?.email || '' }),
-      propiedad: h('input', { type: 'text', value: inq?.propiedad || '', placeholder: 'Ej.: 6964 E Vernice St' }),
+      propiedad_id: h('select', {}, h('option', { value: '' }, props.length ? '— Elige una propiedad —' : '— Primero agrega propiedades —'),
+        props.map((p) => h('option', { value: String(p.id), selected: inq?.propiedad_id === p.id }, p.nombre + (p.unidades ? ` (unidades ${p.unidades})` : '')))),
+      unidad: h('input', { type: 'text', maxlength: '20', value: inq?.unidad || '', placeholder: 'Ej.: 1 (opcional)' }),
       renta: h('input', { type: 'number', min: '0', step: '0.01', required: true, value: inq?.renta ?? '' }),
       dia_pago: h('input', { type: 'number', min: '1', max: '31', required: true, value: inq?.dia_pago ?? 1 }),
       link_pago: h('input', { type: 'url', value: inq?.link_pago || '', placeholder: 'https://… (opcional)' }),
@@ -488,7 +506,9 @@
       if (link && !linkSeguro(link)) { msg.append(aviso('El enlace de pago debe empezar con https://', true)); return; }
       const ini = f.contrato_inicio.value || null, fin = f.contrato_fin.value || null;
       if (ini && fin && fin < ini) { msg.append(aviso('El contrato no puede terminar antes de empezar.', true)); return; }
-      const datos = { nombre: f.nombre.value.trim(), email: f.email.value.trim().toLowerCase(), propiedad: f.propiedad.value.trim(),
+      if (!f.propiedad_id.value && !inq?.propiedad) { msg.append(aviso('Elige la propiedad.', true)); return; }
+      const datos = { nombre: f.nombre.value.trim(), email: f.email.value.trim().toLowerCase(),
+        propiedad_id: f.propiedad_id.value ? +f.propiedad_id.value : null, unidad: f.unidad.value.trim(),
         renta: +f.renta.value, dia_pago: +f.dia_pago.value, link_pago: link || null, contrato_inicio: ini, contrato_fin: fin, activo: f.activo.checked };
       boton.disabled = true;
       try {
@@ -498,32 +518,33 @@
         if (!nuevo) render();
       } catch (err) {
         console.error(err); boton.disabled = false;
-        msg.append(aviso(err.code === '23505' ? 'Ya existe un inquilino con ese correo.' : 'No se pudo guardar. Revisa los datos.', true));
+        msg.append(aviso(err.code === '23505' ? 'Ya existe un inquilino con ese correo.' : 'No se pudo guardar. Revisa los datos.', true), err.code === '23505' ? null : detalle(err));
       }
     } },
       h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(240px,1fr))' },
-        campo('Nombre', f.nombre), campo('Correo', f.email), campo('Propiedad o unidad', f.propiedad), campo('Renta mensual ($)', f.renta), campo('Día de pago', f.dia_pago), campo('Enlace para pagar', f.link_pago),
+        campo('Nombre', f.nombre), campo('Correo', f.email), campo('Propiedad', f.propiedad_id), campo('Unidad', f.unidad), campo('Renta mensual ($)', f.renta), campo('Día de pago', f.dia_pago), campo('Enlace para pagar', f.link_pago),
         campo('Contrato empieza', f.contrato_inicio), campo('Contrato termina', f.contrato_fin)),
       h('label', { class: 'row', style: 'font-weight:600' }, f.activo, 'Activo (puede entrar al portal)'),
       h('p', { class: 'muted small', style: 'margin:0' }, 'El inquilino entra escribiendo este correo en el portal. Si quitas "Activo", ya no podrá entrar. Con la fecha de fin del contrato te avisamos por correo 60, 30 y 7 días antes.'),
+      inq && !inq.propiedad_id && inq.propiedad ? h('p', { class: 'muted small', style: 'margin:0' }, `Dirección escrita antes: "${inq.propiedad}". Elige la propiedad de la lista para ligarlo.`) : null,
       h('div', { class: 'row' }, boton), msg);
-    if (nuevo) pinta(paginaAdmin('inquilinos', h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, 'Agregar inquilino'), form));
     return form;
   }
 
   async function admInquilino(id, vigente) {
     pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
-    const [inq, reps, pagos, docs] = await Promise.all([
+    const [inq, reps, pagos, docs, props] = await Promise.all([
       q(sb.from('inquilinos').select('*').eq('id', id).maybeSingle()),
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', id).order('creado', { ascending: false }).limit(20)),
       q(sb.from('pagos').select('mes,monto').eq('inquilino_id', id).order('mes', { ascending: false }).limit(12)),
-      q(sb.from('documentos').select('*').eq('inquilino_id', id).order('creado', { ascending: false })),
+      opcional(sb.from('documentos').select('*').eq('inquilino_id', id).order('creado', { ascending: false })),
+      listaPropiedades(),
     ]);
     const urls = await enlacesDocs(docs);
     if (!vigente()) return;
     if (!inq) { pinta(paginaAdmin('inquilinos', aviso('No se encontró ese inquilino.', true))); return; }
     const lado = h('div', { class: 'stack' },
-      h('details', { class: 'card' }, h('summary', { style: 'font-weight:600;cursor:pointer;min-height:32px' }, 'Datos del inquilino'), h('div', { style: 'margin-top:12px' }, admFormInquilino(inq))),
+      h('details', { class: 'card' }, h('summary', { style: 'font-weight:600;cursor:pointer;min-height:32px' }, 'Datos del inquilino'), h('div', { style: 'margin-top:12px' }, admFormInquilino(inq, props))),
       admDocumentos(inq, docs, urls),
       h('section', { class: 'card' }, h('h2', {}, 'Reportes'), h('div', { class: 'lista' }, reps.length ? reps.map((r) => h('a', { href: '#reporte/' + r.id, class: 'row between', style: 'color:inherit;font-weight:400' },
         h('span', { style: 'overflow-wrap:anywhere' }, r.urgente ? h('span', { class: 'urg' }, 'Urgente · ') : null, r.descripcion.slice(0, 60), h('span', { class: 'muted small' }, ' · ' + fecha(r.creado))),
@@ -533,6 +554,64 @@
       cabecera: h('div', { class: 'stack', style: 'gap:4px;margin-bottom:12px' }, h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, inq.nombre), h('div', { class: 'muted' }, `${inq.propiedad} · ${inq.email}`),
         inq.contrato_fin ? h('div', { class: 'muted small' }, `Contrato hasta el ${fechaDia(inq.contrato_fin)} (${faltan(inq.contrato_fin)})`) : null, h('h2', { style: 'margin-top:16px' }, 'Conversación')),
       contenedor: (chat) => paginaAdmin('inquilinos', h('div', { class: 'grid', style: 'align-items:start' }, chat, lado)) });
+  }
+
+  async function admPropiedades(vigente) {
+    pinta(paginaAdmin('propiedades', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [props, inqs] = await Promise.all([
+      listaPropiedades(),
+      q(sb.from('inquilinos').select('*').eq('activo', true).order('nombre')),
+    ]);
+    if (!vigente()) return;
+    const deProp = (id) => inqs.filter((i) => i.propiedad_id === id);
+
+    // Formulario para agregar o cambiar una propiedad.
+    function formProp(p, alTerminar) {
+      const nombre = h('input', { type: 'text', required: true, maxlength: '200', value: p?.nombre || '', placeholder: 'Ej.: 123 E Main St', 'aria-label': 'Nombre o dirección' });
+      const unidades = h('input', { type: 'text', maxlength: '200', value: p?.unidades || '', placeholder: 'Ej.: 1 y 2 (opcional)', 'aria-label': 'Unidades' });
+      const msg = h('div');
+      const boton = h('button', { class: 'btn chico', type: 'submit' }, p ? 'Guardar' : 'Agregar propiedad');
+      return h('form', { class: 'stack', style: 'gap:10px', onsubmit: async (e) => {
+        e.preventDefault(); msg.replaceChildren(); boton.disabled = true;
+        const datos = { nombre: nombre.value.trim(), unidades: unidades.value.trim() };
+        try {
+          if (p) await q(sb.from('propiedades').update(datos).eq('id', p.id));
+          else await q(sb.from('propiedades').insert(datos));
+          render();
+        } catch (err) { console.error(err); boton.disabled = false; msg.append(aviso('No se pudo guardar. Inténtalo otra vez.', true), detalle(err)); }
+      } },
+        h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px' },
+          h('label', { class: 'campo' }, 'Nombre o dirección', nombre), h('label', { class: 'campo' }, 'Unidades', unidades)),
+        h('div', { class: 'row', style: 'gap:8px' }, boton, alTerminar ? h('button', { class: 'btn chico claro', type: 'button', onclick: alTerminar }, 'Cancelar') : null), msg);
+    }
+
+    const filas = props.map((p) => {
+      const suyos = deProp(p.id);
+      const fila = h('div', { class: 'row between', style: 'align-items:flex-start' });
+      const ver = () => fila.replaceChildren(
+        h('div', { style: 'min-width:0' },
+          h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, p.nombre),
+          h('div', { class: 'muted small' }, [p.unidades ? `Unidades ${p.unidades}` : null,
+            suyos.length ? suyos.map((i) => i.nombre + (i.unidad ? ` (${i.unidad})` : '')).join(', ') : 'Sin inquilinos'].filter(Boolean).join(' · '))),
+        h('div', { class: 'row', style: 'gap:8px' },
+          h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: editar }, 'Cambiar'),
+          h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: async (e) => {
+            const aviso2 = suyos.length ? `\n\n${suyos.length === 1 ? 'Tiene 1 inquilino' : `Tiene ${suyos.length} inquilinos`}. Seguirán en el portal con la dirección escrita, pero sin ligarse a la lista.` : '';
+            if (!confirm(`¿Borrar "${p.nombre}" de la lista?${aviso2}`)) return;
+            e.target.disabled = true;
+            try { await q(sb.from('propiedades').delete().eq('id', p.id)); render(); }
+            catch (err) { console.error(err); e.target.disabled = false; alert('No se pudo borrar. Inténtalo otra vez.'); }
+          } }, 'Borrar')));
+      function editar() { fila.replaceChildren(h('div', { style: 'flex:1' }, formProp(p, ver))); }
+      ver();
+      return fila;
+    });
+
+    pinta(paginaAdmin('propiedades',
+      h('div', { class: 'row between' }, h('h1', {}, 'Propiedades'), h('span', { class: 'muted' }, `${props.length} en total`)),
+      h('section', { class: 'card' }, h('h2', {}, 'Nueva propiedad'), formProp(null)),
+      h('section', { class: 'card' }, h('div', { class: 'lista' }, filas.length ? filas : h('div', { class: 'muted' }, 'Todavía no hay propiedades.'))),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'Si cambias el nombre de una propiedad, también se cambia en sus inquilinos. Los inquilinos no ven esta lista.')));
   }
 
   function admDocumentos(inq, docs, urls) {
