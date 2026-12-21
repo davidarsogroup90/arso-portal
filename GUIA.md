@@ -81,7 +81,7 @@ Con esos dos datos yo completo el archivo `config.js`.
 
 **El menú:** arriba hay 4 grupos. Al tocar uno, abajo aparecen sus páginas:
 
-- **Resumen:** pagos del mes, reportes, mensajes y lo que toca hacer.
+- **Resumen:** tu pantalla de cada día. Arriba, cuánto cobraste este mes, cuánto falta por cobrar, reportes y mensajes. Luego la lista de **Pendientes**, ordenada de lo más urgente a lo menos (reportes urgentes, rentas atrasadas, mensajes, solicitudes, depósitos, contratos por vencer y mantenimiento), cada uno con su botón para atenderlo. A un lado, la gráfica **Cobrado y gastos** de los últimos 6 meses (pasa el dedo o el mouse sobre un mes para ver los números, o toca **Ver como tabla**). Abajo, la tabla de pagos del mes.
 - **Dinero:** Servicios, Gastos, Impuestos.
 - **Inquilinos:** Inquilinos, Contratos, Avisos.
 - **Propiedades:** Propiedades, Mantenimiento, Solicitudes (también las unidades disponibles).
@@ -155,7 +155,7 @@ Esto agrega las fechas del contrato, los documentos de cada inquilino (PDF o fot
 3. En la tarjeta **Documentos** elige el archivo, ponle nombre, marca **Es el contrato** si lo es, y toca **Subir documento**.
 
 - El inquilino ve la fecha de fin y sus documentos en su portal, y puede abrirlos. No puede subir ni borrar nada.
-- En **Resumen** aparece la tarjeta **Contratos por vencer**, con los que terminan en 60 días o menos.
+- En **Resumen › Pendientes** aparecen los contratos que terminan en 60 días o menos.
 - Si ya tienes los avisos por correo, te llega un correo 60, 30 y 7 días antes de que venza cada contrato, a las 8 de la mañana (hora de Arizona).
 
 ## Contratos para firmar
@@ -197,7 +197,7 @@ Todos los días a las 8 am (hora de Arizona), el portal revisa a los inquilinos 
 Los recordatorios llegan como mensaje en el portal del inquilino. No se manda nada a quien ya tiene su pago marcado, a quien está inactivo, o a quien ya terminó su contrato.
 
 1. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/recordatorios.sql` y toca **Run**.
-2. Listo. En **Resumen** verás los últimos recordatorios enviados.
+2. Listo. Al final de **Resumen**, en **Recordatorios de renta enviados**, verás los últimos.
 
 **Para que también les llegue por correo** necesitas tu dominio verificado en Resend (ver "Dominio propio"). Después corre esto en el SQL Editor, con tu dominio:
 
@@ -299,7 +299,7 @@ Las fotos son privadas: solo las ven Arso Group y ese inquilino.
    - Pon la **fecha de salida**. El portal te dice la fecha límite para devolverlo: en Arizona son **14 días hábiles** (lunes a viernes) después de que entrega la vivienda.
    - Agrega los **descuentos** (limpieza, reparaciones, renta pendiente…) con su monto. Usa las fotos de la inspección de salida para justificarlos.
    - El portal calcula cuánto **devolver** (o cuánto todavía **debe** el inquilino).
-   - **Guardar** deja la liquidación como borrador. Aparece en **Resumen › Depósitos por devolver** con su fecha límite.
+   - **Guardar** deja la liquidación como borrador. Aparece en **Resumen › Pendientes** con su fecha límite.
    - **Descargar PDF** te da el estado de cuenta en español e inglés para mandárselo.
    - **Marcar como devuelto**: anota la fecha y cómo lo devolviste (cheque, Zelle…). El inquilino ve la liquidación en su portal mientras su cuenta siga activa.
 4. Si necesitas corregir una liquidación cerrada, toca **Reabrir para cambiarla**.
@@ -326,7 +326,7 @@ Corre una vez `supabase/mantenimiento.sql` en Supabase.
 Pestaña **Avisos**: elige **Para** (todos o una propiedad), usa una sugerencia (corte de agua, luz, fumigación, visita) o escribe el tuyo, y toca **Mandar aviso**. Puedes agregar la versión en inglés. El aviso aparece arriba en el portal de cada inquilino hasta que toca **Entendido**, y si marcas correo, también le llega por email (necesita el remitente con tu dominio). En cada aviso ves **Leído X de Y** y quién falta.
 
 ### Mantenimiento preventivo
-Pestaña **Mantenimiento**: toca **+ Nueva tarea**, elige una sugerencia (filtros del A/C cada 3 meses, servicio del A/C antes del verano, detectores de humo, fumigación…) y la propiedad, o **Todas las propiedades** para crear una por cada una. Te llega un correo 7 días antes y el día que toca (los lunes, también las atrasadas), y en **Resumen** ves lo que toca esta semana. Al tocar **Hecho** anotas quién lo hizo y el costo; el costo se guarda en **Gastos** y la siguiente fecha se programa sola.
+Pestaña **Mantenimiento**: toca **+ Nueva tarea**, elige una sugerencia (filtros del A/C cada 3 meses, servicio del A/C antes del verano, detectores de humo, fumigación…) y la propiedad, o **Todas las propiedades** para crear una por cada una. Te llega un correo 7 días antes y el día que toca (los lunes, también las atrasadas), y en **Resumen › Pendientes** ves lo que toca esta semana. Al tocar **Hecho** anotas quién lo hizo y el costo; el costo se guarda en **Gastos** y la siguiente fecha se programa sola.
 
 ### Costo de los reportes
 En cada reporte de mantenimiento, al terminarlo, anota **quién lo arregló** y el **costo**. Se guarda solo en **Gastos**, en la propiedad del inquilino, y aparece en el reporte de **Impuestos**. Si después cambias el costo, el gasto se actualiza.

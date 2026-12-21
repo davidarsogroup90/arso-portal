@@ -253,3 +253,53 @@ label.ocupado { opacity: .6; pointer-events: none; }
 .atajo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 14px 8px; background: #fff; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; text-align: center; line-height: 1.25; cursor: pointer; }
 .atajo:hover { border-color: #CFCCC3; }
 .atajo .circ { width: 44px; height: 44px; border-radius: 50%; background: var(--verde-bg); display: flex; align-items: center; justify-content: center; }
+
+/* Resumen del administrador */
+.res-cabeza h1 { margin: 0; }
+.res-cabeza .muted { margin-top: 2px; }
+.tile-sub { margin-top: 6px; color: var(--muted); }
+.barra-prog { height: 8px; border-radius: 999px; background: var(--line2); margin-top: 10px; overflow: hidden; }
+.barra-prog span { display: block; height: 100%; background: var(--verde); border-radius: 999px; }
+.res-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 960px) { .res-grid { grid-template-columns: minmax(0, 1fr); } }
+.pend-lista { display: flex; flex-direction: column; }
+.pend { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line2); }
+.pend-fin { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.pend-fin .btn { white-space: nowrap; min-width: 112px; }
+.pend-lista:first-child .pend:first-child { border-top: 0; }
+.pend-ico { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #EEECE6; color: #3A414C; }
+.pend.mal .pend-ico { background: var(--bad-bg); color: var(--bad-ink); }
+.pend.aviso .pend-ico { background: var(--warn-bg); color: var(--warn-ink); }
+.pend.info .pend-ico { background: var(--verde-bg); color: var(--verde-ink); }
+.pend-tit { font-weight: 600; overflow-wrap: anywhere; }
+.pend-sub { overflow-wrap: anywhere; margin-top: 2px; }
+@media (max-width: 640px) {
+  .pend { grid-template-columns: 40px minmax(0, 1fr); row-gap: 8px; }
+  .pend-fin { grid-column: 2; justify-content: space-between; }
+  .res-tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .res-tiles .tile { padding: 12px; }
+  .res-tiles .tile .big { font-size: 22px; }
+  .res-tiles .tile-sub { font-size: 13px; }
+}
+.grafica-meses h2 { margin-bottom: 6px; }
+.gm-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; margin-bottom: 14px; }
+.gm-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.gm-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.gm-sw.cob { background: #3B7A44; } .gm-sw.gas { background: #C9862A; }
+.gm-area { position: relative; height: 200px; margin: 0 0 30px 44px; }
+.gm-linea { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line2); }
+.gm-linea span { position: absolute; right: calc(100% + 8px); top: -9px; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gm-cols { position: absolute; inset: 0; display: flex; }
+.gm-col { flex: 1; position: relative; display: flex; justify-content: center; cursor: pointer; border-radius: 6px; outline-offset: 2px; }
+.gm-col.activo, .gm-col:focus-visible { background: rgba(28, 36, 48, .05); }
+.gm-par { position: absolute; bottom: 0; top: 0; display: flex; align-items: flex-end; gap: 2px; }
+.gm-bar { width: 14px; border-radius: 4px 4px 0 0; }
+@media (min-width: 1100px) { .gm-bar { width: 18px; } }
+.gm-bar.cob { background: #3B7A44; } .gm-bar.gas { background: #C9862A; }
+.gm-mes { position: absolute; top: calc(100% + 8px); font-size: 13px; color: var(--muted); text-transform: capitalize; }
+.gm-mes.actual { color: var(--ink); font-weight: 600; }
+.gm-tip { position: absolute; top: 0; width: 190px; z-index: 2; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(28,36,48,.12); padding: 10px 12px; font-size: 13px; pointer-events: none; }
+.gm-tl { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 6px; }
+.gm-tip .gm-tl:first-of-type { text-transform: none; }
+.gm-pie { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border-top: 1px solid var(--line2); padding-top: 12px; }
+.pend-fin .btn { margin-left: auto; }

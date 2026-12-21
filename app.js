@@ -181,6 +181,8 @@
     area: '<path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>', pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', compartir: '<path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/>',
     casa: '<path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/>', huella: '<circle cx="12" cy="16" r="3.5"/><circle cx="6" cy="10.5" r="1.8"/><circle cx="18" cy="10.5" r="1.8"/><circle cx="9.5" cy="6" r="1.8"/><circle cx="14.5" cy="6" r="1.8"/>',
+    dinero: '<path d="M12 3v18M16.5 7.5c-.8-1.2-2.4-2-4.5-2-2.5 0-4 1.3-4 3s1.5 2.6 4 3.2 4 1.5 4 3.3-1.6 3-4 3c-2.2 0-3.8-.9-4.6-2.2"/>',
+    calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     check: '<path d="M5 12l5 5L20 7"/>', doc: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>', enviar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   };
   function icono(nombre, color = 'currentColor', size = 24) {
@@ -2610,7 +2612,9 @@
       opcional(sb.from('tareas').select('*').eq('activa', true).lte('proxima', sumaDias(hoyISO(), 7)).order('proxima')),
       listaPropiedades(),
     ]);
-    const [cobrosServ, pagosServ] = await Promise.all([opcional(sb.from('servicio_cobros').select('*')), opcional(sb.from('servicio_pagos').select('*'))]);
+    const [cobrosServ, pagosServ, solsNuevas, gastos] = await Promise.all([opcional(sb.from('servicio_cobros').select('*')), opcional(sb.from('servicio_pagos').select('*')),
+      opcional(sb.from('solicitudes').select('id,nombre,unidad_texto,creado').eq('estado', 'nueva').order('creado', { ascending: false }).limit(30)),
+      opcional(sb.from('gastos').select('fecha,monto').gte('fecha', sumaMeses(mes, -5)))]);
     if (!vigente()) return;
     const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
     const servDe = Object.fromEntries(inqs.map((i) => { const c = cobrosServ.filter((x) => x.inquilino_id === i.id), p = pagosServ.filter((x) => x.inquilino_id === i.id); return [i.id, { c, p, pend: deudasServicios(c, p) }]; }));
@@ -2647,35 +2651,79 @@
           : h('span', { class: 'pill en_proceso' }, 'Pendiente')), celda);
     });
 
+    // --- Pendientes de hoy: todo lo que pide atención, en orden de importancia ---
+    const items = [];
+    const ir = (href, txt) => h('a', { class: 'btn chico claro', href }, txt);
+    const prop = (id) => porId[id]?.propiedad || '';
+    const diasTxt = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
+    for (const r of reps.filter((x) => x.urgente)) items.push({ p: 0, tono: 'mal', ico: 'llave', titulo: 'Urgente: ' + r.descripcion.slice(0, 70), sub: `${nombre(r.inquilino_id)} · ${prop(r.inquilino_id)} · ${fecha(r.creado)}`, pill: [r.estado, T.es.estados[r.estado]], accion: ir('#reporte/' + r.id, 'Ver reporte') });
+    const atrasados = [];
+    for (const i of inqs) {
+      const debe = debeDe[i.id], sv = servDe[i.id], mios = pagosDe(i.id);
+      const tarde = debe.find((x) => x.atrasada);
+      const total = debe.reduce((a, x) => a + x.total, 0) + totalServ(sv.pend);
+      if (tarde) {
+        atrasados.push(i); const n = -diasHasta(tarde.vence);
+        items.push({ p: 1, tono: 'mal', ico: 'dinero', titulo: `${i.nombre} debe ${dinero(total)}`, sub: `${i.propiedad || ''} · renta atrasada desde el ${fecha(tarde.vence + 'T12:00:00')} (${diasTxt(n)})`, pill: ['urgente', 'Atrasada'],
+          accion: h('button', { class: 'btn chico claro', type: 'button', onclick: () => dialogoPago(i, mios) }, 'Registrar pago') });
+      } else if (sv.pend.some((c) => c.atrasado)) {
+        atrasados.push(i);
+        items.push({ p: 3, tono: 'aviso', ico: 'dinero', titulo: `${i.nombre} debe servicios: ${dinero(totalServ(sv.pend))}`, sub: `${i.propiedad || ''} · ${sv.pend.map((c) => nombreServ(c.servicio, 'es')).join(', ')}`, pill: ['urgente', 'Atrasado'],
+          accion: h('button', { class: 'btn chico claro', type: 'button', onclick: () => dialogoPagoServicios(i, sv.c, sv.p) }, 'Registrar pago') });
+      }
+    }
+    for (const m of ultimoMsg.values()) items.push({ p: 2, tono: 'info', ico: 'chat', titulo: 'Mensaje de ' + nombre(m.inquilino_id), sub: m.texto.slice(0, 90), accion: ir('#inquilino/' + m.inquilino_id, 'Responder') });
+    for (const s of solsNuevas) items.push({ p: 2, tono: 'info', ico: 'persona', titulo: 'Solicitud nueva: ' + s.nombre, sub: `${s.unidad_texto || 'Sin unidad específica'} · ${fecha(s.creado)}`, pill: ['nuevo', 'Nueva'], accion: ir('#solicitud-ver/' + s.id, 'Revisar') });
+    for (const r of reps.filter((x) => !x.urgente)) items.push({ p: r.estado === 'nuevo' ? 3 : 5, tono: r.estado === 'nuevo' ? 'aviso' : 'info', ico: 'llave', titulo: r.descripcion.slice(0, 70), sub: `${nombre(r.inquilino_id)} · ${prop(r.inquilino_id)} · ${fecha(r.creado)}`, pill: [r.estado, T.es.estados[r.estado]], accion: ir('#reporte/' + r.id, 'Ver reporte') });
+    for (const c of cierres) { const pl = plazoDeposito(c.salida), n = diasHasta(pl);
+      items.push({ p: n <= 3 ? 1 : 4, tono: n <= 3 ? 'mal' : 'aviso', ico: 'casa', titulo: 'Devolver depósito de ' + (c.inquilinos ? c.inquilinos.nombre : '—'), sub: `${(c.inquilinos && c.inquilinos.propiedad) || ''} · salió el ${fechaDia(c.salida)} · antes del ${fechaDia(pl)}`, pill: [n <= 3 ? 'urgente' : 'en_proceso', n < 0 ? 'Vencido' : faltan(pl).replace('en ', 'faltan ')], accion: ir('#deposito/' + c.inquilino_id, 'Abrir') }); }
+    for (const i of porVencer) { const n = diasHasta(i.contrato_fin);
+      items.push({ p: n <= 30 ? 3 : 6, tono: n <= 30 ? 'aviso' : 'info', ico: 'doc', titulo: `Termina el contrato de ${i.nombre}`, sub: `${i.propiedad || ''} · ${fechaDia(i.contrato_fin)}`, pill: [n <= 30 ? 'urgente' : 'nuevo', faltan(i.contrato_fin)], accion: ir('#inquilino/' + i.id, 'Ver') }); }
+    for (const x of tareasPronto) { const n = diasHasta(x.proxima);
+      items.push({ p: n <= 0 ? 3 : 6, tono: n < 0 ? 'aviso' : 'info', ico: 'calendario', titulo: x.titulo, sub: (x.propiedad_id == null ? 'General' : propsR.find((p) => p.id === x.propiedad_id)?.nombre || '') + ' · ' + fechaDia(x.proxima), pill: [n < 0 ? 'urgente' : 'en_proceso', n < 0 ? 'Atrasada' : n === 0 ? 'Hoy' : `En ${diasTxt(n)}`], accion: ir('#mantenimiento', 'Ver') }); }
+    items.sort((a, b) => a.p - b.p);
+    const filaItem = (x) => h('div', { class: 'pend ' + x.tono },
+      h('div', { class: 'pend-ico' }, icono(x.ico, 'currentColor', 20)),
+      h('div', { class: 'pend-txt' }, h('div', { class: 'pend-tit' }, x.titulo), h('div', { class: 'muted small pend-sub' }, x.sub)),
+      h('div', { class: 'pend-fin' }, x.pill ? h('span', { class: 'pill ' + x.pill[0] }, x.pill[1]) : null, x.accion));
+    const VISIBLES = 7;
+    const resto = h('div', { class: 'pend-lista', hidden: true }, items.slice(VISIBLES).map(filaItem));
+    const verMas = items.length > VISIBLES ? h('button', { class: 'link', type: 'button', style: 'margin-top:10px', onclick: (e) => { resto.hidden = false; e.target.remove(); } }, `Ver ${items.length - VISIBLES} más`) : null;
+    const secPend = h('section', { class: 'card' },
+      h('div', { class: 'row between', style: 'align-items:baseline' }, h('h2', {}, 'Pendientes'), items.length ? h('span', { class: 'muted small' }, `${items.length} en total`) : null),
+      items.length ? h('div', {}, h('div', { class: 'pend-lista' }, items.slice(0, VISIBLES).map(filaItem)), resto, verMas)
+        : h('div', { class: 'row', style: 'gap:14px;padding:16px 0' }, h('div', { class: 'circ-ok' }, icono('check', '#fff', 26)),
+          h('div', {}, h('div', { style: 'font-weight:600;font-size:18px' }, '¡Todo al día!'), h('div', { class: 'muted' }, 'No hay pagos atrasados, mensajes, reportes ni solicitudes por atender.'))));
+
+    // --- Cobrado contra gastos, últimos 6 meses ---
+    const meses6 = [5, 4, 3, 2, 1, 0].map((k) => sumaMeses(mes, -k));
+    const datos = meses6.map((m) => {
+      const ym = m.slice(0, 7);
+      const cob = pagos.filter((p) => fechaDePago(p).slice(0, 7) === ym).reduce((a, p) => a + (+p.monto || 0), 0)
+        + pagosServ.filter((p) => (p.fecha || '').slice(0, 7) === ym).reduce((a, p) => a + (+p.monto || 0), 0);
+      const gas = gastos.filter((g) => (g.fecha || '').slice(0, 7) === ym).reduce((a, g) => a + (+g.monto || 0), 0);
+      return { mes: m, cobrado: r2(cob), gastos: r2(gas) };
+    });
+    const cobradoMes = datos[5].cobrado;
+
+    // --- Números de arriba ---
+    const pagaron = inqs.filter((i) => pagadoMes(i.id)).length;
+    const urgentes = reps.filter((r) => r.urgente).length;
+    const hora = new Date().getHours();
+    const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+    const hoyTxt = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+    const tile = (etq, valor, sub, extra) => h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, etq), h('div', { class: 'big num' }, valor), extra || null, sub ? h('div', { class: 'small tile-sub' }, sub) : null);
+
     pinta(paginaAdmin('resumen',
-      h('div', { class: 'tiles' },
-        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, `Pagaron en ${nombreMes(mes)}`), h('div', { class: 'big' }, `${inqs.filter((i) => pagadoMes(i.id)).length} de ${inqs.length}`)),
-        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, porCobrarServ ? 'Por cobrar (con cargos y servicios)' : 'Por cobrar (con cargos)'), h('div', { class: 'big' }, dinero(porCobrar))),
-        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Reportes abiertos'), h('div', { class: 'big' }, reps.length)),
-        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Mensajes nuevos'), h('div', { class: 'big' }, msgs.length))),
-      h('div', { class: 'grid' },
-        h('section', { class: 'card' }, h('h2', {}, 'Reportes de mantenimiento'),
-          h('div', { class: 'lista' }, reps.length ? reps.map((r) => h('a', { href: '#reporte/' + r.id, class: 'row between', style: 'color:inherit;font-weight:400' },
-            h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, r.urgente ? h('span', { class: 'urg' }, 'Urgente · ') : null, r.descripcion.slice(0, 70)),
-              h('div', { class: 'muted small' }, `${nombre(r.inquilino_id)} · ${porId[r.inquilino_id]?.propiedad || ''} · ${fecha(r.creado)}`)),
-            h('span', { class: 'pill ' + r.estado }, T.es.estados[r.estado]))) : h('div', { class: 'muted' }, 'No hay reportes abiertos.'))),
-        h('section', { class: 'card' }, h('h2', {}, 'Mensajes nuevos'),
-          h('div', { class: 'lista' }, ultimoMsg.size ? [...ultimoMsg.values()].map((m) => h('a', { href: '#inquilino/' + m.inquilino_id, style: 'display:block;color:inherit;font-weight:400' },
-            h('div', { style: 'font-weight:600' }, nombre(m.inquilino_id)), h('div', { class: 'muted small', style: 'overflow-wrap:anywhere' }, m.texto.slice(0, 90)))) : h('div', { class: 'muted' }, 'No hay mensajes sin leer.'))),
-        h('section', { class: 'card' }, h('h2', {}, 'Contratos por vencer'),
-          h('div', { class: 'lista' }, porVencer.length ? porVencer.map((i) => h('a', { href: '#inquilino/' + i.id, class: 'row between', style: 'color:inherit;font-weight:400' },
-            h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, i.nombre), h('div', { class: 'muted small' }, `${i.propiedad || ''} · termina el ${fechaDia(i.contrato_fin)}`)),
-            h('span', { class: 'pill ' + (diasHasta(i.contrato_fin) <= 30 ? 'urgente' : 'pendiente') }, faltan(i.contrato_fin))))
-            : h('div', { class: 'muted' }, 'Ningún contrato termina en los próximos 60 días.'))),
-        tareasPronto.length ? h('section', { class: 'card' }, h('h2', {}, 'Mantenimiento por hacer'),
-          h('div', { class: 'lista' }, tareasPronto.slice(0, 8).map((x) => { const n = diasHasta(x.proxima); return h('a', { href: '#mantenimiento', class: 'row between', style: 'color:inherit;font-weight:400' },
-            h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, x.titulo), h('div', { class: 'muted small' }, (x.propiedad_id == null ? 'General' : propsR.find((p) => p.id === x.propiedad_id)?.nombre || '') + ' · ' + fechaDia(x.proxima))),
-            h('span', { class: 'pill ' + (n < 0 ? 'urgente' : 'en_proceso') }, n < 0 ? 'Atrasada' : n === 0 ? 'Hoy' : `En ${n} ${n === 1 ? 'día' : 'días'}`)); }),
-            tareasPronto.length > 8 ? h('a', { href: '#mantenimiento' }, `Ver las ${tareasPronto.length}`) : null)) : null,
-        cierres.length ? h('section', { class: 'card' }, h('h2', {}, 'Depósitos por devolver'),
-          h('div', { class: 'lista' }, cierres.map((c) => { const p = plazoDeposito(c.salida), n = diasHasta(p); return h('a', { href: '#deposito/' + c.inquilino_id, class: 'row between', style: 'color:inherit;font-weight:400' },
-            h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, c.inquilinos ? c.inquilinos.nombre : '—'), h('div', { class: 'muted small' }, `${(c.inquilinos && c.inquilinos.propiedad) || ''} · salió el ${fechaDia(c.salida)} · devolver antes del ${fechaDia(p)}`)),
-            h('span', { class: 'pill ' + (n <= 3 ? 'urgente' : 'pendiente') }, n < 0 ? 'Vencido' : faltan(p).replace('en ', 'faltan '))); }))) : null),
+      h('div', { class: 'res-cabeza' }, h('h1', {}, saludo), h('div', { class: 'muted' }, hoyTxt.charAt(0).toUpperCase() + hoyTxt.slice(1) + ' · ' + (items.length ? `tienes ${items.length} ${items.length === 1 ? 'pendiente' : 'pendientes'}` : 'todo al día'))),
+      h('div', { class: 'tiles res-tiles' },
+        tile(`Cobrado en ${nombreMes(mes).split(' ')[0]}`, dinero(cobradoMes), `${pagaron} de ${inqs.length} pagaron la renta`,
+          inqs.length ? h('div', { class: 'barra-prog', role: 'img', 'aria-label': `${pagaron} de ${inqs.length} pagaron` }, h('span', { style: `width:${Math.round((pagaron / inqs.length) * 100)}%` })) : null),
+        tile(porCobrarServ ? 'Por cobrar (con cargos y servicios)' : 'Por cobrar (con cargos)', dinero(porCobrar),
+          atrasados.length ? h('span', { style: 'color:var(--bad);font-weight:600' }, `${atrasados.length} ${atrasados.length === 1 ? 'inquilino atrasado' : 'inquilinos atrasados'}`) : 'Nadie atrasado'),
+        tile('Reportes abiertos', String(reps.length), urgentes ? h('span', { style: 'color:var(--bad);font-weight:600' }, `${urgentes} ${urgentes === 1 ? 'urgente' : 'urgentes'}`) : 'Ninguno urgente'),
+        tile('Mensajes nuevos', String(msgs.length), msgs.length ? `de ${ultimoMsg.size} ${ultimoMsg.size === 1 ? 'inquilino' : 'inquilinos'}` : 'Ninguno sin leer')),
+      h('div', { class: 'res-grid' }, secPend, graficaMeses(datos)),
       h('section', { class: 'card', style: 'padding:0' },
         h('h2', { style: 'padding:16px 16px 4px' }, `Pagos de ${nombreMes(mes)}`),
         h('p', { class: 'muted small', style: 'margin:0;padding:0 16px 8px' }, 'Pendiente incluye rentas de meses anteriores sin pagar, el cargo por atraso de hoy y resta los abonos. Con Registrar pago anotas un pago completo o un abono, y puedes perdonar el cargo.'),
@@ -2683,12 +2731,63 @@
           h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Inquilino'), h('th', { scope: 'col' }, 'Propiedad'), h('th', { scope: 'col', class: 'num' }, 'Renta'), h('th', { scope: 'col', class: 'num' }, 'Día'), h('th', { scope: 'col', class: 'num' }, 'Pendiente'), h('th', { scope: 'col' }, 'Estado'), h('th', { scope: 'col' }, h('span', { class: 'muted' }, 'Acción')))),
           h('tbody', {}, filasPago)))
           : h('p', { style: 'padding:0 16px 16px' }, 'Todavía no hay inquilinos. ', h('a', { href: '#nuevo' }, 'Agrega el primero'), '.')),
-      h('section', { class: 'card' }, h('h2', {}, 'Recordatorios de renta'),
-        h('p', { class: 'muted small', style: 'margin:0 0 8px' }, 'Automáticos, todos los días a las 8 am: un recordatorio 3 días antes del día de pago, un aviso al día siguiente si el pago no está marcado, y otro el día que empieza el cargo por atraso. Le llegan al inquilino como mensaje en su portal' + (recs.some((r) => r.correo) ? ' y por correo.' : '. Por correo, cuando conectes tu dominio.')),
+      h('details', { class: 'card' }, h('summary', { style: 'cursor:pointer;font-weight:600;min-height:28px' }, `Recordatorios de renta enviados${recs.length ? ` (últimos ${recs.length})` : ''}`),
+        h('p', { class: 'muted small', style: 'margin:8px 0' }, 'Automáticos, todos los días a las 8 am: un recordatorio 3 días antes del día de pago, un aviso al día siguiente si el pago no está marcado, y otro el día que empieza el cargo por atraso. Le llegan al inquilino como mensaje en su portal' + (recs.some((r) => r.correo) ? ' y por correo.' : '. Por correo, cuando conectes tu dominio.')),
         h('div', { class: 'lista' }, recs.length ? recs.map((r) => h('a', { href: '#inquilino/' + r.inquilino_id, class: 'row between', style: 'color:inherit;font-weight:400' },
           h('div', {}, h('div', { style: 'font-weight:600' }, nombre(r.inquilino_id)), h('div', { class: 'muted small' }, `Renta de ${nombreMes(r.mes)} · ${fecha(r.enviado)}${r.correo ? ' · también por correo' : ''}`)),
           h('span', { class: 'pill ' + (r.tipo === 'antes' ? 'nuevo' : 'urgente') }, { antes: 'Recordatorio', atraso: 'Atraso', cargo: 'Cargo por atraso' }[r.tipo] || r.tipo)))
           : h('div', { class: 'muted' }, 'Todavía no se ha mandado ninguno.')))));
+  }
+
+  // Gráfica de barras: lo cobrado contra los gastos de cada mes.
+  function graficaMeses(datos) {
+    const corto = (m) => new Date(m + 'T12:00:00').toLocaleDateString('es-MX', { month: 'short' }).replace('.', '');
+    const largo = (m) => nombreMes(m);
+    const maxV = Math.max(...datos.flatMap((d) => [d.cobrado, d.gastos]), 0);
+    const paso = (() => { if (!maxV) return 1000; const b = Math.pow(10, Math.floor(Math.log10(maxV / 2))); for (const f of [1, 2, 2.5, 5, 10]) if (f * b * 2 >= maxV) return f * b; return 10 * b; })();
+    const tope = paso * 2;
+    const k = (n) => (n >= 1000 ? '$' + (n / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : '$' + n);
+    const tip = h('div', { class: 'gm-tip', hidden: true, role: 'status' });
+    const area = h('div', { class: 'gm-area' });
+    const mostrar = (d, col) => {
+      const dif = r2(d.cobrado - d.gastos);
+      tip.replaceChildren(h('div', { style: 'font-weight:600;margin-bottom:4px' }, largo(d.mes) + (d === datos[datos.length - 1] ? ' (en curso)' : '')),
+        h('div', { class: 'gm-tl' }, h('i', { class: 'gm-sw cob' }), 'Cobrado', h('b', { class: 'num' }, dinero(d.cobrado))),
+        h('div', { class: 'gm-tl' }, h('i', { class: 'gm-sw gas' }), 'Gastos', h('b', { class: 'num' }, dinero(d.gastos))),
+        h('div', { class: 'gm-tl', style: 'border-top:1px solid var(--line);margin-top:4px;padding-top:4px' }, h('i'), 'Diferencia', h('b', { class: 'num' }, (dif < 0 ? '-' : '') + dinero(Math.abs(dif)))));
+      tip.hidden = false;
+      const a = area.getBoundingClientRect(), c = col.getBoundingClientRect();
+      // Al lado de la columna, para no tapar las barras.
+      const izq = c.left - a.left, der = izq + c.width;
+      tip.style.left = (der + 196 <= a.width ? der + 6 : Math.max(0, izq - 196)) + 'px';
+      for (const o of area.querySelectorAll('.gm-col')) o.classList.toggle('activo', o === col);
+    };
+    const ocultar = () => { tip.hidden = true; for (const o of area.querySelectorAll('.gm-col')) o.classList.remove('activo'); };
+    const alto = (v) => (v > 0 ? Math.max(2, (v / tope) * 100) : 0) + '%';
+    area.append(
+      ...[2, 1, 0].map((n) => h('div', { class: 'gm-linea', style: `bottom:${n * 50}%` }, h('span', {}, k(paso * n)))),
+      h('div', { class: 'gm-cols' }, datos.map((d, i) => {
+        const col = h('div', { class: 'gm-col', tabindex: '0', 'aria-label': `${largo(d.mes)}: cobrado ${dinero(d.cobrado)}, gastos ${dinero(d.gastos)}` },
+          h('div', { class: 'gm-par' }, h('div', { class: 'gm-bar cob', style: `height:${alto(d.cobrado)}` }), h('div', { class: 'gm-bar gas', style: `height:${alto(d.gastos)}` })),
+          h('div', { class: 'gm-mes' + (i === datos.length - 1 ? ' actual' : '') }, corto(d.mes)));
+        col.addEventListener('mouseenter', () => mostrar(d, col)); col.addEventListener('focus', () => mostrar(d, col));
+        col.addEventListener('click', () => mostrar(d, col));
+        return col;
+      })), tip);
+    area.addEventListener('mouseleave', ocultar);
+    const tot = datos.reduce((a, d) => ({ c: a.c + d.cobrado, g: a.g + d.gastos }), { c: 0, g: 0 });
+    return h('section', { class: 'card grafica-meses' },
+      h('h2', {}, 'Cobrado y gastos'),
+      h('div', { class: 'gm-leyenda' }, h('span', {}, h('i', { class: 'gm-sw cob' }), 'Cobrado'), h('span', {}, h('i', { class: 'gm-sw gas' }), 'Gastos'), h('span', { class: 'muted' }, 'últimos 6 meses')),
+      area,
+      h('div', { class: 'gm-pie' },
+        h('div', {}, h('div', { class: 'muted small' }, 'Cobrado en 6 meses'), h('div', { class: 'num', style: 'font-weight:600' }, dinero(tot.c))),
+        h('div', {}, h('div', { class: 'muted small' }, 'Gastos en 6 meses'), h('div', { class: 'num', style: 'font-weight:600' }, dinero(tot.g))),
+        h('div', {}, h('div', { class: 'muted small' }, 'Diferencia'), h('div', { class: 'num', style: 'font-weight:600' }, (tot.c - tot.g < 0 ? '-' : '') + dinero(Math.abs(tot.c - tot.g))))),
+      h('details', { style: 'margin-top:10px' }, h('summary', { class: 'small', style: 'cursor:pointer;color:var(--verde);font-weight:600' }, 'Ver como tabla'),
+        h('div', { class: 'tabla-box' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Mes'), h('th', { scope: 'col', class: 'num' }, 'Cobrado'), h('th', { scope: 'col', class: 'num' }, 'Gastos'))),
+          h('tbody', {}, datos.map((d) => h('tr', {}, h('td', {}, largo(d.mes)), h('td', { class: 'num' }, dinero(d.cobrado)), h('td', { class: 'num' }, dinero(d.gastos))))))),
+        h('p', { class: 'muted small', style: 'margin:6px 0 0' }, 'Cobrado = renta, cargos y servicios por fecha de pago. Gastos = lo anotado en la pestaña Gastos.')));
   }
 
   async function admInquilinos(vigente) {
