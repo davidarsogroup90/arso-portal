@@ -241,3 +241,15 @@ label.ocupado { opacity: .6; pointer-events: none; }
   .subtabs-in { padding: 0 8px; }
 }
 @media print { .barra-admin { position: static; } .subtabs, .boton-menu, .menu-panel { display: none !important; } }
+
+/* Inicio del inquilino */
+.circ-ok { width: 48px; height: 48px; flex: none; border-radius: 50%; background: #3B7A44; display: flex; align-items: center; justify-content: center; }
+.lineas-hoy { display: flex; flex-direction: column; }
+.linea-hoy { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.12); font-size: 15px; }
+.linea-hoy:last-child { border-bottom: 1px solid rgba(255,255,255,.12); }
+.linea-hoy a { color: #F2B45A; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.atajos { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; }
+.atajo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 14px 8px; background: #fff; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; text-align: center; line-height: 1.25; cursor: pointer; }
+.atajo:hover { border-color: #CFCCC3; }
+.atajo .circ { width: 44px; height: 44px; border-radius: 50%; background: var(--verde-bg); display: flex; align-items: center; justify-content: center; }

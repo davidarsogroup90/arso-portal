@@ -92,6 +92,8 @@ Los números amarillos avisan lo pendiente: en **Resumen**, mensajes sin leer y 
 
 **Enlace para pagar (opcional):** si cobras con Stripe, crea un "Payment Link" por el monto de la renta y pégalo en el campo **Enlace para pagar** del inquilino. El botón "Pagar renta" lo abrirá. Si lo dejas vacío, el inquilino verá: "Paga como siempre lo haces".
 
+**Lo que ve el inquilino al entrar:** arriba, un cuadro con el **Total a pagar** (renta, cargos por atraso y su parte de servicios, todo junto) y un solo botón para pagar. Si no debe nada, ve "¡Estás al corriente!" y la fecha de su próxima renta. Abajo tiene accesos rápidos (Reportar un problema, Mensajes, Mi contrato) y su historial de pagos con recibos.
+
 **Marcar un pago:** en **Resumen › Pagos del mes**, toca **Marcar pagado**. El inquilino lo verá en su portal.
 
 **Reportes:** toca un reporte para ver la foto y cambiar su estado (Recibido, En proceso o Terminado). El inquilino ve el estado en su inicio.
