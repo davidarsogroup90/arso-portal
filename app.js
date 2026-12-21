@@ -13,6 +13,9 @@
   // ---------- Textos (español / inglés para inquilinos) ----------
   const T = {
     es: {
+      ent: { lema: 'Tu renta, fácil y en un solo lugar.', sub: 'Entra para ver lo que debes, pagar y hablar con nosotros.',
+        beneficios: ['Paga tu renta y servicios', 'Reporta problemas con fotos', 'Escríbenos cuando lo necesites', 'Tus recibos y tu contrato'],
+        buscas: '¿Buscas casa para rentar?', buscasSub: 'Ve las casas disponibles y aplica gratis.', ayuda: '¿Necesitas ayuda?' },
       otroIdioma: 'English', entrarTitulo: 'Portal de inquilinos', entrarTexto: 'Escribe tu correo y te enviaremos un enlace para entrar. No necesitas contraseña.',
       correo: 'Correo electrónico', enviarEnlace: 'Enviarme el enlace', enlaceEnviado: 'Listo. Revisa tu correo y toca el enlace para entrar. Si no lo ves, busca en "Spam".',
       enlaceVencido: 'Ese enlace ya no sirve. Pide uno nuevo.', conClave: 'Entrar con contraseña', entrarTextoClave: 'Escribe tu correo y tu contraseña.', conEnlace: 'Entrar con un enlace por correo',
@@ -82,6 +85,9 @@
       imprimir: 'Imprimir o guardar PDF', firmadoEl: 'Firmado', misDocumentos: 'Mis documentos', contratoYDocs: 'Contrato y documentos', abrir: 'Abrir', contrato: 'Contrato',
     },
     en: {
+      ent: { lema: 'Your rent, simple and in one place.', sub: 'Sign in to see what you owe, pay, and talk with us.',
+        beneficios: ['Pay your rent and utilities', 'Report problems with photos', 'Message us anytime', 'Your receipts and lease'],
+        buscas: 'Looking for a home to rent?', buscasSub: 'See available homes and apply for free.', ayuda: 'Need help?' },
       otroIdioma: 'Español', entrarTitulo: 'Tenant portal', entrarTexto: 'Enter your email and we will send you a link to sign in. No password needed.',
       correo: 'Email', enviarEnlace: 'Send me the link', enlaceEnviado: 'Done. Check your email and tap the link to sign in. If you don\'t see it, check "Spam".',
       enlaceVencido: 'That link no longer works. Request a new one.', conClave: 'Sign in with password', entrarTextoClave: 'Enter your email and password.', conEnlace: 'Sign in with an email link',
@@ -545,11 +551,25 @@
       msg.replaceChildren(...(error ? [aviso(error.status === 429 ? 'Espera un minuto antes de pedir otro enlace.' : t('error'), true), detalle(error)] : [aviso(t('enlaceEnviado'))]));
     } },
       h('label', { class: 'campo', for: 'email' }, t('correo'), email), campoClave, boton, cambiar);
-    pinta(h('div', { class: 'wrap' },
-      h('header', { class: 'top', style: 'justify-content:flex-end' }, h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma'))),
-      h('div', { style: 'display:flex;justify-content:center;padding:8px 0 16px' }, marca('completo')),
-      h('main', { class: 'stack', style: 'padding-top:8px' }, h('h1', {}, t('entrarTitulo')), intro, form, msg,
-        h('a', { href: '#solicitud', style: 'text-align:center;margin-top:24px' }, t('sol').verUnidades))));
+    const E = t('ent');
+    const tel = C.telefono ? h('a', { class: 'entrar-tel', href: 'tel:' + C.telefono.replace(/[^0-9+]/g, '') }, icono('tel', 'currentColor', 18), h('span', {}, C.telefono)) : null;
+    pinta(h('div', { class: 'entrar' },
+      h('section', { class: 'entrar-lado' },
+        h('div', { class: 'entrar-arriba' }, marca('claro'), h('button', { class: 'link entrar-idioma', onclick: cambiarIdioma }, t('otroIdioma'))),
+        h('div', { class: 'entrar-texto' },
+          h('div', { class: 'entrar-lema' }, E.lema),
+          h('p', { class: 'entrar-sub' }, E.sub),
+          h('ul', { class: 'entrar-lista' }, ['dinero', 'llave', 'chat', 'doc'].map((ic, k) => h('li', {}, h('span', { class: 'entrar-ico' }, icono(ic, 'currentColor', 18)), E.beneficios[k])))),
+        tel ? h('div', { class: 'entrar-ayuda' }, h('span', {}, E.ayuda), tel) : null),
+      h('main', { class: 'entrar-main' },
+        h('div', { class: 'entrar-caja' },
+          h('div', { class: 'card entrar-card stack' }, h('h1', {}, t('entrarTitulo')), intro, form, msg),
+          h('a', { class: 'entrar-casas', href: '#solicitud' },
+            h('span', { class: 'entrar-casas-ico' }, icono('casa', 'currentColor', 22)),
+            h('span', { class: 'entrar-casas-txt' }, h('b', {}, E.buscas), h('span', {}, E.buscasSub)),
+            icono('flecha', 'currentColor', 20)),
+          C.telefono ? h('p', { class: 'entrar-ayuda-cel' }, E.ayuda + ' ', h('a', { href: 'tel:' + C.telefono.replace(/[^0-9+]/g, '') }, C.telefono)) : null,
+          h('p', { class: 'entrar-pie' }, `© ${new Date().getFullYear()} ${C.empresa}`)))));
   }
 
   // ---------- Solicitudes de renta (página pública, sin cuenta) ----------
