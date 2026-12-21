@@ -184,6 +184,24 @@ update public.avisos_config set remitente = 'Arso Group <avisos@tudominio.com>' 
 
 Para apagar los recordatorios: `update public.avisos_config set recordatorios = false where id = 1;`
 
+## Cargo por atraso
+
+Si un inquilino no paga a tiempo, el portal le suma el cargo por atraso a lo que debe, como dice el contrato:
+- **Días de gracia: 5.** Con día de pago 1, si no paga a más tardar el día 5, el día 6 se suma el cargo.
+- **Cargo por atraso: $75**, y después **$15 por cada día** hasta que marques el pago.
+- Si debe meses anteriores, también se suman con su propio cargo (hasta 12 meses atrás). No cuenta meses que vencieron antes de que agregaras al inquilino al portal.
+
+Dónde se ve:
+- **El inquilino** ve en su portal el **Total pendiente**, con la renta y el cargo de cada mes.
+- **Tú** ves en **Resumen** la columna **Pendiente** y el total **Por cobrar**.
+- Al tocar **Marcar pagado** en alguien con cargo, eliges **Con cargo** (cobras renta + cargo) o **Sin cargo** (lo perdonas).
+
+Avisos automáticos: el día después del vencimiento, el aviso de atraso le dice al inquilino cuándo empieza el cargo. El día que empieza el cargo le llega otro aviso con el total. A ti te llega la lista.
+
+Para cambiar el cargo de un inquilino: **Inquilinos › su nombre › Datos del inquilino** (Cargo por atraso, Cargo por día, Días de gracia). Pon 0 para no cobrarle cargos.
+
+Se activa con el mismo archivo `supabase/recordatorios.sql` (córrelo otra vez si lo corriste antes de esta función).
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).

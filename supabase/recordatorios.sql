@@ -3,6 +3,9 @@
 -- Todos los días a las 8 am (Arizona) revisa a los inquilinos activos:
 --   · 3 días antes de su día de pago: recordatorio.
 --   · 1 día después, si el pago no está marcado: aviso de atraso.
+--   · Al terminar los días de gracia, si sigue sin pago: aviso de cargo por atraso.
+-- Cargo por atraso (por inquilino, se cambia en el portal): después de los días de gracia
+-- se suma el cargo fijo y luego el cargo por día, hasta que se marque el pago.
 -- El recordatorio llega como mensaje en el portal del inquilino.
 -- Si configuras un remitente con tu dominio (ver abajo), también le llega por correo.
 -- A Arso Group le llega la lista de rentas atrasadas.
@@ -15,17 +18,26 @@
 alter table if exists public.avisos_config add column if not exists remitente text;
 alter table if exists public.avisos_config add column if not exists recordatorios boolean not null default true;
 
+-- Cargo por atraso de cada inquilino (como dice el contrato: 5 días de gracia, $75 y $15 por día).
+alter table public.inquilinos add column if not exists cargo_tardio numeric(10,2) not null default 75 check (cargo_tardio >= 0);
+alter table public.inquilinos add column if not exists cargo_diario numeric(10,2) not null default 15 check (cargo_diario >= 0);
+alter table public.inquilinos add column if not exists dias_gracia int not null default 5 check (dias_gracia between 0 and 28);
+-- Parte de cada pago que fue cargo por atraso (0 si no hubo o se perdonó).
+alter table public.pagos add column if not exists cargo numeric(10,2) not null default 0 check (cargo >= 0);
+
 -- Registro de recordatorios enviados (evita mandar el mismo dos veces).
 create table if not exists public.recordatorios (
   id            bigint generated always as identity primary key,
   inquilino_id  uuid not null references public.inquilinos(id) on delete cascade,
   mes           date not null check (extract(day from mes) = 1),
-  tipo          text not null check (tipo in ('antes', 'atraso')),
+  tipo          text not null check (tipo in ('antes', 'atraso', 'cargo')),
   vence         date not null,
   correo        boolean not null default false,
   enviado       timestamptz not null default now(),
   unique (inquilino_id, mes, tipo)
 );
+alter table public.recordatorios drop constraint if exists recordatorios_tipo_check;
+alter table public.recordatorios add constraint recordatorios_tipo_check check (tipo in ('antes', 'atraso', 'cargo'));
 create index if not exists recordatorios_fecha_idx on public.recordatorios (enviado desc);
 
 alter table public.recordatorios enable row level security;
@@ -46,6 +58,7 @@ declare
   texto  text;
   asunto text;
   mes_es text; mes_en text; vence_es text; vence_en text; monto text;
+  fijo text; diario text; limite_es text; limite_en text; total_txt text; regla_es text := ''; regla_en text := '';
   atrasos text := '';
 begin
   if to_regclass('public.avisos_config') is not null then
@@ -62,18 +75,21 @@ begin
     with meses as (
       select (date_trunc('month', p_hoy) + make_interval(months => n))::date as mes from generate_series(-1, 1) n
     ), venc as (
-      select i.id, i.nombre, i.email, i.renta, m.mes,
+      select i.id, i.nombre, i.email, i.renta, i.cargo_tardio, i.cargo_diario, i.dias_gracia, m.mes,
              make_date(extract(year from m.mes)::int, extract(month from m.mes)::int,
                        least(i.dia_pago, extract(day from (m.mes + interval '1 month - 1 day'))::int)) as vence,
-             i.contrato_inicio, i.contrato_fin
+             i.contrato_inicio, i.contrato_fin, i.creado
         from public.inquilinos i cross join meses m
        where i.activo and i.renta > 0
     )
-    select v.*, case when v.vence - 3 = p_hoy then 'antes' else 'atraso' end as tipo
+    select v.*, case when v.vence - 3 = p_hoy then 'antes'
+                     when v.vence + 1 = p_hoy then 'atraso' else 'cargo' end as tipo
       from venc v
-     where (v.vence - 3 = p_hoy or v.vence + 1 = p_hoy)
+     where (v.vence - 3 = p_hoy or v.vence + 1 = p_hoy
+            or (v.vence + v.dias_gracia = p_hoy and v.dias_gracia > 1 and (v.cargo_tardio > 0 or v.cargo_diario > 0)))
        and not exists (select 1 from public.pagos p where p.inquilino_id = v.id and p.mes = v.mes)
        and (v.contrato_inicio is null or v.contrato_inicio <= v.vence)
+       and v.vence >= (v.creado at time zone 'America/Phoenix')::date
        and (v.contrato_fin is null or v.contrato_fin >= v.mes)
   loop
     insert into public.recordatorios (inquilino_id, mes, tipo, vence) values (r.id, r.mes, r.tipo, r.vence)
@@ -85,16 +101,38 @@ begin
     vence_es := extract(day from r.vence)::int || ' de ' || meses_es[extract(month from r.vence)::int];
     vence_en := meses_en[extract(month from r.vence)::int] || ' ' || extract(day from r.vence)::int;
     monto := '$' || to_char(r.renta, 'FM999,999,990.00');
+    fijo := '$' || to_char(r.cargo_tardio, 'FM999,999,990.00');
+    diario := '$' || to_char(r.cargo_diario, 'FM999,999,990.00');
+    total_txt := '$' || to_char(r.renta + r.cargo_tardio, 'FM999,999,990.00');
+    limite_es := extract(day from r.vence + r.dias_gracia - 1)::int || ' de ' || meses_es[extract(month from r.vence + r.dias_gracia - 1)::int];
+    limite_en := meses_en[extract(month from r.vence + r.dias_gracia - 1)::int] || ' ' || extract(day from r.vence + r.dias_gracia - 1)::int;
+    regla_es := ''; regla_en := '';
+    if r.cargo_tardio > 0 or r.cargo_diario > 0 then
+      regla_es := ' Si no la recibimos a más tardar el ' || limite_es || ', se cobrará un cargo por atraso de ' || fijo
+               || case when r.cargo_diario > 0 then ' más ' || diario || ' por día' else '' end || '.';
+      regla_en := ' If we do not receive it by ' || limite_en || ', a late fee of ' || fijo
+               || case when r.cargo_diario > 0 then ' plus ' || diario || ' per day' else '' end || ' will be charged.';
+    end if;
 
     if r.tipo = 'antes' then
       asunto := 'Recordatorio de renta · Rent reminder';
       texto  := 'Recordatorio: tu renta de ' || mes_es || ' por ' || monto || ' vence el ' || vence_es || '. Puedes pagar desde el portal.'
              || E'\n\nReminder: your ' || mes_en || ' rent of ' || monto || ' is due on ' || vence_en || '. You can pay from the portal.';
-    else
+    elsif r.tipo = 'atraso' then
       asunto := 'Renta pendiente · Rent past due';
-      texto  := 'Aviso: no hemos registrado tu renta de ' || mes_es || ' por ' || monto || ', que venció el ' || vence_es || '. Si ya pagaste, ignora este mensaje.'
-             || E'\n\nNotice: we have not recorded your ' || mes_en || ' rent of ' || monto || ', which was due on ' || vence_en || '. If you already paid, please ignore this message.';
+      texto  := 'Aviso: no hemos registrado tu renta de ' || mes_es || ' por ' || monto || ', que venció el ' || vence_es || '.' || regla_es || ' Si ya pagaste, ignora este mensaje.'
+             || E'\n\nNotice: we have not recorded your ' || mes_en || ' rent of ' || monto || ', which was due on ' || vence_en || '.' || regla_en || ' If you already paid, please ignore this message.';
       atrasos := atrasos || '• ' || r.nombre || ' · ' || monto || ' · venció el ' || vence_es
+                 || coalesce(E'\n  ' || v_portal || '#inquilino/' || r.id, '') || E'\n';
+    elsif r.tipo = 'cargo' then
+      asunto := 'Cargo por atraso · Late fee';
+      texto  := 'Aviso: tu renta de ' || mes_es || ' sigue sin pagar, así que se aplicó un cargo por atraso de ' || fijo || '. Total pendiente hoy: ' || total_txt || '.'
+             || case when r.cargo_diario > 0 then ' El cargo sube ' || diario || ' cada día hasta que recibamos tu pago.' else '' end
+             || ' Si ya pagaste, ignora este mensaje.'
+             || E'\n\nNotice: your ' || mes_en || ' rent is still unpaid, so a late fee of ' || fijo || ' was added. Total due today: ' || total_txt || '.'
+             || case when r.cargo_diario > 0 then ' The fee goes up ' || diario || ' each day until we receive your payment.' else '' end
+             || ' If you already paid, please ignore this message.';
+      atrasos := atrasos || '• ' || r.nombre || ' · cargo por atraso aplicado · total ' || total_txt
                  || coalesce(E'\n  ' || v_portal || '#inquilino/' || r.id, '') || E'\n';
     end if;
 
@@ -126,7 +164,7 @@ begin
         body    := jsonb_build_object(
           'from', 'Portal Arso Group <onboarding@resend.dev>', 'to', jsonb_build_array(v_correo),
           'subject', 'Rentas atrasadas',
-          'text', E'Estas rentas vencieron ayer y no están marcadas como pagadas:\n\n' || atrasos
+          'text', E'Estas rentas no están marcadas como pagadas:\n\n' || atrasos
                   || E'\nYa les mandamos un aviso en el portal. Si ya te pagaron, márcalo en Resumen.'));
     exception when others then null;
     end;
