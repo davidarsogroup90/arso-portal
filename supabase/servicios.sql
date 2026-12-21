@@ -85,6 +85,13 @@ declare
   inq   record;
   s_es  text := case new.servicio when 'agua' then 'agua' when 'luz' then 'luz' when 'gas' then 'gas' when 'basura' then 'basura' when 'internet' then 'internet' else 'servicios' end;
   s_en  text := case new.servicio when 'agua' then 'water' when 'luz' then 'electricity' when 'gas' then 'gas' when 'basura' then 'trash' when 'internet' then 'internet' else 'utilities' end;
+  m_es  text := (array['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'])[extract(month from new.periodo)::int] || ' de ' || extract(year from new.periodo)::int;
+  m_en  text := to_char(new.periodo, 'FMMonth YYYY');
+  v_es  text := extract(day from new.vence)::int || ' de ' || (array['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'])[extract(month from new.vence)::int];
+  v_en  text := to_char(new.vence, 'FMMonth FMDD');
+  pct   text := trim(to_char(new.porcentaje, 'FM990.##'));
+  tot   text := '$' || to_char(new.total, 'FM999,990.00');
+  mio   text := '$' || to_char(new.monto, 'FM999,990.00');
 begin
   if to_regclass('public.avisos_config') is null then return new; end if;
   select decrypted_secret into clave from vault.decrypted_secrets where name = 'resend_api_key' limit 1;
@@ -106,7 +113,14 @@ begin
         || 'Hi ' || split_part(inq.nombre, ' ', 1) || ', the ' || s_en || ' bill (' || to_char(new.periodo, 'MM/YYYY') || ') was $' || to_char(new.total, 'FM999,990.00')
         || '. Your share (' || trim(to_char(new.porcentaje, 'FM990.##')) || '%) is $' || to_char(new.monto, 'FM999,990.00')
         || ', due ' || to_char(new.vence, 'MM/DD/YYYY') || E'. You can see the bill in the portal.\n\n'
-        || coalesce(portal, '')));
+        || coalesce(portal, ''),
+      'html', public.correo_html(
+        'Tu parte del recibo de ' || s_es,
+        'Hola ' || split_part(inq.nombre, ' ', 1) || E',\n\n' || 'Llegó el recibo de ' || s_es || ' de ' || m_es || ' por ' || tot || '. A ti te toca el ' || pct || '%. Puedes ver el recibo y pagar desde el portal.',
+        'Your share of the ' || s_en || ' bill',
+        'Hi ' || split_part(inq.nombre, ' ', 1) || E',\n\n' || 'The ' || s_en || ' bill for ' || m_en || ' was ' || tot || '. Your share is ' || pct || '%. You can see the bill and pay from the portal.',
+        'Ver mi recibo · View bill', portal,
+        mio, 'Tu parte (' || pct || '% de ' || tot || ') · Your share', 'Vence el ' || v_es || ' · Due ' || v_en)));
   return new;
 exception when others then
   return new;

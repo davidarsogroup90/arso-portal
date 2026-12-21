@@ -81,7 +81,10 @@ begin
            'subject', new.titulo || case when new.titulo_en <> '' then ' · ' || new.titulo_en else '' end,
            'text', 'Hola ' || split_part(i.nombre, ' ', 1) || E',\n\n' || new.texto
                    || case when new.texto_en <> '' then E'\n\n— English —\n' || new.texto_en else '' end
-                   || E'\n\nArso Group\n' || coalesce(portal, ''))), '[]'::jsonb), count(*)
+                   || E'\n\nArso Group\n' || coalesce(portal, ''),
+           'html', public.correo_html(new.titulo, 'Hola ' || split_part(i.nombre, ' ', 1) || E',\n\n' || new.texto,
+                                      nullif(new.titulo_en, ''), case when new.texto_en <> '' then 'Hi ' || split_part(i.nombre, ' ', 1) || E',\n\n' || new.texto_en end,
+                                      'Abrir el portal · Open portal', portal))), '[]'::jsonb), count(*)
     into lote, n
     from (select email, nombre from public.inquilinos
            where activo and (new.propiedad_id is null or propiedad_id = new.propiedad_id)

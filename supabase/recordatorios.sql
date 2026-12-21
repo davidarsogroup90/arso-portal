@@ -62,6 +62,7 @@ declare
   mes_es text; mes_en text; vence_es text; vence_en text; monto text;
   fijo text; diario text; limite_es text; limite_en text; total_txt text; regla_es text := ''; regla_en text := '';
   atrasos text := '';
+  t_es text; t_en text; tit_es text; tit_en text; c_monto text; c_etq text; c_nota text;
 begin
   if to_regclass('public.avisos_config') is not null then
     execute 'select correo, portal_url, remitente, recordatorios from public.avisos_config where id = 1'
@@ -122,25 +123,33 @@ begin
 
     if r.tipo = 'antes' then
       asunto := 'Recordatorio de renta · Rent reminder';
-      texto  := 'Recordatorio: tu renta de ' || mes_es || ' por ' || monto || ' vence el ' || vence_es || '. Puedes pagar desde el portal.'
-             || E'\n\nReminder: your ' || mes_en || ' rent of ' || monto || ' is due on ' || vence_en || '. You can pay from the portal.';
+      tit_es := 'Tu renta vence pronto'; tit_en := 'Your rent is due soon';
+      t_es := 'Recordatorio: tu renta de ' || mes_es || ' por ' || monto || ' vence el ' || vence_es || '. Puedes pagar desde el portal.';
+      t_en := 'Reminder: your ' || mes_en || ' rent of ' || monto || ' is due on ' || vence_en || '. You can pay from the portal.';
+      c_monto := monto; c_etq := 'Renta de ' || mes_es || ' · ' || mes_en || ' rent'; c_nota := 'Vence el ' || vence_es || ' · Due ' || vence_en;
     elsif r.tipo = 'atraso' then
       asunto := 'Renta pendiente · Rent past due';
-      texto  := 'Aviso: no hemos registrado tu renta de ' || mes_es || ' por ' || monto || ', que venció el ' || vence_es || '.' || regla_es || ' Si ya pagaste, ignora este mensaje.'
-             || E'\n\nNotice: we have not recorded your ' || mes_en || ' rent of ' || monto || ', which was due on ' || vence_en || '.' || regla_en || ' If you already paid, please ignore this message.';
+      tit_es := 'No hemos recibido tu renta'; tit_en := 'We have not received your rent';
+      t_es := 'Aviso: no hemos registrado tu renta de ' || mes_es || ' por ' || monto || ', que venció el ' || vence_es || '.' || regla_es || ' Si ya pagaste, ignora este mensaje.';
+      t_en := 'Notice: we have not recorded your ' || mes_en || ' rent of ' || monto || ', which was due on ' || vence_en || '.' || regla_en || ' If you already paid, please ignore this message.';
+      c_monto := monto; c_etq := 'Pendiente · Amount due'; c_nota := 'Venció el ' || vence_es || ' · Was due ' || vence_en;
       atrasos := atrasos || '• ' || r.nombre || ' · ' || monto || ' · venció el ' || vence_es
                  || coalesce(E'\n  ' || v_portal || '#inquilino/' || r.id, '') || E'\n';
     elsif r.tipo = 'cargo' then
       asunto := 'Cargo por atraso · Late fee';
-      texto  := 'Aviso: tu renta de ' || mes_es || ' sigue sin pagar, así que se aplicó un cargo por atraso de ' || fijo || '. Total pendiente hoy: ' || total_txt || '.'
+      tit_es := 'Se aplicó un cargo por atraso'; tit_en := 'A late fee was added';
+      t_es := 'Aviso: tu renta de ' || mes_es || ' sigue sin pagar, así que se aplicó un cargo por atraso de ' || fijo || '. Total pendiente hoy: ' || total_txt || '.'
              || case when r.cargo_diario > 0 then ' El cargo sube ' || diario || ' cada día hasta que recibamos tu pago.' else '' end
-             || ' Si ya pagaste, ignora este mensaje.'
-             || E'\n\nNotice: your ' || mes_en || ' rent is still unpaid, so a late fee of ' || fijo || ' was added. Total due today: ' || total_txt || '.'
+             || ' Si ya pagaste, ignora este mensaje.';
+      t_en := 'Notice: your ' || mes_en || ' rent is still unpaid, so a late fee of ' || fijo || ' was added. Total due today: ' || total_txt || '.'
              || case when r.cargo_diario > 0 then ' The fee goes up ' || diario || ' each day until we receive your payment.' else '' end
              || ' If you already paid, please ignore this message.';
+      c_monto := total_txt; c_etq := 'Total pendiente hoy · Total due today';
+      c_nota := 'Incluye ' || fijo || ' de cargo por atraso · Includes a ' || fijo || ' late fee';
       atrasos := atrasos || '• ' || r.nombre || ' · cargo por atraso aplicado · total ' || total_txt
                  || coalesce(E'\n  ' || v_portal || '#inquilino/' || r.id, '') || E'\n';
     end if;
+    texto := t_es || E'\n\n' || t_en;
 
     insert into public.mensajes (inquilino_id, de_admin, texto) values (r.id, true, texto);
 
@@ -153,7 +162,9 @@ begin
             'from', v_remitente, 'to', jsonb_build_array(r.email), 'subject', asunto,
             'text', 'Hola ' || r.nombre || E',\n\n' || texto
                     || coalesce(E'\n\nPortal: ' || v_portal, '')
-                    || E'\n\nNo respondas a este correo; escríbenos desde el portal. / Please do not reply to this email; message us from the portal.\n\nArso Group'));
+                    || E'\n\nNo respondas a este correo; escríbenos desde el portal. / Please do not reply to this email; message us from the portal.\n\nArso Group',
+            'html', public.correo_html(tit_es, 'Hola ' || split_part(r.nombre, ' ', 1) || E',\n\n' || t_es, tit_en, 'Hi ' || split_part(r.nombre, ' ', 1) || E',\n\n' || t_en,
+                                       'Pagar ahora · Pay now', v_portal, c_monto, c_etq, c_nota)));
         update public.recordatorios set correo = true where inquilino_id = r.id and mes = r.mes and tipo = r.tipo;
       exception when others then null;   -- si el correo falla, el mensaje en el portal ya quedó
       end;

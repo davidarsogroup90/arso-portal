@@ -183,7 +183,18 @@ begin
                 || E'. La vamos a revisar y te contactaremos pronto.\n\n'
                 || 'We received your rental application'
                 || case when new.unidad_texto <> '' then ' for ' || new.unidad_texto else '' end
-                || E'. We will review it and contact you soon.\n\nArso Group'));
+                || E'. We will review it and contact you soon.\n\nArso Group',
+        'html', public.correo_html(
+          'Recibimos tu solicitud',
+          'Hola ' || split_part(new.nombre, ' ', 1) || E',\n\n' || 'Gracias por mandar tu solicitud de renta'
+            || case when new.unidad_texto <> '' then ' para ' || new.unidad_texto else '' end
+            || '. La vamos a revisar y te contactaremos pronto. No tienes que hacer nada más por ahora.',
+          'We received your application',
+          'Hi ' || split_part(new.nombre, ' ', 1) || E',\n\n' || 'Thank you for your rental application'
+            || case when new.unidad_texto <> '' then ' for ' || new.unidad_texto else '' end
+            || '. We will review it and contact you soon. There is nothing else you need to do for now.',
+          'Ver más casas · See more homes', regexp_replace(coalesce(cfg.portal_url, ''), '[#?].*$', '') || case when right(regexp_replace(coalesce(cfg.portal_url, ''), '[#?].*$', ''), 1) = '/' then '' else '/' end || 'rentas/',
+          null, null, null, false)));
   end if;
   return new;
 exception when others then

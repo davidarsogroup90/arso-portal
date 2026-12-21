@@ -133,6 +133,18 @@ update public.avisos_config set correo = correo || ', otro-correo@ejemplo.com' w
 
 Para cambiar la dirección del portal más adelante, por ejemplo al conectar tu dominio, vuelve a correr solo el `insert … on conflict …` con la nueva dirección.
 
+### Correos con diseño para tus inquilinos
+
+Los correos que reciben tus inquilinos y solicitantes llevan tu logo arriba, el monto en un cuadro grande y un botón amarillo. Primero va el texto en español y abajo en inglés. Son estos:
+
+- Recordatorios de renta: antes de vencer, renta atrasada y cargo por atraso. El botón dice **Pagar ahora**.
+- Su parte de un recibo de servicios. El botón dice **Ver mi recibo**.
+- Inspección por revisar. El botón dice **Revisar**.
+- Avisos generales. El botón dice **Abrir el portal**.
+- Confirmación de una solicitud de renta. El botón dice **Ver más casas**.
+
+Para activarlos, corre una vez `supabase/correos.sql` en Supabase › SQL Editor. Debe decir *Success*. El logo se toma de tu portal (`img/logo-horizontal-claro.png`), así que la dirección del portal en `avisos_config` debe ser la correcta (https://arsotenant.com/). Algunos programas de correo esconden las imágenes hasta que la persona toca "mostrar imágenes"; en ese caso aparece el texto "Arso Group" en su lugar.
+
 ## Propiedades
 
 Una lista de tus propiedades que puedes cambiar desde el portal.

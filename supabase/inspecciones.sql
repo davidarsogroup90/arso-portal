@@ -188,7 +188,14 @@ begin
           || E'Entra al portal, revisa las fotos de cada área y, si ves algo que no está anotado, agrega tu nota y tus fotos. Al terminar toca "Confirmo que la revisé".\n\n'
           || 'Hi ' || split_part(inq.nombre, ' ', 1) || ', Arso Group finished your ' || nom_en || ' inspection. '
           || E'Please open the portal, review the photos of each area, add notes or photos of anything missing, and confirm.\n\n'
-          || coalesce(portal, '') || '#inspeccion/' || new.id));
+          || coalesce(portal, '') || '#inspeccion/' || new.id,
+        'html', public.correo_html(
+          'Revisa tu inspección de ' || nom_es,
+          'Hola ' || split_part(inq.nombre, ' ', 1) || E',\n\n' || 'Arso Group terminó la inspección de ' || nom_es || ' de ' || coalesce(nullif(inq.propiedad, ''), 'tu vivienda') || '.'
+            || E'\n\nEntra al portal, revisa las fotos de cada área y, si ves algo que no está anotado, agrega tu nota y tus fotos. Al terminar toca "Confirmo que la revisé".',
+          'Please review your ' || nom_en || ' inspection',
+          'Hi ' || split_part(inq.nombre, ' ', 1) || E',\n\n' || 'Arso Group finished your ' || nom_en || ' inspection. Please open the portal, review the photos of each area, add notes or photos of anything missing, and confirm.',
+          'Revisar · Review', coalesce(portal, '') || '#inspeccion/' || new.id)));
   elsif new.estado = 'confirmada' then
     select count(*) into notas from jsonb_array_elements(new.areas) a
      where coalesce(a->>'nota_inq', '') <> '' or jsonb_array_length(coalesce(a->'fotos_inq', '[]'::jsonb)) > 0;
