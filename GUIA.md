@@ -283,6 +283,18 @@ Las fotos son privadas: solo las ven Arso Group y ese inquilino.
 
 La fecha límite es una guía; no es asesoría legal. Revisa tu contrato y la ley de Arizona (A.R.S. 33-1321) si tienes dudas.
 
+## Reporte de impuestos
+
+En la pestaña **Impuestos** eliges el año y ves, por propiedad:
+
+- **Ingresos**: renta cobrada, cargos por atraso y depósitos que te quedaste (los descuentos de una liquidación). Cuenta lo que se cobró dentro del año, según la fecha de cada pago.
+- **Gastos**: los que anotaste en **Gastos**, acomodados en las líneas del **Schedule E** (Form 1040): publicidad, limpieza y mantenimiento, seguro, legal, administración, intereses de hipoteca, reparaciones, impuestos, servicios y otros.
+- **Ganancia (pérdida)** antes de depreciación.
+
+Arriba te avisa de cosas por revisar (renta de inquilinos sin propiedad, gastos generales, hipoteca). En **Para tu contador** descargas tres archivos para Excel: el resumen Schedule E, el detalle de ingresos y el detalle de gastos. También puedes **imprimir o guardar en PDF**.
+
+No incluye la depreciación ni las millas; tu contador los calcula. Es una ayuda para organizar tus números, no asesoría fiscal. No necesita correr ningún SQL.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).

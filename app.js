@@ -1186,6 +1186,7 @@
     if (r === 'solicitudes') return admSolicitudes(vigente);
     if (r.startsWith('solicitud-ver/')) return admSolicitud(r.slice(14), vigente);
     if (r === 'gastos' || r.startsWith('gastos/')) return admGastos(r.slice(7), vigente);
+    if (r === 'impuestos' || r.startsWith('impuestos/')) return admImpuestos(r.slice(10), vigente);
     if (r.startsWith('plantilla/')) return admPlantilla(r.slice(10), vigente);
     if (r.startsWith('contrato-nuevo/')) return admContratoNuevo(r.slice(15), vigente);
     if (r.startsWith('contrato/')) return admContrato(r.slice(9), vigente);
@@ -1200,7 +1201,7 @@
     const tab = (href, txt, clave, extra) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, extra || null);
     return h('header', { class: 'top oscuro' },
       h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#gastos', 'Gastos', 'gastos'), tab('#solicitudes', 'Solicitudes', 'solicitudes'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#gastos', 'Gastos', 'gastos'), tab('#impuestos', 'Impuestos', 'impuestos'), tab('#solicitudes', 'Solicitudes', 'solicitudes'))),
       h('div', { class: 'row', style: 'gap:16px' }, h('a', { href: '#clave', class: 'link', style: 'color:inherit;white-space:nowrap' }, 'Contraseña'), h('button', { class: 'link', onclick: salir }, 'Salir')));
   }
   const paginaAdmin = (activa, ...contenido) => h('div', {}, barraAdmin(activa), h('main', { class: 'wrap ancho stack', style: 'padding-top:24px' }, ...contenido));
@@ -2492,7 +2493,7 @@
   };
   const fechaCorta = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
   function descargarCSV(nombre, filas) {
-    const celda = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const celda = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s) && !/^-\d+(\.\d+)?$/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const csv = '\uFEFF' + filas.map((f) => f.map(celda).join(',')).join('\r\n');
     const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: nombre });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -2643,6 +2644,127 @@
       h('section', { class: 'card', style: 'padding:0' },
         h('div', { class: 'row between', style: 'padding:16px 16px 8px;flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, `Gastos de ${anio}`), h('div', { class: 'row', style: 'gap:10px' }, totalFiltro, filtro)),
         lista)));
+  }
+
+  // ---------- Reporte de impuestos (Schedule E, base de efectivo) ----------
+  // Línea del Schedule E (Form 1040) a la que normalmente va cada categoría de gasto.
+  const LINEAS_E = [
+    ['5', 'Advertising', 'Publicidad', ['publicidad']],
+    ['7', 'Cleaning and maintenance', 'Limpieza y mantenimiento', ['limpieza', 'jardineria', 'plagas']],
+    ['9', 'Insurance', 'Seguro', ['seguro']],
+    ['10', 'Legal and other professional fees', 'Legal y contabilidad', ['legal']],
+    ['11', 'Management fees', 'Administración', ['administracion']],
+    ['12', 'Mortgage interest paid to banks', 'Intereses de hipoteca', ['hipoteca']],
+    ['14', 'Repairs', 'Reparaciones', ['reparaciones']],
+    ['16', 'Taxes', 'Impuestos de propiedad', ['impuestos']],
+    ['17', 'Utilities', 'Servicios (agua, luz, gas)', ['servicios']],
+    ['19', 'Other: HOA', 'Otros: HOA', ['hoa']],
+    ['19', 'Other: appliances & furniture', 'Otros: electrodomésticos y muebles', ['electrodomesticos']],
+    ['19', 'Other', 'Otros', ['otro']],
+  ];
+
+  async function admImpuestos(anioTxt, vigente) {
+    const hoy = new Date();
+    const anio = /^\d{4}$/.test(anioTxt || '') ? +anioTxt : (hoy.getMonth() < 3 ? hoy.getFullYear() - 1 : hoy.getFullYear());
+    pinta(paginaAdmin('impuestos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const ini = `${anio}-01-01`, fin = `${anio}-12-31`;
+    const [pagosTodos, gastos, inqs, props, cierres, deps] = await Promise.all([
+      q(sb.from('pagos').select('*').gte('mes', `${anio - 1}-01-01`).lte('mes', `${anio + 1}-12-01`)),
+      opcional(sb.from('gastos').select('*').gte('fecha', ini).lte('fecha', fin).order('fecha')),
+      q(sb.from('inquilinos').select('id,nombre,propiedad,propiedad_id')),
+      listaPropiedades(),
+      opcional(sb.from('deposito_cierres').select('*').eq('estado', 'cerrado').gte('devuelto_fecha', ini).lte('devuelto_fecha', fin)),
+      opcional(sb.from('depositos').select('inquilino_id,monto')),
+    ]);
+    if (!vigente()) return;
+    // Base de efectivo: cuenta lo que se cobró dentro del año (por fecha de pago).
+    const pagos = pagosTodos.filter((p) => { const f = fechaDePago(p); return f >= ini && f <= fin; });
+    const inqDe = Object.fromEntries(inqs.map((i) => [i.id, i]));
+    const propDe = (inqId) => (inqDe[inqId] ? inqDe[inqId].propiedad_id ?? null : null);
+    const nombreProp = (id) => (id == null ? 'General / sin propiedad' : props.find((p) => p.id === id)?.nombre || 'Propiedad borrada');
+    const cols = new Map();
+    const col = (id) => { if (!cols.has(id)) cols.set(id, { renta: 0, cargos: 0, retenido: 0, gastos: {}, totalGastos: 0 }); return cols.get(id); };
+    for (const p of pagos) { const c = col(propDe(p.inquilino_id)); const cargo = +p.cargo || 0; c.renta += (+p.monto || 0) - cargo; c.cargos += cargo; }
+    // Depósito que te quedaste (descuentos) cuenta como ingreso el año en que liquidas.
+    const retenidos = cierres.map((ci) => {
+      const total = deps.filter((d) => d.inquilino_id === ci.inquilino_id).reduce((a, d) => a + +d.monto, 0);
+      return { ci, monto: r2(Math.min(total, totalDesc(ci))) };
+    }).filter((x) => x.monto > 0);
+    for (const x of retenidos) col(propDe(x.ci.inquilino_id)).retenido += x.monto;
+    for (const g of gastos) { const c = col(g.propiedad_id); c.gastos[g.categoria] = (c.gastos[g.categoria] || 0) + +g.monto; c.totalGastos += +g.monto; }
+    const ids = [...cols.keys()].sort((a, b) => (a == null) - (b == null) || nombreProp(a).localeCompare(nombreProp(b)));
+    const ingresos = (c) => r2(c.renta + c.cargos + c.retenido);
+    const suma = (fn) => r2(ids.reduce((a, id) => a + fn(cols.get(id)), 0));
+    const totIng = suma(ingresos), totGas = suma((c) => c.totalGastos), neto = r2(totIng - totGas);
+    const lineaDe = (c, l) => r2(l[3].reduce((a, k) => a + (c.gastos[k] || 0), 0));
+    const usadas = LINEAS_E.filter((l) => ids.some((id) => lineaDe(cols.get(id), l)));
+
+    const sinProp = cols.has(null) ? cols.get(null) : null;
+    const avisos = [
+      sinProp && ingresos(sinProp) ? `Hay ${dinero(ingresos(sinProp))} de renta de inquilinos sin propiedad asignada. Asígnales su propiedad en Inquilinos para que salga en la columna correcta.` : null,
+      sinProp && sinProp.totalGastos ? `Hay ${dinero(sinProp.totalGastos)} de gastos "General / sin propiedad". Tu contador los reparte entre las propiedades.` : null,
+      gastos.some((g) => g.categoria === 'hipoteca') ? 'Hipoteca: solo los intereses se deducen, no el pago a capital. Revisa con tu contador el Form 1098 del banco.' : null,
+      gastos.some((g) => g.categoria === 'electrodomesticos') ? 'Electrodomésticos y muebles: según el monto, tu contador puede deducirlos de una vez o depreciarlos (línea 18).' : null,
+    ].filter(Boolean);
+
+    const anios = h('select', { 'aria-label': 'Año', style: 'width:auto', onchange: (e) => { location.hash = '#impuestos/' + e.target.value; } },
+      [...new Set([hoy.getFullYear(), hoy.getFullYear() - 1, hoy.getFullYear() - 2, hoy.getFullYear() - 3, anio])].sort((a, b) => b - a).map((y) => h('option', { value: String(y), selected: y === anio }, String(y))));
+    const n2 = (v) => (+v || 0).toFixed(2);
+    const csvResumen = () => descargarCSV(`schedule-e-${anio}.csv`, [
+      [`Reporte de rentas ${anio} (Schedule E, base de efectivo)`, ...ids.map(nombreProp), 'Total'],
+      ['Línea 3 · Rents received: renta', ...ids.map((id) => n2(cols.get(id).renta)), n2(suma((c) => c.renta))],
+      ['Línea 3 · Rents received: cargos por atraso', ...ids.map((id) => n2(cols.get(id).cargos)), n2(suma((c) => c.cargos))],
+      ['Línea 3 · Rents received: depósitos retenidos', ...ids.map((id) => n2(cols.get(id).retenido)), n2(suma((c) => c.retenido))],
+      ['Total ingresos', ...ids.map((id) => n2(ingresos(cols.get(id)))), n2(totIng)],
+      ...usadas.map((l) => [`Línea ${l[0]} · ${l[1]} (${l[2]})`, ...ids.map((id) => n2(lineaDe(cols.get(id), l))), n2(suma((c) => lineaDe(c, l)))]),
+      ['Total gastos', ...ids.map((id) => n2(cols.get(id).totalGastos)), n2(totGas)],
+      ['Ganancia (pérdida) antes de depreciación', ...ids.map((id) => n2(ingresos(cols.get(id)) - cols.get(id).totalGastos)), n2(neto)],
+    ]);
+    const csvIngresos = () => descargarCSV(`ingresos-${anio}.csv`, [['Fecha de pago', 'Inquilino', 'Propiedad', 'Concepto', 'Mes', 'Monto'],
+      ...[...pagos].sort(ordenPagos).flatMap((p) => {
+        const i = inqDe[p.inquilino_id] || {}, cargo = +p.cargo || 0, filas = [];
+        if ((+p.monto || 0) - cargo > 0 || !cargo) filas.push([fechaDePago(p), i.nombre || '', nombreProp(propDe(p.inquilino_id)), p.liquidado === false ? 'Renta (abono)' : 'Renta', p.mes.slice(0, 7), n2((+p.monto || 0) - cargo)]);
+        if (cargo) filas.push([fechaDePago(p), i.nombre || '', nombreProp(propDe(p.inquilino_id)), 'Cargo por atraso', p.mes.slice(0, 7), n2(cargo)]);
+        return filas;
+      }),
+      ...retenidos.map((x) => [x.ci.devuelto_fecha, (inqDe[x.ci.inquilino_id] || {}).nombre || '', nombreProp(propDe(x.ci.inquilino_id)), 'Depósito retenido', '', n2(x.monto)])]);
+    const csvGastos = () => descargarCSV(`gastos-${anio}.csv`, [['Fecha', 'Propiedad', 'Categoría', 'Línea Schedule E', 'Nota', 'Monto', 'Recibo'],
+      ...gastos.map((g) => { const l = LINEAS_E.find((x) => x[3].includes(g.categoria)); return [g.fecha, nombreProp(g.propiedad_id), CATEGORIAS[g.categoria], l ? `${l[0]} · ${l[1]}` : '', g.descripcion, n2(g.monto), g.recibo ? 'Sí' : 'No']; })]);
+    const boton = (txt, fn) => h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto;white-space:nowrap', onclick: fn }, txt);
+
+    const th = (x, num) => h('th', { scope: 'col', class: num ? 'num' : null }, x);
+    const celda = (v, extra) => h('td', { class: 'num', style: extra || '' }, v ? dinero(v) : h('span', { class: 'muted' }, '—'));
+    const filaE = (etq, fn, estilo) => h('tr', { style: estilo || '' }, h('th', { scope: 'row', style: 'text-align:left;font-weight:inherit;min-width:220px' }, etq), ids.map((id) => celda(fn(cols.get(id)))), celda(suma(fn), 'font-weight:700'));
+
+    pinta(paginaAdmin('impuestos',
+      h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:8px' }, h('h1', {}, `Reporte de impuestos ${anio}`),
+        h('div', { class: 'row no-print', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, anios, botonImprimir('Imprimir o guardar PDF'))),
+      h('p', { class: 'muted', style: 'margin:0' }, 'Ingresos y gastos de cada propiedad, acomodados en las líneas del Schedule E (Form 1040) para tu contador. Cuenta lo que se cobró y se pagó dentro del año.'),
+      h('div', { class: 'tiles' },
+        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Ingresos por rentas'), h('div', { class: 'big' }, dinero(totIng))),
+        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Gastos deducibles'), h('div', { class: 'big' }, dinero(totGas))),
+        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Ganancia antes de depreciación'), h('div', { class: 'big', style: neto < 0 ? 'color:var(--bad)' : '' }, dinero(neto)))),
+      avisos.length ? h('section', { class: 'card stack', style: 'gap:6px' }, h('h2', { style: 'margin:0' }, 'Revisa antes de mandarlo'), avisos.map((a) => h('div', { class: 'small' }, '• ' + a))) : null,
+      h('section', { class: 'card stack no-print', style: 'gap:8px' }, h('h2', { style: 'margin:0' }, 'Para tu contador'),
+        h('p', { class: 'muted small', style: 'margin:0' }, 'Se abren en Excel o Google Sheets.'),
+        h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, boton('Resumen Schedule E', csvResumen), boton('Detalle de ingresos', csvIngresos), boton('Detalle de gastos', csvGastos))),
+      h('section', { class: 'card', style: 'padding:0' }, h('h2', { style: 'padding:16px 16px 4px' }, 'Schedule E por propiedad'),
+        ids.length ? h('div', { class: 'tabla-box' }, h('table', { class: 'tabla-e' },
+          h('thead', {}, h('tr', {}, th('Línea'), ids.map((id) => th(nombreProp(id), true)), th('Total', true))),
+          h('tbody', {},
+            filaE('3 · Renta cobrada', (c) => c.renta),
+            filaE('3 · Cargos por atraso', (c) => c.cargos),
+            retenidos.length ? filaE('3 · Depósitos retenidos', (c) => c.retenido) : null,
+            filaE('Total ingresos', ingresos, 'font-weight:700;background:#F4F2EC'),
+            usadas.map((l) => filaE(`${l[0]} · ${l[2]}`, (c) => lineaDe(c, l))),
+            filaE('Total gastos', (c) => c.totalGastos, 'font-weight:700;background:#F4F2EC'),
+            filaE('Ganancia (pérdida)', (c) => r2(ingresos(c) - c.totalGastos), 'font-weight:700'))))
+          : h('p', { class: 'muted', style: 'padding:0 16px 16px;margin:0' }, `No hay pagos ni gastos registrados en ${anio}.`)),
+      h('section', { class: 'card stack', style: 'gap:6px' }, h('h2', { style: 'margin:0' }, 'Lo que este reporte no incluye'),
+        ['Depreciación de las casas y mejoras grandes (línea 18): tu contador la calcula con el precio de compra.',
+          'Millas y viajes a las propiedades (línea 6), comisiones (línea 8) y materiales (línea 15), si no los anotaste en Gastos.',
+          'Pagos que no marcaste en el portal, y depósitos que todavía tienes en garantía (esos no son ingreso).',
+          'Esto es una ayuda para organizar tus números, no asesoría fiscal. Tu contador decide cómo declararlos.'].map((x) => h('div', { class: 'small muted' }, '• ' + x)))));
   }
 
   init().catch(fallo);
