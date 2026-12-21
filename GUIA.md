@@ -214,6 +214,14 @@ Para cambiar el cargo de un inquilino: **Inquilinos › su nombre › Datos del 
 
 Se activa con el mismo archivo `supabase/recordatorios.sql` (córrelo otra vez si lo corriste antes de esta función).
 
+## Recibos de pago en PDF
+
+Cada pago marcado tiene su recibo en PDF, en español e inglés, con tu logo, número de recibo, la renta, el cargo por atraso (si hubo) y el total.
+- **Tú:** en **Resumen** (junto a **Deshacer**) o en **Inquilinos › nombre › Pagos registrados**, toca **Recibo PDF**.
+- **El inquilino:** en su portal, en **Pagos registrados**, toca **Recibo PDF**.
+
+Para que los recibos tengan número consecutivo (00001, 00002…), corre una vez `supabase/recibos.sql` en el SQL Editor. Sin eso también funcionan, con un número más largo.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).

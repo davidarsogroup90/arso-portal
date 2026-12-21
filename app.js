@@ -35,7 +35,7 @@
       aceptoFirma: 'Acepto firmar este contrato de forma electrónica. Mi firma electrónica vale igual que una firma a mano.',
       firmarBtn: 'Firmar contrato', firmando: 'Firmando…', faltaNombre: 'Escribe tu nombre completo.', faltaFirma: 'Dibuja tu firma.',
       faltaAcepto: 'Marca la casilla para aceptar.', yaFirmaste: 'Firmaste tu contrato', yaFirmasteTexto: 'Arso Group ya recibió tu firma. Puedes ver o guardar tu contrato cuando quieras.',
-      totalPendiente: 'Total pendiente', cargoAtraso: 'Cargo por atraso', alCorriente: 'Estás al corriente con tu renta',
+      totalPendiente: 'Total pendiente', recibo: 'Recibo PDF', cargoAtraso: 'Cargo por atraso', alCorriente: 'Estás al corriente con tu renta',
       subeDiario: (n) => `El cargo sube ${n} cada día hasta que recibamos tu pago.`, incluyeCargo: (n) => `incluye ${n} de cargo por atraso`,
       avisoCargo: (f, fijo, diario) => `Si no recibimos tu pago a más tardar el ${f}, se cobrará un cargo por atraso de ${fijo}${diario ? ` más ${diario} por día` : ''}.`,
       imprimir: 'Imprimir o guardar PDF', firmadoEl: 'Firmado', misDocumentos: 'Mis documentos', contratoYDocs: 'Contrato y documentos', abrir: 'Abrir', contrato: 'Contrato',
@@ -62,7 +62,7 @@
       nombreCompleto: 'Your full name', dibujaFirma: 'Sign here with your finger or mouse', borrarFirma: 'Clear signature',
       aceptoFirma: 'I agree to sign this lease electronically. My electronic signature has the same effect as a handwritten signature.',
       firmarBtn: 'Sign lease', firmando: 'Signing…', faltaNombre: 'Type your full name.', faltaFirma: 'Draw your signature.',
-      totalPendiente: 'Total due', cargoAtraso: 'Late fee', alCorriente: 'Your rent is up to date',
+      totalPendiente: 'Total due', recibo: 'PDF receipt', cargoAtraso: 'Late fee', alCorriente: 'Your rent is up to date',
       subeDiario: (n) => `The fee goes up ${n} each day until we receive your payment.`, incluyeCargo: (n) => `includes ${n} late fee`,
       avisoCargo: (f, fijo, diario) => `If we don't receive your payment by ${f}, a late fee of ${fijo}${diario ? ` plus ${diario} per day` : ''} will be charged.`,
       faltaAcepto: 'Check the box to agree.', yaFirmaste: 'You signed your lease', yaFirmasteTexto: 'Arso Group received your signature. You can view or save your lease anytime.',
@@ -131,6 +131,99 @@
     const [y, m] = mesISO.split('-').map(Number); const ultimo = new Date(y, m, 0).getDate();
     return `${mesISO.slice(0, 8)}${String(Math.min(+dia || 1, ultimo)).padStart(2, '0')}`;
   }
+  // ---------- Recibos de pago en PDF ----------
+  // Arma un PDF sencillo (tamaño carta) sin librerías: texto en Helvetica, líneas y el logo.
+  const PDF_ESP = { '—': 0x97, '–': 0x96, '•': 0x95, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '€': 0x80, '…': 0x85 };
+  const latin = (str) => Array.from(String(str), (ch) => { const c = ch.codePointAt(0); return String.fromCharCode(PDF_ESP[ch] || (c < 256 ? c : 63)); }).join('');
+  const pdfTexto = (str) => '(' + latin(str).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)') + ')';
+  let medidor;
+  function anchoTexto(str, tam, negrita) {
+    medidor = medidor || document.createElement('canvas').getContext('2d');
+    medidor.font = `${negrita ? 'bold ' : ''}100px Helvetica, Arial, sans-serif`;
+    return medidor.measureText(String(str)).width * tam / 100;
+  }
+  async function logoJPEG() {
+    try {
+      const img = new Image(); img.src = 'img/logo-horizontal.png';
+      await img.decode();
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0);
+      return { datos: atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]), ancho: c.width, alto: c.height };
+    } catch (e) { console.warn('Sin logo en el recibo', e); return null; }
+  }
+  function armarPDF(contenido, logo) {
+    const objs = [];
+    objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objs[2] = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>';
+    objs[3] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>${logo ? ' /XObject << /Im1 6 0 R >>' : ''} >> /Contents 7 0 R >>`;
+    objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objs[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    objs[6] = logo ? `<< /Type /XObject /Subtype /Image /Width ${logo.ancho} /Height ${logo.alto} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.datos.length} >>\nstream\n${logo.datos}\nendstream` : '<< >>';
+    objs[7] = `<< /Length ${contenido.length} >>\nstream\n${contenido}\nendstream`;
+    let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const pos = [];
+    for (let i = 1; i < objs.length; i++) { pos[i] = out.length; out += `${i} 0 obj\n${objs[i]}\nendobj\n`; }
+    const xref = out.length;
+    out += `xref\n0 ${objs.length}\n0000000000 65535 f \n` + pos.slice(1).map((n) => String(n).padStart(10, '0') + ' 00000 n \n').join('');
+    out += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    const bytes = new Uint8Array(out.length);
+    for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+    return new Blob([bytes], { type: 'application/pdf' });
+  }
+  const numRecibo = (p) => (p.folio != null ? String(p.folio).padStart(5, '0') : String(p.id || '').slice(0, 8).toUpperCase());
+  async function reciboPDF(pago, inq) {
+    const verde = '0.231 0.478 0.267', tinta = '0.11 0.141 0.188', gris = '0.42 0.45 0.5';
+    let k = '';
+    const txt = (x, y, str, tam = 11, negrita = false, color = tinta) => { k += `BT ${color} rg /${negrita ? 'F2' : 'F1'} ${tam} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td ${pdfTexto(str)} Tj ET\n`; };
+    const der = (x, y, str, tam, negrita, color) => txt(x - anchoTexto(str, tam, negrita), y, str, tam, negrita, color);
+    const linea = (x1, y1, x2, y2, grosor = 0.8, color = '0.85 0.85 0.83') => { k += `${color} RG ${grosor} w ${x1} ${y1} m ${x2} ${y2} l S\n`; };
+    const caja = (x, y, w, hh, color) => { k += `${color} rg ${x} ${y} ${w} ${hh} re f\n`; };
+    const mesDe = (m, l) => new Date(m + 'T12:00:00').toLocaleDateString(l, { month: 'long', year: 'numeric' });
+    const fechaPago = new Date(pago.registrado || Date.now());
+    const fEs = fechaPago.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+    const fEn = fechaPago.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+    const cargo = +pago.cargo || 0, renta = (+pago.monto || 0) - cargo;
+    const logo = await logoJPEG();
+    if (logo) { const alto = 46, ancho = logo.ancho * alto / logo.alto; k += `q ${ancho.toFixed(2)} 0 0 ${alto} 56 700 cm /Im1 Do Q\n`; }
+    else txt(56, 715, C.empresa, 22, true);
+    der(556, 730, 'RECIBO DE PAGO', 18, true);
+    der(556, 714, 'Payment receipt', 11, false, gris);
+    der(556, 696, `No. ${numRecibo(pago)}`, 12, true, verde);
+    linea(56, 680, 556, 680, 1.2, verde);
+    const fila = (y, es, en, valor) => { txt(56, y, es, 10, true); txt(56, y - 12, en, 9, false, gris); txt(220, y - 5, valor, 11); };
+    fila(650, 'Fecha de pago', 'Payment date', `${fEs}  ·  ${fEn}`);
+    fila(618, 'Recibido de', 'Received from', inq.nombre || '');
+    fila(586, 'Propiedad', 'Property', inq.propiedad || '');
+    fila(554, 'Periodo', 'Period', `${mesDe(pago.mes, 'es-MX')}  ·  ${mesDe(pago.mes, 'en-US')}`);
+    caja(56, 500, 500, 24, '0.965 0.961 0.945');
+    txt(66, 508, 'Concepto / Description', 10, true); der(546, 508, 'Monto / Amount', 10, true);
+    let y = 478;
+    const concepto = (es, monto) => { txt(66, y, es, 11); der(546, y, dinero(monto), 11); linea(56, y - 10, 556, y - 10); y -= 30; };
+    concepto(`Renta de ${mesDe(pago.mes, 'es-MX')} / ${mesDe(pago.mes, 'en-US')} rent`, renta);
+    if (cargo) concepto('Cargo por atraso / Late fee', cargo);
+    caja(356, y - 14, 200, 32, verde);
+    txt(368, y - 1, 'TOTAL PAGADO / PAID', 10, true, '1 1 1'); der(546, y - 2, dinero(pago.monto), 13, true, '1 1 1');
+    y -= 60;
+    k += `q ${verde} RG 2 w 56 ${y - 6} 112 30 re S Q\n`; txt(68, y + 4, 'PAGADO · PAID', 12, true, verde);
+    txt(56, y - 40, `Este recibo confirma que ${C.empresa} registró este pago.`, 10, false, gris);
+    txt(56, y - 54, `This receipt confirms that ${C.empresa} recorded this payment.`, 10, false, gris);
+    linea(56, 70, 556, 70);
+    txt(56, 54, `${C.empresa}${C.telefono ? '  ·  ' + C.telefono : ''}  ·  ${location.hostname || 'arsotenant.com'}`, 9, false, gris);
+    der(556, 54, `Recibo No. ${numRecibo(pago)}`, 9, false, gris);
+    return armarPDF(k, logo);
+  }
+  async function descargarRecibo(pago, inq, boton) {
+    if (boton) boton.disabled = true;
+    try {
+      const blob = await reciboPDF(pago, inq);
+      const url = URL.createObjectURL(blob);
+      const a = h('a', { href: url, download: `Recibo-${numRecibo(pago)}-${pago.mes.slice(0, 7)}.pdf` });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { console.error(e); alert(t('error')); }
+    finally { if (boton) boton.disabled = false; }
+  }
+  const botonRecibo = (pago, inq, texto) => { const b = h('button', { class: 'link small', type: 'button', onclick: () => descargarRecibo(pago, inq, b) }, texto); return b; };
+
   // Suma días a una fecha AAAA-MM-DD.
   function sumaDias(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
   // Cargo por atraso según el inquilino: después de los días de gracia, el cargo fijo más el cargo por día.
@@ -375,7 +468,7 @@
               : h('div', { class: 'muted' }, t('sinReportes')))),
         h('section', {}, h('h2', {}, t('pagosAnt')),
           h('div', { class: 'card lista', style: 'padding:4px 16px' },
-            pagos.length ? pagos.slice(0, 6).map((p) => h('div', { class: 'row between' }, h('div', {}, h('div', {}, nombreMes(p.mes)), +p.cargo ? h('div', { class: 'muted small' }, t('incluyeCargo')(dinero(p.cargo))) : null), h('span', { style: 'font-variant-numeric:tabular-nums' }, dinero(p.monto) + ' ✓')))
+            pagos.length ? pagos.slice(0, 6).map((p) => h('div', { class: 'row between' }, h('div', {}, h('div', {}, nombreMes(p.mes)), +p.cargo ? h('div', { class: 'muted small' }, t('incluyeCargo')(dinero(p.cargo))) : null, botonRecibo(p, yo, t('recibo'))), h('span', { style: 'font-variant-numeric:tabular-nums' }, dinero(p.monto) + ' ✓')))
               : h('div', { class: 'muted' }, t('sinPagos')))))));
   }
 
@@ -569,14 +662,15 @@
     const mes = mesActual();
     const [inqs, pagos, reps, msgs, recs] = await Promise.all([
       q(sb.from('inquilinos').select('*').eq('activo', true).order('nombre')),
-      q(sb.from('pagos').select('id,inquilino_id,mes').gte('mes', hace12())),
+      q(sb.from('pagos').select('*').gte('mes', hace12())),
       q(sb.from('reportes').select('id,inquilino_id,descripcion,urgente,estado,creado').neq('estado', 'terminado').order('urgente', { ascending: false }).order('creado')),
       q(sb.from('mensajes').select('inquilino_id,texto,creado').eq('de_admin', false).eq('leido', false).order('creado', { ascending: false })),
       opcional(sb.from('recordatorios').select('*').order('enviado', { ascending: false }).limit(8)),
     ]);
     if (!vigente()) return;
     const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
-    const pagoDe = Object.fromEntries(pagos.filter((p) => p.mes === mes).map((p) => [p.inquilino_id, p.id]));
+    const pagoDelMes = Object.fromEntries(pagos.filter((p) => p.mes === mes).map((p) => [p.inquilino_id, p]));
+    const pagoDe = Object.fromEntries(Object.entries(pagoDelMes).map(([k, p]) => [k, p.id]));
     const debeDe = Object.fromEntries(inqs.map((i) => [i.id, deudas(i, pagos)]));
     const porCobrar = Object.values(debeDe).flat().reduce((a, d) => a + d.total, 0);
     const ultimoMsg = new Map();
@@ -602,7 +696,7 @@
       };
       const botones = () => {
         if (!d) {
-          celda.replaceChildren(pid ? h('button', { class: 'btn chico claro', onclick: accion(() => q(sb.from('pagos').delete().eq('id', pid))) }, 'Deshacer') : '');
+          celda.replaceChildren(pid ? h('div', { class: 'row', style: 'gap:12px' }, h('button', { class: 'btn chico claro', onclick: accion(() => q(sb.from('pagos').delete().eq('id', pid))) }, 'Deshacer'), botonRecibo(pagoDelMes[i.id], i, 'Recibo PDF')) : '');
           return;
         }
         const etq = 'Marcar pagado' + (d.mes !== mes || debe.length > 1 ? ` (${mesCorto(d.mes)})` : '');
@@ -777,7 +871,7 @@
         h('span', { class: 'pill ' + r.estado }, T.es.estados[r.estado]))) : h('div', { class: 'muted' }, 'Sin reportes.'))),
       seccionPendiente(inq, pagos),
       h('section', { class: 'card' }, h('h2', {}, 'Pagos registrados'), h('div', { class: 'lista' }, pagos.length ? pagos.map((p) => h('div', { class: 'row between' },
-        h('div', {}, h('div', {}, nombreMes(p.mes)), +p.cargo ? h('div', { class: 'muted small' }, `incluye ${dinero(p.cargo)} de cargo por atraso`) : null), h('span', {}, dinero(p.monto)))) : h('div', { class: 'muted' }, 'Sin pagos registrados.'))));
+        h('div', {}, h('div', {}, nombreMes(p.mes)), +p.cargo ? h('div', { class: 'muted small' }, `incluye ${dinero(p.cargo)} de cargo por atraso`) : null, botonRecibo(p, inq, 'Recibo PDF')), h('span', {}, dinero(p.monto)))) : h('div', { class: 'muted' }, 'Sin pagos registrados.'))));
     await vistaChat({ inquilinoId: id, soyAdmin: true, vigente,
       cabecera: h('div', { class: 'stack', style: 'gap:4px;margin-bottom:12px' }, h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, inq.nombre), h('div', { class: 'muted' }, `${inq.propiedad} · ${inq.email}`),
         inq.contrato_fin ? h('div', { class: 'muted small' }, `Contrato hasta el ${fechaDia(inq.contrato_fin)} (${faltan(inq.contrato_fin)})`) : null, h('h2', { style: 'margin-top:16px' }, 'Conversación')),
