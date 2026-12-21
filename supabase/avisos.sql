@@ -16,6 +16,30 @@ create table if not exists public.avisos_config (
 alter table public.avisos_config enable row level security;
 revoke all on public.avisos_config from anon, authenticated;
 
+-- Para quién son los avisos: uno o varios correos en avisos_config.correo, separados por comas.
+create or replace function public.avisos_para() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(distinct lower(trim(x))), '[]'::jsonb)
+    from public.avisos_config c, unnest(string_to_array(c.correo, ',')) x
+   where c.id = 1 and trim(x) like '%_@_%'
+$$;
+-- Desde qué dirección salen: con tu dominio verificado en Resend (remitente) se puede mandar a cualquier correo;
+-- sin dominio, Resend solo deja mandar al correo de tu cuenta.
+create or replace function public.avisos_de() returns text
+language plpgsql stable security definer set search_path = public as $$
+declare v text;
+begin
+  begin
+    execute 'select remitente from public.avisos_config where id = 1' into v;
+  exception when undefined_column then v := null;
+  end;
+  if coalesce(trim(v), '') = '' then return 'Portal Arso Group <onboarding@resend.dev>'; end if;
+  -- "Arso Group <avisos@tudominio.com>" -> "Portal Arso Group <avisos@tudominio.com>"
+  return 'Portal Arso Group <' || coalesce(substring(v from '<([^>]+)>'), trim(v)) || '>';
+end $$;
+revoke all on function public.avisos_para() from public, anon, authenticated;
+revoke all on function public.avisos_de() from public, anon, authenticated;
+
 create or replace function public.avisar_arso() returns trigger
 language plpgsql security definer set search_path = public, extensions as $$
 declare
@@ -53,8 +77,8 @@ begin
     url     := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || clave, 'Content-Type', 'application/json'),
     body    := jsonb_build_object(
-      'from',    'Portal Arso Group <onboarding@resend.dev>',
-      'to',      jsonb_build_array(cfg.correo),
+      'from',    public.avisos_de(),
+      'to',      public.avisos_para(),
       'subject', asunto,
       'text',    inq.nombre || ' · ' || coalesce(nullif(inq.propiedad, ''), 'sin propiedad') || E'\n\n'
                  || cuerpo || E'\n\nAbrir en el portal: ' || enlace

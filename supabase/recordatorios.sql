@@ -162,7 +162,7 @@ begin
         url     := 'https://api.resend.com/emails',
         headers := jsonb_build_object('Authorization', 'Bearer ' || clave, 'Content-Type', 'application/json'),
         body    := jsonb_build_object(
-          'from', 'Portal Arso Group <onboarding@resend.dev>', 'to', jsonb_build_array(v_correo),
+          'from', public.avisos_de(), 'to', public.avisos_para(),
           'subject', 'Rentas atrasadas',
           'text', E'Estas rentas no están marcadas como pagadas:\n\n' || atrasos
                   || E'\nYa les mandamos un aviso en el portal. Si ya te pagaron, márcalo en Resumen.'));

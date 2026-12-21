@@ -80,8 +80,8 @@ begin
     url     := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || clave, 'Content-Type', 'application/json'),
     body    := jsonb_build_object(
-      'from',    'Portal Arso Group <onboarding@resend.dev>',
-      'to',      jsonb_build_array(cfg.correo),
+      'from',    public.avisos_de(),
+      'to',      public.avisos_para(),
       'subject', 'Contratos por vencer',
       'text',    E'Estos contratos están por vencer:\n\n' || lista
                  || E'\n\nPuedes ofrecer la renovación desde la conversación de cada inquilino.'

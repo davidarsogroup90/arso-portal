@@ -151,8 +151,8 @@ begin
     url     := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || clave, 'Content-Type', 'application/json'),
     body    := jsonb_build_object(
-      'from',    'Portal Arso Group <onboarding@resend.dev>',
-      'to',      jsonb_build_array(cfg.correo),
+      'from',    public.avisos_de(),
+      'to',      public.avisos_para(),
       'subject', '✍️ ' || inq.nombre || ' firmó su contrato',
       'text',    inq.nombre || ' · ' || coalesce(nullif(inq.propiedad, ''), 'sin propiedad') || E'\n\n'
                  || 'Firmó "' || new.titulo || '" el ' || to_char(new.firmado at time zone 'America/Phoenix', 'DD/MM/YYYY HH12:MI AM')

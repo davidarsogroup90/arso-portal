@@ -108,6 +108,12 @@ Si un inquilino manda varios mensajes seguidos, solo te avisa del primero cada 1
    on conflict (id) do update set correo = excluded.correo, portal_url = excluded.portal_url;
    ```
 
+**Varias personas pueden recibir los avisos.** Escribe los correos separados por comas. Para que les llegue a personas que no son el correo de tu cuenta de Resend, necesitas tu dominio verificado y el `remitente` configurado (ver "Recordatorios de renta"). Por ejemplo, para agregar un correo a los que ya tienes:
+
+```sql
+update public.avisos_config set correo = correo || ', otro-correo@ejemplo.com' where id = 1;
+```
+
 Para cambiar la dirección del portal más adelante, por ejemplo al conectar tu dominio, vuelve a correr solo el `insert … on conflict …` con la nueva dirección.
 
 ## Propiedades
