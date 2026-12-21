@@ -307,6 +307,19 @@ Arriba te avisa de cosas por revisar (renta de inquilinos sin propiedad, gastos 
 
 No incluye la depreciación ni las millas; tu contador los calcula. Es una ayuda para organizar tus números, no asesoría fiscal. No necesita correr ningún SQL.
 
+## Avisos, mantenimiento preventivo y costo de reportes
+
+Corre una vez `supabase/mantenimiento.sql` en Supabase.
+
+### Avisos a inquilinos
+Pestaña **Avisos**: elige **Para** (todos o una propiedad), usa una sugerencia (corte de agua, luz, fumigación, visita) o escribe el tuyo, y toca **Mandar aviso**. Puedes agregar la versión en inglés. El aviso aparece arriba en el portal de cada inquilino hasta que toca **Entendido**, y si marcas correo, también le llega por email (necesita el remitente con tu dominio). En cada aviso ves **Leído X de Y** y quién falta.
+
+### Mantenimiento preventivo
+Pestaña **Mantenimiento**: toca **+ Nueva tarea**, elige una sugerencia (filtros del A/C cada 3 meses, servicio del A/C antes del verano, detectores de humo, fumigación…) y la propiedad, o **Todas las propiedades** para crear una por cada una. Te llega un correo 7 días antes y el día que toca (los lunes, también las atrasadas), y en **Resumen** ves lo que toca esta semana. Al tocar **Hecho** anotas quién lo hizo y el costo; el costo se guarda en **Gastos** y la siguiente fecha se programa sola.
+
+### Costo de los reportes
+En cada reporte de mantenimiento, al terminarlo, anota **quién lo arregló** y el **costo**. Se guarda solo en **Gastos**, en la propiedad del inquilino, y aparece en el reporte de **Impuestos**. Si después cambias el costo, el gasto se actualiza.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).
