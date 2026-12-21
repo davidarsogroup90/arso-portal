@@ -21,6 +21,8 @@ create table if not exists public.vacantes (
   activa        boolean not null default true,
   creado        timestamptz not null default now()
 );
+-- Fotos de la unidad (la primera es la portada).
+alter table public.vacantes add column if not exists fotos text[] not null default '{}' check (cardinality(fotos) <= 20);
 alter table public.vacantes enable row level security;
 drop policy if exists vac_ver on public.vacantes;
 create policy vac_ver on public.vacantes for select to anon, authenticated
@@ -31,6 +33,15 @@ create policy vac_admin on public.vacantes for all to authenticated
 grant select on public.vacantes to anon, authenticated;
 grant insert, update, delete on public.vacantes to authenticated;
 revoke insert, update, delete on public.vacantes from anon;
+
+-- Carpeta pública de fotos de las unidades (cualquiera puede verlas; solo Arso Group sube y borra).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('vacantes', 'vacantes', true, 10485760, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = true;
+drop policy if exists vac_fotos_admin on storage.objects;
+create policy vac_fotos_admin on storage.objects for all to authenticated
+  using (bucket_id = 'vacantes' and public.es_admin())
+  with check (bucket_id = 'vacantes' and public.es_admin());
 
 -- ---------- Solicitudes ----------
 create table if not exists public.solicitudes (

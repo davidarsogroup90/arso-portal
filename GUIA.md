@@ -246,6 +246,12 @@ Las personas interesadas **no necesitan cuenta**. Comparte el enlace **arsotenan
 4. En **Solicitudes** ábrela: ves sus datos, cuántas veces gana la renta, su ID y sus comprobantes (privados). Puedes **Llamar**, **Mandar correo**, **Aprobar**, **Rechazar** o anotar **Notas internas**.
 5. **Convertir en inquilino** llena el formulario de inquilino nuevo con sus datos y te ofrece quitar la unidad de la lista.
 
+### Fotos de las unidades
+
+Al agregar o editar una unidad, en **Fotos** toca **Agregar fotos** y elige varias (hasta 20). La primera es la **portada**; muévelas con ‹ › y quita una con ✕. Luego toca **Publicar unidad** o **Guardar cambios**. El portal achica las fotos para que carguen rápido en el celular.
+
+El enlace **arsotenant.com/#solicitud** muestra todas las unidades disponibles con su portada. La persona toca **Ver fotos y solicitar**, ve todas las fotos (puede agrandarlas) y abajo llena la solicitud, ya ligada a esa unidad. Si ocultas una unidad, desaparece de la lista. Las fotos de las unidades son públicas; no subas fotos con datos personales.
+
 El portal **no pide SSN** ni cobra cuota. Para revisar crédito y antecedentes usa un servicio de screening (por ejemplo TransUnion SmartMove). Cuando ya no necesites una solicitud, bórrala con **Borrar solicitud y documentos**.
 
 ## Lo que no hace todavía (se puede agregar después)
