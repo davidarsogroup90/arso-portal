@@ -15,7 +15,8 @@
     es: {
       otroIdioma: 'English', entrarTitulo: 'Portal de inquilinos', entrarTexto: 'Escribe tu correo y te enviaremos un enlace para entrar. No necesitas contraseña.',
       correo: 'Correo electrónico', enviarEnlace: 'Enviarme el enlace', enlaceEnviado: 'Listo. Revisa tu correo y toca el enlace para entrar. Si no lo ves, busca en "Spam".',
-      enlaceVencido: 'Ese enlace ya no sirve. Pide uno nuevo.', noRegistrado: 'Tu correo no está registrado en el portal. Pide a Arso Group que te agregue.',
+      enlaceVencido: 'Ese enlace ya no sirve. Pide uno nuevo.', conClave: 'Entrar con contraseña', entrarTextoClave: 'Escribe tu correo y tu contraseña.', conEnlace: 'Entrar con un enlace por correo',
+      clave: 'Contraseña', entrar: 'Entrar', claveMal: 'Correo o contraseña incorrectos. Si todavía no tienes contraseña, entra con el enlace por correo.', noRegistrado: 'Tu correo no está registrado en el portal. Pide a Arso Group que te agregue.',
       salir: 'Salir', hola: 'Hola', rentaDe: 'Renta de', venceDia: 'vence el día', pagarRenta: 'Pagar renta', pagada: 'pagada',
       sinLink: 'Paga como siempre lo haces. Arso Group marcará tu pago aquí cuando lo reciba.', reportar: 'Reportar un problema', mensaje: 'Enviar un mensaje',
       misReportes: 'Mis reportes', sinReportes: 'No tienes reportes.', pagosAnt: 'Pagos registrados', sinPagos: 'Todavía no hay pagos registrados.',
@@ -42,7 +43,8 @@
     en: {
       otroIdioma: 'Español', entrarTitulo: 'Tenant portal', entrarTexto: 'Enter your email and we will send you a link to sign in. No password needed.',
       correo: 'Email', enviarEnlace: 'Send me the link', enlaceEnviado: 'Done. Check your email and tap the link to sign in. If you don\'t see it, check "Spam".',
-      enlaceVencido: 'That link no longer works. Request a new one.', noRegistrado: 'Your email is not registered in the portal. Ask Arso Group to add you.',
+      enlaceVencido: 'That link no longer works. Request a new one.', conClave: 'Sign in with password', entrarTextoClave: 'Enter your email and password.', conEnlace: 'Sign in with an email link',
+      clave: 'Password', entrar: 'Sign in', claveMal: 'Wrong email or password. If you don\'t have a password yet, sign in with the email link.', noRegistrado: 'Your email is not registered in the portal. Ask Arso Group to add you.',
       salir: 'Sign out', hola: 'Hi', rentaDe: 'Rent for', venceDia: 'due on day', pagarRenta: 'Pay rent', pagada: 'paid',
       sinLink: 'Pay the way you usually do. Arso Group will mark your payment here once received.', reportar: 'Report a problem', mensaje: 'Send a message',
       misReportes: 'My reports', sinReportes: 'You have no reports.', pagosAnt: 'Recorded payments', sinPagos: 'No payments recorded yet.',
@@ -243,21 +245,43 @@
   function pantallaEntrar(errorEnlace) {
     const msg = h('div');
     if (errorEnlace) msg.append(aviso(t('enlaceVencido'), true));
-    const email = h('input', { type: 'email', id: 'email', required: true, autocomplete: 'email', inputmode: 'email' });
-    const boton = h('button', { class: 'btn', type: 'submit' }, t('enviarEnlace'));
+    let modoClave = localStorage.getItem('arso-entrar') === 'clave';
+    const email = h('input', { type: 'email', id: 'email', required: true, autocomplete: 'username', inputmode: 'email', value: localStorage.getItem('arso-correo') || '' });
+    const clave = h('input', { type: 'password', id: 'clave', autocomplete: 'current-password' });
+    const campoClave = h('label', { class: 'campo', for: 'clave' }, t('clave'), clave);
+    const intro = h('p', { class: 'muted', style: 'margin:0' });
+    const boton = h('button', { class: 'btn', type: 'submit' });
+    const cambiar = h('button', { class: 'link', type: 'button', style: 'align-self:center', onclick: () => { modoClave = !modoClave; localStorage.setItem('arso-entrar', modoClave ? 'clave' : 'enlace'); msg.replaceChildren(); modo(); } });
+    function modo() {
+      campoClave.style.display = modoClave ? '' : 'none';
+      clave.required = modoClave;
+      boton.textContent = modoClave ? t('entrar') : t('enviarEnlace');
+      cambiar.textContent = modoClave ? t('conEnlace') : t('conClave');
+      intro.textContent = modoClave ? t('entrarTextoClave') : t('entrarTexto');
+    }
+    modo();
     const form = h('form', { class: 'stack', onsubmit: async (e) => {
       e.preventDefault();
       boton.disabled = true; msg.replaceChildren();
-      const { error } = await sb.auth.signInWithOtp({ email: email.value.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } });
+      const correo = email.value.trim().toLowerCase();
+      if (modoClave) {
+        const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave.value });
+        boton.disabled = false;
+        if (error) { console.error(error); msg.replaceChildren(aviso(error.status === 400 || error.code === 'invalid_credentials' ? t('claveMal') : error.status === 429 ? 'Espera un minuto e inténtalo otra vez.' : t('error'), true)); return; }
+        localStorage.setItem('arso-correo', correo);
+        return;   // onAuthStateChange abre el portal
+      }
+      const { error } = await sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname } });
       boton.disabled = false;
       if (error) console.error(error);
+      else localStorage.setItem('arso-correo', correo);
       msg.replaceChildren(...(error ? [aviso(error.status === 429 ? 'Espera un minuto antes de pedir otro enlace.' : t('error'), true), detalle(error)] : [aviso(t('enlaceEnviado'))]));
     } },
-      h('label', { class: 'campo', for: 'email' }, t('correo'), email), boton);
+      h('label', { class: 'campo', for: 'email' }, t('correo'), email), campoClave, boton, cambiar);
     pinta(h('div', { class: 'wrap' },
       h('header', { class: 'top', style: 'justify-content:flex-end' }, h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma'))),
       h('div', { style: 'display:flex;justify-content:center;padding:8px 0 16px' }, marca('completo')),
-      h('main', { class: 'stack', style: 'padding-top:8px' }, h('h1', {}, t('entrarTitulo')), h('p', { class: 'muted', style: 'margin:0' }, t('entrarTexto')), form, msg)));
+      h('main', { class: 'stack', style: 'padding-top:8px' }, h('h1', {}, t('entrarTitulo')), intro, form, msg)));
   }
 
   function pantallaNoRegistrado() {
@@ -479,6 +503,7 @@
     if (r === 'nuevo') return admNuevo(vigente);
     if (r === 'propiedades') return admPropiedades(vigente);
     if (r === 'contratos') return admContratos(vigente);
+    if (r === 'clave') return admClave();
     if (r === 'gastos' || r.startsWith('gastos/')) return admGastos(r.slice(7), vigente);
     if (r.startsWith('plantilla/')) return admPlantilla(r.slice(10), vigente);
     if (r.startsWith('contrato-nuevo/')) return admContratoNuevo(r.slice(15), vigente);
@@ -493,9 +518,45 @@
     return h('header', { class: 'top oscuro' },
       h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
         h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#gastos', 'Gastos', 'gastos'))),
-      h('button', { class: 'link', onclick: salir }, 'Salir'));
+      h('div', { class: 'row', style: 'gap:16px' }, h('a', { href: '#clave', class: 'link', style: 'color:inherit;white-space:nowrap' }, 'Contraseña'), h('button', { class: 'link', onclick: salir }, 'Salir')));
   }
   const paginaAdmin = (activa, ...contenido) => h('div', {}, barraAdmin(activa), h('main', { class: 'wrap ancho stack', style: 'padding-top:24px' }, ...contenido));
+
+  // Contraseña para entrar sin pedir enlace cada vez.
+  function admClave() {
+    const correo = st.session?.user?.email || '';
+    const nueva = h('input', { type: 'password', id: 'nueva', required: true, minlength: '8', autocomplete: 'new-password' });
+    const otra = h('input', { type: 'password', id: 'otra', required: true, minlength: '8', autocomplete: 'new-password' });
+    const msg = h('div');
+    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar contraseña');
+    const form = h('form', { class: 'card stack', style: 'max-width:480px', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      if (nueva.value.length < 8) { msg.append(aviso('La contraseña debe tener al menos 8 caracteres.', true)); return; }
+      if (nueva.value !== otra.value) { msg.append(aviso('Las dos contraseñas no son iguales.', true)); return; }
+      boton.disabled = true;
+      const { error } = await sb.auth.updateUser({ password: nueva.value });
+      boton.disabled = false;
+      if (error) {
+        console.error(error);
+        const c = error.code || '';
+        msg.append(aviso(c === 'same_password' ? 'Esa ya es tu contraseña.'
+          : c === 'weak_password' ? 'Esa contraseña es muy fácil. Usa una más larga, con letras y números.'
+          : c === 'reauthentication_needed' ? 'Por seguridad, sal del portal, entra otra vez con el enlace por correo y vuelve a intentarlo.'
+          : 'No se pudo guardar la contraseña.', true), detalle(error));
+        return;
+      }
+      nueva.value = ''; otra.value = '';
+      localStorage.setItem('arso-entrar', 'clave'); localStorage.setItem('arso-correo', correo);
+      msg.append(aviso('Listo. La próxima vez entra con tu correo y esta contraseña. Si tu teléfono o navegador te ofrece guardarla, acepta.'));
+    } },
+      h('input', { type: 'email', autocomplete: 'username', value: correo, readonly: true, style: 'display:none', 'aria-hidden': 'true', tabindex: '-1' }),
+      h('label', { class: 'campo', for: 'nueva' }, 'Contraseña nueva (mínimo 8 caracteres)', nueva),
+      h('label', { class: 'campo', for: 'otra' }, 'Escríbela otra vez', otra),
+      h('div', { class: 'row' }, boton), msg);
+    pinta(paginaAdmin('', h('h1', {}, 'Mi contraseña'),
+      h('p', { class: 'muted', style: 'margin:0' }, `Crea una contraseña para ${correo}. Con ella entras directo, sin esperar el enlace por correo. El enlace por correo sigue funcionando por si la olvidas.`),
+      form));
+  }
 
   async function admResumen(vigente) {
     pinta(paginaAdmin('resumen', h('p', { class: 'cargando' }, 'Cargando…')));

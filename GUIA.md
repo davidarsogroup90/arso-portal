@@ -91,6 +91,12 @@ Con esos dos datos yo completo el archivo `config.js`.
 
 **Si alguien deja de rentar:** abre su ficha, quita **Activo** y guarda. Ya no podrá entrar.
 
+## Entrar con contraseña
+
+Para no pedir un enlace cada vez: entra una vez con el enlace, toca **Contraseña** arriba a la derecha y crea una (mínimo 8 caracteres). Desde ahí, en la pantalla de entrada toca **Entrar con contraseña**. El portal recuerda tu correo y que prefieres contraseña. El enlace por correo sigue sirviendo si la olvidas.
+
+Para no tener que entrar seguido: usa siempre el mismo navegador (Safari o Chrome), no la ventana de incógnito ni el navegador que abre la app de Gmail.
+
 ## Avisos por correo (opcional)
 
 Te llega un correo a tu Gmail cuando un inquilino manda un mensaje o un reporte. Los urgentes llegan con 🚨 en el asunto.
