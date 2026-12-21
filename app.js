@@ -66,6 +66,14 @@
         docsNota: 'Los documentos se guardan en privado. Solo Arso Group los ve. Máximo 10 MB cada uno.', acepto: 'Confirmo que la información es verdadera y autorizo a Arso Group a verificarla con mi empleo, mi arrendador y mis referencias, y a revisar registros públicos de la corte, incluyendo desalojos.',
         enviar: 'Mandar solicitud', enviando: 'Mandando…', subiendo: (a, b) => `Subiendo documentos (${a} de ${b})…`, gracias: '¡Gracias! Recibimos tu solicitud', graciasTexto: 'La vamos a revisar y te contactaremos pronto por teléfono o correo.',
         archivoGrande: (n) => `"${n}" pesa más de 10 MB. Elige otro archivo.`, muchos: 'Puedes subir máximo 8 archivos.', faltaId: 'Sube la foto de tu identificación.', historial: 'Historial de renta', desalojoPregunta: '¿Te han desalojado (eviction) o demandado por no pagar renta en los últimos 7 años?', no: 'No', si: 'Sí', desalojoExplica: 'Cuéntanos qué pasó y cuándo', faltaDesalojo: 'Contesta la pregunta sobre desalojos.', obligatorio: 'obligatorio',
+        tituloPagina: 'Casas en renta', heroTitulo: 'Encuentra tu próximo hogar', sellos: ['Solicitud gratis', 'Sin número de Seguro Social', 'Atención en español e inglés'],
+        nUnidades: (n) => (n === 1 ? '1 unidad disponible' : `${n} unidades disponibles`), todasF: 'Todas', recCorto: (n) => `${n}${n === 3 ? '+' : ''} rec.`,
+        rec: (n) => `${n} ${+n === 1 ? 'recámara' : 'recámaras'}`, ban: (n) => `${n} ${+n === 1 ? 'baño' : 'baños'}`, pies: (n) => `${n} ft²`,
+        disponibleYa: 'Disponible ya', desde: (f) => `Desde el ${f}`, verAplicar: 'Ver y aplicar', aplicar: 'Aplicar a esta unidad', aplicarCorto: 'Aplicar', fotosN: (n) => `${n} fotos`,
+        mascotas_si: 'Se aceptan mascotas', mascotas_no: 'No se aceptan mascotas', mascotas_preguntar: 'Mascotas: pregunta', ubicacion: 'Ubicación aproximada', abrirMapa: 'Abrir en Google Maps',
+        preguntas: '¿Tienes preguntas? Llámanos', compartir: 'Compartir', copiado: 'Enlace copiado ✓', sinFotos: 'Fotos pronto', descripcion: 'Sobre esta unidad',
+        ninguna: '¿Ninguna te convence?', ningunaTexto: 'Manda una solicitud general y te avisamos cuando haya una unidad para ti.', yaRentas: '¿Ya rentas con nosotros? Entra a tu portal',
+        notaForm: 'La solicitud es gratis. Ten a la mano una foto de tu identificación y tus comprobantes de ingreso.', anterior: 'Foto anterior', siguiente: 'Foto siguiente',
       },
       totalPendiente: 'Total pendiente', recibo: 'Recibo PDF', abonado: 'Ya abonaste', abono: 'Abono', pagoDel: 'Pago del', cargoAtraso: 'Cargo por atraso', alCorriente: 'Estás al corriente con tu renta',
       subeDiario: (n) => `El cargo sube ${n} cada día hasta que recibamos tu pago.`, incluyeCargo: (n) => `incluye ${n} de cargo por atraso`,
@@ -125,6 +133,14 @@
         docsNota: 'Documents are stored privately. Only Arso Group can see them. 10 MB max each.', acepto: 'I confirm this information is true and I authorize Arso Group to verify it with my employer, landlord and references, and to review public court records, including evictions.',
         enviar: 'Send application', enviando: 'Sending…', subiendo: (a, b) => `Uploading documents (${a} of ${b})…`, gracias: 'Thank you! We received your application', graciasTexto: 'We will review it and contact you soon by phone or email.',
         archivoGrande: (n) => `"${n}" is larger than 10 MB. Choose another file.`, muchos: 'You can upload up to 8 files.', faltaId: 'Upload a photo of your ID.', historial: 'Rental history', desalojoPregunta: 'Have you been evicted or sued for unpaid rent in the last 7 years?', no: 'No', si: 'Yes', desalojoExplica: 'Tell us what happened and when', faltaDesalojo: 'Please answer the eviction question.', obligatorio: 'required',
+        tituloPagina: 'Homes for rent', heroTitulo: 'Find your next home', sellos: ['Free application', 'No Social Security number', 'Service in English and Spanish'],
+        nUnidades: (n) => (n === 1 ? '1 unit available' : `${n} units available`), todasF: 'All', recCorto: (n) => `${n}${n === 3 ? '+' : ''} bd`,
+        rec: (n) => `${n} ${+n === 1 ? 'bedroom' : 'bedrooms'}`, ban: (n) => `${n} ${+n === 1 ? 'bath' : 'baths'}`, pies: (n) => `${n} sq ft`,
+        disponibleYa: 'Available now', desde: (f) => `From ${f}`, verAplicar: 'See and apply', aplicar: 'Apply for this unit', aplicarCorto: 'Apply', fotosN: (n) => `${n} photos`,
+        mascotas_si: 'Pets welcome', mascotas_no: 'No pets', mascotas_preguntar: 'Pets: ask us', ubicacion: 'Approximate location', abrirMapa: 'Open in Google Maps',
+        preguntas: 'Questions? Call us', compartir: 'Share', copiado: 'Link copied ✓', sinFotos: 'Photos soon', descripcion: 'About this unit',
+        ninguna: 'None of these?', ningunaTexto: 'Send a general application and we\'ll let you know when a unit opens up for you.', yaRentas: 'Already renting with us? Sign in to your portal',
+        notaForm: 'The application is free. Have a photo of your ID and your proof of income ready.', anterior: 'Previous photo', siguiente: 'Next photo',
       },
       totalPendiente: 'Total due', recibo: 'PDF receipt', abonado: 'Already paid', abono: 'Partial payment', pagoDel: 'Payment on', cargoAtraso: 'Late fee', alCorriente: 'Your rent is up to date',
       subeDiario: (n) => `The fee goes up ${n} each day until we receive your payment.`, incluyeCargo: (n) => `includes ${n} late fee`,
@@ -158,6 +174,11 @@
     chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
     flecha: '<path d="M9 6l6 6-6 6"/>', atras: '<path d="M15 18l-6-6 6-6"/>',
     camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    cama: '<path d="M3 19V9M3 14h18v5M21 19v-3a3 3 0 0 0-3-3h-7v1M7 11.5a1.5 1.5 0 1 0 0 .01"/>',
+    bano: '<path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 3.5-1.3M7 19l-1 2M17 19l1 2"/>',
+    area: '<path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/>', pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', compartir: '<path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/>',
+    casa: '<path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/>', huella: '<circle cx="12" cy="16" r="3.5"/><circle cx="6" cy="10.5" r="1.8"/><circle cx="18" cy="10.5" r="1.8"/><circle cx="9.5" cy="6" r="1.8"/><circle cx="14.5" cy="6" r="1.8"/>',
     check: '<path d="M5 12l5 5L20 7"/>', doc: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>', enviar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   };
   function icono(nombre, color = 'currentColor', size = 24) {
@@ -465,6 +486,7 @@
     clearInterval(st.timer); st.timer = null;
     const id = ++st.renderId;
     const vigente = () => id === st.renderId;
+    document.title = `${C.empresa || 'Arso Group'} · Portal`;
     let p;
     const rPub = ruta();
     if (rPub === 'solicitud' || /^solicitud\/(\d+|general)$/.test(rPub)) p = pantallaSolicitud(rPub.split('/')[1], vigente);
@@ -840,9 +862,10 @@
 
   async function pantallaSolicitud(idVacante, vigente) {
     const S = t('sol');
-    const cabecera = h('header', { class: 'top', style: 'justify-content:space-between' }, h('a', { href: '#', 'aria-label': C.empresa }, marca()),
-      h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma')));
-    pinta(h('div', { class: 'wrap' }, cabecera, h('p', { class: 'cargando' }, '…')));
+    const cabecera = h('header', { class: 'top pub-top' }, h('a', { href: '#solicitud', 'aria-label': C.empresa }, marca()),
+      h('div', { class: 'row', style: 'gap:18px' }, C.telefono ? h('a', { class: 'row pub-tel', href: 'tel:' + C.telefono.replace(/[^0-9+]/g, ''), style: 'gap:6px' }, icono('tel', '#3B7A44', 18), h('span', {}, C.telefono)) : null,
+        h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma'))));
+    pinta(h('div', { class: 'pub' }, cabecera, h('p', { class: 'cargando' }, '…')));
     const vacs = await opcional(sb.from('vacantes').select('*').eq('activa', true).order('creado', { ascending: false }));
     if (!vigente()) return;
     const msg = h('div');
@@ -877,7 +900,7 @@
       if (archivos.length > 8) { msg.append(aviso(S.muchos, true)); return; }
       const grande = archivos.find(([, a]) => a.size > 10 * 1024 * 1024);
       if (grande) { msg.append(aviso(S.archivoGrande(grande[1].name), true)); return; }
-      if (trampa.value) { pinta(h('div', { class: 'wrap' }, cabecera, h('main', { class: 'stack' }, h('h1', {}, S.gracias)))); return; }
+      if (trampa.value) { pinta(h('div', { class: 'pub' }, cabecera, h('main', { class: 'stack' }, h('h1', {}, S.gracias)))); return; }
       boton.disabled = true; boton.textContent = S.enviando;
       try {
         const id = crypto.randomUUID(), rutas = [];
@@ -906,7 +929,7 @@
         }
         if (error) throw error;
         window.scrollTo(0, 0);
-        pinta(h('div', { class: 'wrap' }, cabecera, h('main', { class: 'stack', style: 'padding-top:16px' },
+        pinta(h('div', { class: 'pub' }, cabecera, h('main', { class: 'stack', style: 'padding-top:16px;max-width:640px;margin:0 auto' },
           h('div', { style: 'width:56px;height:56px;border-radius:50%;background:#3B7A44;display:flex;align-items:center;justify-content:center' }, icono('check', '#fff')),
           h('h1', {}, S.gracias), h('p', { class: 'muted', style: 'margin:0' }, S.graciasTexto),
           C.telefono ? h('p', { style: 'margin:0' }, h('a', { href: 'tel:' + C.telefono.replace(/[^0-9+]/g, '') }, C.telefono)) : null)));
@@ -925,27 +948,123 @@
       h('h3', {}, S.docs), campo(S.idDoc, idDoc, 1), campo(S.ingresosDoc, ingDocs), h('p', { class: 'muted small', style: 'margin:0' }, S.docsNota),
       h('label', { class: 'row', style: 'align-items:flex-start;gap:10px;font-weight:500' }, acepto, S.acepto),
       boton, msg);
-    const tarjetaVac = (v, detalle) => h('section', { class: 'card stack', style: 'gap:6px' },
-      detalle ? galeria(v.fotos || [], v.titulo) : (v.fotos || []).length ? h('a', { href: '#solicitud/' + v.id, style: 'display:block;margin:-16px -16px 6px' },
-        h('img', { src: urlFoto(v.fotos[0]), alt: v.titulo, loading: 'lazy', style: 'width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:13px 13px 0 0;display:block' })) : null,
-      h('div', { class: 'row between', style: 'align-items:flex-start' }, h('div', { style: 'font-weight:600;font-size:17px' }, v.titulo), v.renta ? h('div', { style: 'font-weight:700;white-space:nowrap' }, dinero(v.renta), h('span', { class: 'muted small' }, S.porMes)) : null),
-      v.detalles ? h('div', { class: 'muted' }, v.detalles) : null,
-      v.disponible ? h('div', { class: 'muted small' }, `${S.disponible} ${fechaDia(v.disponible)}`) : null,
-      detalle && v.descripcion ? h('p', { style: 'margin:4px 0 0;white-space:pre-line' }, v.descripcion) : null,
-      detalle ? null : h('a', { class: 'btn claro', href: '#solicitud/' + v.id, style: 'margin-top:6px' }, (v.fotos || []).length > 1 ? S.verYSolicitar(v.fotos.length) : S.solicitar));
+    const num = (n) => String(+n);
+    const specs = (v, grande) => {
+      const it = [v.recamaras != null && ['cama', S.rec(num(v.recamaras))], v.banos != null && ['bano', S.ban(num(v.banos))], v.pies2 && ['area', S.pies(Number(v.pies2).toLocaleString('en-US'))]].filter(Boolean);
+      return it.length ? h('div', { class: 'specs' + (grande ? ' grande' : '') }, it.map(([ic, txt]) => h('span', {}, icono(ic, '#3B7A44', grande ? 22 : 18), txt))) : null;
+    };
+    const disponibleTxt = (v) => (!v.disponible || v.disponible <= hoyISO() ? S.disponibleYa : S.desde(fechaDia(v.disponible)));
+    const precio = (v, clase) => (v.renta ? h('div', { class: clase }, dinero(v.renta).replace(/\.00$/, ''), h('small', {}, S.porMes)) : null);
+    const telLink = C.telefono ? 'tel:' + C.telefono.replace(/[^0-9+]/g, '') : null;
+    const ir = (id) => { location.hash = id ? '#solicitud/' + id : '#solicitud'; };
+    const tarjetaVac = (v) => h('a', { class: 'vac', href: '#solicitud/' + v.id, 'aria-label': `${v.titulo}${v.renta ? ', ' + dinero(v.renta) + S.porMes : ''}` },
+      h('div', { class: 'vac-foto' },
+        (v.fotos || []).length ? h('img', { src: urlFoto(v.fotos[0]), alt: '', loading: 'lazy' }) : h('div', { class: 'vac-sin' }, icono('casa', '#3B7A44', 40), h('span', {}, S.sinFotos)),
+        h('span', { class: 'vac-chip' + (v.disponible && v.disponible > hoyISO() ? ' desde' : '') }, disponibleTxt(v)),
+        (v.fotos || []).length > 1 ? h('span', { class: 'vac-nfotos' }, icono('camara', '#fff', 15), String(v.fotos.length)) : null,
+        precio(v, 'vac-precio')),
+      h('div', { class: 'vac-cuerpo' },
+        h('div', { class: 'vac-titulo' }, v.titulo),
+        v.zona ? h('div', { class: 'muted small row', style: 'gap:4px' }, icono('pin', '#5A6270', 15), v.zona) : null,
+        specs(v), v.detalles ? h('div', { class: 'muted small' }, v.detalles) : null,
+        h('span', { class: 'vac-cta' }, S.verAplicar, icono('flecha', '#3B7A44', 18))));
+    const pie = () => h('footer', { class: 'pub-pie' },
+      h('a', { href: '#' }, S.yaRentas), h('div', { class: 'muted small' }, [C.empresa, C.telefono].filter(Boolean).join(' · ')));
+
     if (!idVacante) {
-      pinta(h('div', { class: 'wrap' }, cabecera, h('main', { class: 'stack' },
-        h('h1', {}, S.titulo), h('p', { class: 'muted', style: 'margin:0' }, S.intro),
-        vacs.length ? vacs.map((v) => tarjetaVac(v, false)) : h('section', { class: 'card' }, h('p', { style: 'margin:0' }, S.sinUnidades)),
-        h('a', { href: '#solicitud/general', style: 'text-align:center;margin:8px 0 24px' }, vacs.length ? S.general : S.solicitarGeneral))));
+      document.title = `${S.tituloPagina} · ${C.empresa}`;
+      const grid = h('div', { class: 'vac-grid' });
+      let filtro = 0;
+      const conRec = vacs.filter((v) => v.recamaras != null);
+      const filtros = vacs.length >= 3 && conRec.length >= 2 ? h('div', { class: 'filtros', role: 'group' }) : null;
+      const pintarGrid = () => {
+        const lista = vacs.filter((v) => !filtro || (filtro === 3 ? +v.recamaras >= 3 : +v.recamaras === filtro));
+        grid.replaceChildren(...lista.map(tarjetaVac));
+        if (filtros) filtros.replaceChildren(...[0, 1, 2, 3].filter((n) => !n || vacs.some((v) => (n === 3 ? +v.recamaras >= 3 : +v.recamaras === n)))
+          .map((n) => h('button', { type: 'button', class: 'filtro', 'aria-pressed': String(filtro === n), onclick: () => { filtro = n; pintarGrid(); } }, n ? S.recCorto(n) : S.todasF)));
+      };
+      pintarGrid();
+      pinta(h('div', { class: 'pub' }, cabecera,
+        h('main', { class: 'stack', style: 'gap:24px' },
+          h('section', { class: 'hero' }, h('h1', {}, S.heroTitulo), h('p', {}, S.intro),
+            h('div', { class: 'sellos' }, S.sellos.map((x) => h('span', { class: 'sello' }, icono('check', '#F2B45A', 16), x)))),
+          vacs.length ? h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:12px' }, h('h2', { class: 'pub-h2' }, S.nUnidades(vacs.length)), filtros) : null,
+          vacs.length ? grid : h('section', { class: 'card' }, h('p', { style: 'margin:0' }, S.sinUnidades)),
+          h('section', { class: 'card ninguna' }, h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600;font-size:17px' }, vacs.length ? S.ninguna : S.solicitarGeneral),
+            h('div', { class: 'muted' }, S.ningunaTexto)), h('a', { class: 'btn claro', href: '#solicitud/general', style: 'width:auto;flex:none' }, S.solicitarGeneral))),
+        pie()));
       return;
     }
+
     const elegida = vacs.find((v) => String(v.id) === idVacante);
     if (!elegida) unidad.value = '';
-    pinta(h('div', { class: 'wrap' }, cabecera, h('main', { class: 'stack' },
-      h('a', { href: '#solicitud' }, S.todas),
-      elegida ? tarjetaVac(elegida, true) : idVacante !== 'general' ? aviso(S.noDisponible, true) : null,
-      h('section', { class: 'card' }, form))));
+    form.children[1].after(h('p', { class: 'muted small', style: 'margin:-8px 0 0' }, S.notaForm));
+    const cajaForm = h('section', { class: 'card', id: 'aplicar' }, form);
+    if (!elegida) {
+      pinta(h('div', { class: 'pub' }, cabecera, h('main', { class: 'stack', style: 'max-width:640px;margin:0 auto' },
+        h('a', { href: '#solicitud' }, S.todas), idVacante !== 'general' ? aviso(S.noDisponible, true) : null, cajaForm), pie()));
+      return;
+    }
+    const v = elegida, fotos = v.fotos || [];
+    document.title = `${v.titulo} · ${C.empresa}`;
+    const aplicar = () => { cajaForm.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => f.nombre.focus({ preventScroll: true }), 500); };
+    // Fotos: carrusel que se desliza con el dedo, flechas en computadora y miniaturas.
+    let carrusel = h('div', { class: 'carrusel vacio' }, icono('casa', '#3B7A44', 56), h('span', {}, S.sinFotos));
+    if (fotos.length) {
+      const cuenta = h('span', { class: 'cuenta' }, `1 / ${fotos.length}`);
+      const pista = h('div', { class: 'pista' }, fotos.map((ft, k) => h('button', { type: 'button', 'aria-label': S.fotoDe(k + 1, fotos.length), onclick: () => verFotos(fotos, k, v.titulo) },
+        h('img', { src: urlFoto(ft), alt: k ? '' : v.titulo, loading: k ? 'lazy' : null }))));
+      const minis = fotos.length > 1 ? h('div', { class: 'minis' }, fotos.map((ft, k) => h('button', { type: 'button', 'aria-label': S.fotoDe(k + 1, fotos.length), 'aria-current': String(k === 0), onclick: () => irA(k) },
+        h('img', { src: urlFoto(ft), alt: '', loading: 'lazy' })))) : null;
+      const actual = () => Math.round(pista.scrollLeft / Math.max(1, pista.clientWidth));
+      function irA(k) { pista.scrollTo({ left: Math.max(0, Math.min(fotos.length - 1, k)) * pista.clientWidth, behavior: 'smooth' }); }
+      pista.addEventListener('scroll', () => {
+        const k = actual(); cuenta.textContent = `${k + 1} / ${fotos.length}`;
+        if (minis) [...minis.children].forEach((b, i) => b.setAttribute('aria-current', String(i === k)));
+      }, { passive: true });
+      carrusel = h('div', {}, h('div', { class: 'carrusel' }, pista,
+        fotos.length > 1 ? h('button', { type: 'button', class: 'flecha izq', 'aria-label': S.anterior, onclick: () => irA(actual() - 1) }, icono('atras', '#1C2430', 22)) : null,
+        fotos.length > 1 ? h('button', { type: 'button', class: 'flecha der', 'aria-label': S.siguiente, onclick: () => irA(actual() + 1) }, icono('flecha', '#1C2430', 22)) : null,
+        cuenta), minis);
+    }
+    const compartir = h('button', { type: 'button', class: 'link small row', style: 'gap:6px', onclick: async () => {
+      const url = enlacePublico(v.id);
+      try { if (navigator.share) { await navigator.share({ title: v.titulo, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(url); compartir.lastChild.textContent = S.copiado; setTimeout(() => { compartir.lastChild.textContent = S.compartir; }, 1800); } catch { prompt('', url); }
+    } }, icono('compartir', '#3B7A44', 18), h('span', {}, S.compartir));
+    const mascotas = v.mascotas && S['mascotas_' + v.mascotas];
+    const mapa = v.zona ? h('section', { class: 'stack', style: 'gap:8px' }, h('h2', { class: 'pub-h2' }, S.ubicacion),
+      h('div', { class: 'muted row', style: 'gap:6px' }, icono('pin', '#5A6270', 18), v.zona),
+      h('iframe', { class: 'mapa', title: S.ubicacion, loading: 'lazy', referrerpolicy: 'no-referrer-when-downgrade', src: `https://maps.google.com/maps?q=${encodeURIComponent(v.zona)}&z=14&output=embed` }),
+      h('a', { class: 'small', href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.zona)}`, target: '_blank', rel: 'noopener noreferrer' }, S.abrirMapa)) : null;
+    const barra = h('div', { class: 'barra-aplicar' }, h('div', {}, precio(v, 'barra-precio'), h('div', { class: 'muted small' }, disponibleTxt(v))),
+      h('button', { type: 'button', class: 'btn oro', style: 'width:auto;min-width:140px', onclick: aplicar }, S.aplicarCorto));
+    pinta(h('div', { class: 'pub con-barra' }, cabecera,
+      h('main', { class: 'stack', style: 'gap:20px' },
+        h('a', { href: '#solicitud' }, S.todas),
+        h('div', { class: 'detalle' },
+          h('div', { class: 'stack', style: 'gap:22px;min-width:0' },
+            carrusel,
+            h('div', { class: 'stack', style: 'gap:10px' },
+              h('h1', { class: 'vac-h1' }, v.titulo),
+              v.zona ? h('div', { class: 'muted row', style: 'gap:6px' }, icono('pin', '#5A6270', 18), v.zona) : null,
+              specs(v, true),
+              h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('span', { class: 'etiqueta verde' }, icono('check', '#23502A', 16), disponibleTxt(v)),
+                mascotas ? h('span', { class: 'etiqueta' }, icono('huella', '#1C2430', 16), mascotas) : null),
+              v.detalles ? h('div', {}, v.detalles) : null),
+            v.descripcion ? h('section', { class: 'stack', style: 'gap:8px' }, h('h2', { class: 'pub-h2' }, S.descripcion), h('p', { style: 'margin:0;white-space:pre-line;line-height:1.6' }, v.descripcion)) : null,
+            mapa,
+            cajaForm),
+          h('aside', { class: 'lado' }, h('div', { class: 'card stack', style: 'gap:14px;padding:20px' },
+            precio(v, 'lado-precio'),
+            h('div', { class: 'muted' }, disponibleTxt(v)),
+            h('button', { type: 'button', class: 'btn oro', onclick: aplicar }, S.aplicar),
+            h('div', { class: 'stack', style: 'gap:6px' }, S.sellos.map((x) => h('div', { class: 'row small', style: 'gap:8px' }, icono('check', '#3B7A44', 16), x))),
+            telLink ? h('a', { class: 'row', href: telLink, style: 'gap:8px' }, icono('tel', '#3B7A44', 18), `${S.preguntas}: ${C.telefono}`) : null,
+            compartir)))),
+      pie(), barra));
+    // En el celular, la barra de abajo se esconde cuando ya se ve la solicitud.
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { barra.classList.toggle('oculta', e.isIntersecting); }).observe(cajaForm);
   }
 
   function pantallaNoRegistrado() {
@@ -1738,7 +1857,7 @@
 
   // ---------- Solicitudes (administración) ----------
   const ESTADOS_SOL = { nueva: ['Nueva', 'nuevo'], revisando: ['Revisando', 'en_proceso'], aprobada: ['Aprobada', 'pagado'], rechazada: ['Rechazada', 'urgente'] };
-  const enlacePublico = (id) => `${location.origin}${location.pathname}#solicitud${id ? '/' + id : ''}`;
+  const enlacePublico = (id) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}rentas/${id ? '?u=' + id : ''}`;
   async function copiar(texto, boton) {
     try { await navigator.clipboard.writeText(texto); const antes = boton.textContent; boton.textContent = '¡Copiado!'; setTimeout(() => { boton.textContent = antes; }, 1500); }
     catch { prompt('Copia este enlace:', texto); }
@@ -1758,7 +1877,12 @@
         unidad: h('input', { type: 'text', maxlength: '20', value: v?.unidad || '', placeholder: 'Ej.: 2 (opcional)' }),
         titulo: h('input', { type: 'text', required: true, maxlength: '200', value: v?.titulo || '', placeholder: 'Ej.: 2 recámaras cerca de la U of A' }),
         renta: h('input', { type: 'number', min: '0', step: '0.01', value: v?.renta ?? '' }),
-        detalles: h('input', { type: 'text', maxlength: '200', value: v?.detalles || '', placeholder: 'Ej.: 2 recámaras · 1 baño · lavadora' }),
+        detalles: h('input', { type: 'text', maxlength: '200', value: v?.detalles || '', placeholder: 'Ej.: lavadora y secadora · A/C · patio' }),
+        recamaras: h('input', { type: 'number', min: '0', max: '20', step: '0.5', value: v?.recamaras ?? '' }),
+        banos: h('input', { type: 'number', min: '0', max: '20', step: '0.5', value: v?.banos ?? '' }),
+        pies2: h('input', { type: 'number', min: '1', max: '99999', step: '1', value: v?.pies2 ?? '', placeholder: 'Opcional' }),
+        mascotas: h('select', {}, [['', '— No decir —'], ['si', 'Se aceptan'], ['no', 'No se aceptan'], ['preguntar', 'Que pregunten']].map(([k, txt]) => h('option', { value: k, selected: (v?.mascotas || '') === k }, txt))),
+        zona: h('input', { type: 'text', maxlength: '200', value: v?.zona || '', placeholder: 'Ej.: N Campbell Ave y E Speedway, Tucson, AZ 85719' }),
         disponible: h('input', { type: 'date', value: v?.disponible || '' }),
         descripcion: h('textarea', { maxlength: '2000', style: 'min-height:80px' }, v?.descripcion || ''),
       };
@@ -1790,7 +1914,9 @@
       return h('form', { class: 'stack', onsubmit: async (e) => {
         e.preventDefault(); msg.replaceChildren(); boton.disabled = true;
         const datos = { propiedad_id: g.propiedad_id.value ? +g.propiedad_id.value : null, unidad: g.unidad.value.trim(), titulo: g.titulo.value.trim(),
-          renta: g.renta.value === '' ? null : +g.renta.value, detalles: g.detalles.value.trim(), disponible: g.disponible.value || null, descripcion: g.descripcion.value.trim() };
+          renta: g.renta.value === '' ? null : +g.renta.value, detalles: g.detalles.value.trim(), disponible: g.disponible.value || null, descripcion: g.descripcion.value.trim(),
+          recamaras: g.recamaras.value === '' ? null : +g.recamaras.value, banos: g.banos.value === '' ? null : +g.banos.value, pies2: g.pies2.value === '' ? null : Math.round(+g.pies2.value),
+          mascotas: g.mascotas.value, zona: g.zona.value.trim() };
         try {
           const nuevas = fotos.filter((x) => !x.ruta);
           for (let k = 0; k < nuevas.length; k++) {
@@ -1802,7 +1928,14 @@
             nuevas[k].ruta = ruta;
           }
           if (fotos.length || v?.fotos?.length) datos.fotos = fotos.map((x) => x.ruta);
-          await q(v ? sb.from('vacantes').update(datos).eq('id', v.id) : sb.from('vacantes').insert(datos));
+          const guardar = (d) => (v ? sb.from('vacantes').update(d).eq('id', v.id) : sb.from('vacantes').insert(d));
+          let res = await guardar(datos);
+          if (res.error && /PGRST204|42703/.test(res.error.code || '')) {   // falta correr solicitudes.sql otra vez: guarda sin los datos nuevos
+            const { recamaras, banos, pies2, mascotas, zona, ...viejos } = datos;
+            res = await guardar(viejos);
+            if (!res.error) alert('Se guardó, pero sin recámaras, baños, pies², mascotas ni mapa: corre otra vez supabase/solicitudes.sql en Supabase.');
+          }
+          if (res.error) throw res.error;
           if (quitadas.length) await sb.storage.from('vacantes').remove(quitadas);
           render();
         }
@@ -1810,7 +1943,10 @@
           msg.append(aviso(/PGRST205|42P01|PGRST204|42703/.test(err.code || '') || /bucket/i.test(err.message || '') ? 'Falta un paso: corre otra vez supabase/solicitudes.sql en Supabase.' : 'No se pudo guardar.', true), detalle(err)); }
       } },
         h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' }, campo('Propiedad', g.propiedad_id), campo('Unidad', g.unidad), campo('Título que verán', g.titulo),
-          campo('Renta mensual ($)', g.renta), campo('Detalles', g.detalles), campo('Disponible desde', g.disponible)),
+          campo('Renta mensual ($)', g.renta), campo('Disponible desde', g.disponible), campo('Recámaras', g.recamaras), campo('Baños', g.banos), campo('Pies cuadrados (ft²)', g.pies2),
+          campo('Mascotas', g.mascotas), campo('Extras', g.detalles)),
+        campo('Ubicación para el mapa (opcional)', g.zona),
+        h('p', { class: 'muted small', style: 'margin:-8px 0 0' }, 'Se muestra un mapa de esa zona. Si no quieres que se vea la dirección exacta, escribe solo la calle y la esquina o el código postal.'),
         campo('Descripción (opcional)', g.descripcion),
         h('div', { class: 'stack', style: 'gap:8px' }, h('div', { style: 'font-weight:600' }, 'Fotos'), cajaFotos,
           h('label', { class: 'campo' }, h('span', { class: 'muted small' }, 'Agregar fotos (puedes elegir varias; la primera es la portada; máximo 20)'), elegirFotos)),
@@ -1822,7 +1958,7 @@
       const ver = () => caja.replaceChildren(h('div', { class: 'row between', style: 'align-items:flex-start;gap:12px' },
         (v.fotos || []).length ? h('img', { src: urlFoto(v.fotos[0]), alt: '', style: 'width:72px;height:54px;object-fit:cover;border-radius:6px;flex:none' }) : null,
         h('div', { style: 'min-width:0;flex:1' }, h('div', { style: 'font-weight:600' }, v.titulo, ' ', h('span', { class: 'pill ' + (v.activa ? 'pagado' : 'nuevo') }, v.activa ? 'Publicada' : 'Oculta')),
-          h('div', { class: 'muted small' }, [v.renta ? dinero(v.renta) + '/mes' : '', v.detalles, v.disponible ? 'desde el ' + fechaDia(v.disponible) : '', (v.fotos || []).length ? `${v.fotos.length} foto${v.fotos.length === 1 ? '' : 's'}` : 'sin fotos'].filter(Boolean).join(' · '))),
+          h('div', { class: 'muted small' }, [v.renta ? dinero(v.renta) + '/mes' : '', v.recamaras != null ? `${+v.recamaras} rec.` : '', v.banos != null ? `${+v.banos} baño${+v.banos === 1 ? '' : 's'}` : '', v.detalles, v.disponible ? 'desde el ' + fechaDia(v.disponible) : '', (v.fotos || []).length ? `${v.fotos.length} foto${v.fotos.length === 1 ? '' : 's'}` : 'sin fotos'].filter(Boolean).join(' · '))),
         h('div', { class: 'row', style: 'gap:14px;flex-wrap:wrap;justify-content:flex-end' }, v.activa ? copiarBtn : null,
           h('button', { class: 'link small', type: 'button', onclick: () => caja.replaceChildren(formVacante(v), h('button', { class: 'link small', type: 'button', onclick: ver }, 'Cancelar')) }, 'Editar'),
           h('button', { class: 'link small', type: 'button', onclick: async () => { await q(sb.from('vacantes').update({ activa: !v.activa }).eq('id', v.id)); render(); } }, v.activa ? 'Ocultar' : 'Publicar'),

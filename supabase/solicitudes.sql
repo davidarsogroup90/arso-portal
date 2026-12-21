@@ -23,6 +23,12 @@ create table if not exists public.vacantes (
 );
 -- Fotos de la unidad (la primera es la portada).
 alter table public.vacantes add column if not exists fotos text[] not null default '{}' check (cardinality(fotos) <= 20);
+-- Datos para la página pública: recámaras, baños, tamaño, mascotas y zona para el mapa.
+alter table public.vacantes add column if not exists recamaras numeric(3,1) check (recamaras >= 0 and recamaras <= 20);
+alter table public.vacantes add column if not exists banos     numeric(3,1) check (banos >= 0 and banos <= 20);
+alter table public.vacantes add column if not exists pies2     integer check (pies2 > 0 and pies2 < 100000);
+alter table public.vacantes add column if not exists mascotas  text not null default '' check (mascotas in ('', 'si', 'no', 'preguntar'));
+alter table public.vacantes add column if not exists zona      text not null default '' check (length(zona) <= 200);
 alter table public.vacantes enable row level security;
 drop policy if exists vac_ver on public.vacantes;
 create policy vac_ver on public.vacantes for select to anon, authenticated

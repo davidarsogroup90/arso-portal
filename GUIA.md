@@ -320,6 +320,14 @@ Pestaña **Mantenimiento**: toca **+ Nueva tarea**, elige una sugerencia (filtro
 ### Costo de los reportes
 En cada reporte de mantenimiento, al terminarlo, anota **quién lo arregló** y el **costo**. Se guarda solo en **Gastos**, en la propiedad del inquilino, y aparece en el reporte de **Impuestos**. Si después cambias el costo, el gasto se actualiza.
 
+## Página de casas en renta
+
+Comparte **arsotenant.com/rentas** (o el botón **Copiar enlace** de cada unidad en **Solicitudes**). En WhatsApp y Facebook aparece una imagen con tu logo.
+
+Al publicar una unidad llena **recámaras, baños, pies², mascotas** y **Ubicación para el mapa**. Con la ubicación sale un mapa de la zona; si no quieres mostrar la dirección exacta, escribe solo la calle y la esquina o el código postal. La primera foto es la portada.
+
+Si al guardar te dice que falta un paso, corre otra vez `supabase/solicitudes.sql` en Supabase.
+
 ## Servicios compartidos (agua, luz, gas)
 
 Para los inquilinos que pagan una parte de los recibos. Corre una vez `supabase/servicios.sql` en Supabase.
