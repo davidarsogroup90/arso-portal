@@ -35,6 +35,18 @@
       aceptoFirma: 'Acepto firmar este contrato de forma electrónica. Mi firma electrónica vale igual que una firma a mano.',
       firmarBtn: 'Firmar contrato', firmando: 'Firmando…', faltaNombre: 'Escribe tu nombre completo.', faltaFirma: 'Dibuja tu firma.',
       faltaAcepto: 'Marca la casilla para aceptar.', yaFirmaste: 'Firmaste tu contrato', yaFirmasteTexto: 'Arso Group ya recibió tu firma. Puedes ver o guardar tu contrato cuando quieras.',
+      sol: {
+        verUnidades: '¿Buscas dónde rentar? Ver unidades disponibles', titulo: 'Unidades disponibles', intro: 'Elige una unidad y llena la solicitud. Es gratis y no pedimos tu número de Seguro Social.',
+        sinUnidades: 'Por ahora no hay unidades publicadas. Puedes mandar tu solicitud de todos modos y te avisamos cuando haya una.', porMes: '/mes', disponible: 'Disponible desde el',
+        solicitar: 'Solicitar esta unidad', formTitulo: 'Solicitud de renta', unidad: 'Unidad que te interesa', otra: 'Otra / todavía no sé',
+        tuInfo: 'Tus datos', nombre: 'Nombre completo', telefono: 'Teléfono', mudanza: 'Fecha en que te quieres mudar', ocupantes: 'Cuántas personas vivirían ahí (contándote)', mascotas: 'Mascotas (tipo y cuántas; vacío si no tienes)',
+        empleo: 'Empleo e ingresos', empleador: 'Dónde trabajas', puesto: 'Puesto', tiempoEmpleo: 'Cuánto tiempo llevas ahí', ingreso: 'Ingreso mensual del hogar, antes de impuestos ($)',
+        vivienda: 'Dónde vives ahora', domicilio: 'Dirección actual', arrendador: 'Nombre de tu arrendador actual', telArrendador: 'Teléfono de tu arrendador', tiempoDomicilio: 'Cuánto tiempo llevas ahí', motivo: 'Por qué te mudas',
+        refs: 'Referencias personales (nombre y teléfono)', comentarios: 'Comentarios (opcional)', docs: 'Documentos', idDoc: 'Foto de tu identificación (licencia, pasaporte o ID)', ingresosDoc: 'Comprobantes de ingreso: talones de pago o carta de empleo (puedes elegir varios)',
+        docsNota: 'Los documentos se guardan en privado. Solo Arso Group los ve. Máximo 10 MB cada uno.', acepto: 'Confirmo que la información es verdadera y autorizo a Arso Group a verificarla con mi empleo, mi arrendador y mis referencias.',
+        enviar: 'Mandar solicitud', enviando: 'Mandando…', subiendo: (a, b) => `Subiendo documentos (${a} de ${b})…`, gracias: '¡Gracias! Recibimos tu solicitud', graciasTexto: 'La vamos a revisar y te contactaremos pronto por teléfono o correo.',
+        archivoGrande: (n) => `"${n}" pesa más de 10 MB. Elige otro archivo.`, muchos: 'Puedes subir máximo 8 archivos.', faltaId: 'Sube la foto de tu identificación.', obligatorio: 'obligatorio',
+      },
       totalPendiente: 'Total pendiente', recibo: 'Recibo PDF', abonado: 'Ya abonaste', abono: 'Abono', pagoDel: 'Pago del', cargoAtraso: 'Cargo por atraso', alCorriente: 'Estás al corriente con tu renta',
       subeDiario: (n) => `El cargo sube ${n} cada día hasta que recibamos tu pago.`, incluyeCargo: (n) => `incluye ${n} de cargo por atraso`,
       avisoCargo: (f, fijo, diario) => `Si no recibimos tu pago a más tardar el ${f}, se cobrará un cargo por atraso de ${fijo}${diario ? ` más ${diario} por día` : ''}.`,
@@ -62,6 +74,18 @@
       nombreCompleto: 'Your full name', dibujaFirma: 'Sign here with your finger or mouse', borrarFirma: 'Clear signature',
       aceptoFirma: 'I agree to sign this lease electronically. My electronic signature has the same effect as a handwritten signature.',
       firmarBtn: 'Sign lease', firmando: 'Signing…', faltaNombre: 'Type your full name.', faltaFirma: 'Draw your signature.',
+      sol: {
+        verUnidades: 'Looking for a place to rent? See available units', titulo: 'Available units', intro: 'Choose a unit and fill out the application. It\'s free and we don\'t ask for your Social Security number.',
+        sinUnidades: 'There are no units listed right now. You can still send your application and we\'ll let you know when one opens up.', porMes: '/month', disponible: 'Available from',
+        solicitar: 'Apply for this unit', formTitulo: 'Rental application', unidad: 'Unit you\'re interested in', otra: 'Other / not sure yet',
+        tuInfo: 'About you', nombre: 'Full name', telefono: 'Phone', mudanza: 'Desired move-in date', ocupantes: 'How many people would live there (including you)', mascotas: 'Pets (type and how many; leave empty if none)',
+        empleo: 'Employment and income', empleador: 'Employer', puesto: 'Position', tiempoEmpleo: 'How long you\'ve worked there', ingreso: 'Monthly household income, before taxes ($)',
+        vivienda: 'Where you live now', domicilio: 'Current address', arrendador: 'Current landlord\'s name', telArrendador: 'Landlord\'s phone', tiempoDomicilio: 'How long you\'ve lived there', motivo: 'Why you\'re moving',
+        refs: 'Personal references (name and phone)', comentarios: 'Comments (optional)', docs: 'Documents', idDoc: 'Photo of your ID (driver\'s license, passport or ID card)', ingresosDoc: 'Proof of income: pay stubs or employment letter (you can choose several)',
+        docsNota: 'Documents are stored privately. Only Arso Group can see them. 10 MB max each.', acepto: 'I confirm this information is true and I authorize Arso Group to verify it with my employer, landlord and references.',
+        enviar: 'Send application', enviando: 'Sending…', subiendo: (a, b) => `Uploading documents (${a} of ${b})…`, gracias: 'Thank you! We received your application', graciasTexto: 'We will review it and contact you soon by phone or email.',
+        archivoGrande: (n) => `"${n}" is larger than 10 MB. Choose another file.`, muchos: 'You can upload up to 8 files.', faltaId: 'Upload a photo of your ID.', obligatorio: 'required',
+      },
       totalPendiente: 'Total due', recibo: 'PDF receipt', abonado: 'Already paid', abono: 'Partial payment', pagoDel: 'Payment on', cargoAtraso: 'Late fee', alCorriente: 'Your rent is up to date',
       subeDiario: (n) => `The fee goes up ${n} each day until we receive your payment.`, incluyeCargo: (n) => `includes ${n} late fee`,
       avisoCargo: (f, fijo, diario) => `If we don't receive your payment by ${f}, a late fee of ${fijo}${diario ? ` plus ${diario} per day` : ''} will be charged.`,
@@ -402,7 +426,9 @@
     const id = ++st.renderId;
     const vigente = () => id === st.renderId;
     let p;
-    if (!st.session) p = pantallaEntrar(errorEnlace);
+    const rPub = ruta();
+    if (rPub === 'solicitud' || /^solicitud\/\d+$/.test(rPub)) p = pantallaSolicitud(rPub.split('/')[1], vigente);
+    else if (!st.session) p = pantallaEntrar(errorEnlace);
     else if (st.rol === 'admin') p = rutaAdmin(vigente);
     else if (st.rol === 'inquilino') p = rutaInquilino(vigente);
     else p = pantallaNoRegistrado();
@@ -456,7 +482,95 @@
     pinta(h('div', { class: 'wrap' },
       h('header', { class: 'top', style: 'justify-content:flex-end' }, h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma'))),
       h('div', { style: 'display:flex;justify-content:center;padding:8px 0 16px' }, marca('completo')),
-      h('main', { class: 'stack', style: 'padding-top:8px' }, h('h1', {}, t('entrarTitulo')), intro, form, msg)));
+      h('main', { class: 'stack', style: 'padding-top:8px' }, h('h1', {}, t('entrarTitulo')), intro, form, msg,
+        h('a', { href: '#solicitud', style: 'text-align:center;margin-top:24px' }, t('sol').verUnidades))));
+  }
+
+  // ---------- Solicitudes de renta (página pública, sin cuenta) ----------
+  const nombreArchivo = (n) => String(n || 'archivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-60) || 'archivo';
+  async function pantallaSolicitud(idVacante, vigente) {
+    const S = t('sol');
+    const cabecera = h('header', { class: 'top', style: 'justify-content:space-between' }, h('a', { href: '#', 'aria-label': C.empresa }, marca()),
+      h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma')));
+    pinta(h('div', { class: 'wrap' }, cabecera, h('p', { class: 'cargando' }, '…')));
+    const vacs = await opcional(sb.from('vacantes').select('*').eq('activa', true).order('creado', { ascending: false }));
+    if (!vigente()) return;
+    const msg = h('div');
+    const unidad = h('select', { id: 'u' }, vacs.map((v) => h('option', { value: String(v.id), selected: String(v.id) === idVacante }, v.titulo + (v.renta ? ` · ${dinero(v.renta)}${S.porMes}` : ''))), h('option', { value: '' }, S.otra));
+    const inp = (tipo, extra = {}) => h(tipo === 'area' ? 'textarea' : 'input', tipo === 'area' ? { style: 'min-height:80px', ...extra } : { type: tipo, ...extra });
+    const f = {
+      nombre: inp('text', { required: true, maxlength: '120', autocomplete: 'name' }), email: inp('email', { required: true, maxlength: '200', autocomplete: 'email' }),
+      telefono: inp('tel', { required: true, maxlength: '30', autocomplete: 'tel' }), mudanza: inp('date'), ocupantes: inp('number', { required: true, min: '1', max: '20', step: '1' }),
+      mascotas: inp('text', { maxlength: '300' }), empleador: inp('text', { maxlength: '200' }), puesto: inp('text', { maxlength: '120' }), tiempo_empleo: inp('text', { maxlength: '60' }),
+      ingreso_mensual: inp('number', { required: true, min: '0', step: '0.01', inputmode: 'decimal' }), domicilio_actual: inp('text', { maxlength: '300', autocomplete: 'street-address' }),
+      arrendador_actual: inp('text', { maxlength: '200' }), tel_arrendador: inp('tel', { maxlength: '30' }), tiempo_domicilio: inp('text', { maxlength: '60' }), motivo_mudanza: inp('area', { maxlength: '500' }),
+      referencias: inp('area', { maxlength: '1000' }), comentarios: inp('area', { maxlength: '2000' }),
+    };
+    const idDoc = h('input', { type: 'file', accept: 'image/*,application/pdf' });
+    const ingDocs = h('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true });
+    const acepto = h('input', { type: 'checkbox', required: true, style: 'width:22px;height:22px;flex:none' });
+    const trampa = h('input', { type: 'text', name: 'sitio_web', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true', style: 'position:absolute;left:-9999px;width:1px;height:1px' });
+    const campo = (etq, el, req) => h('label', { class: 'campo' }, etq + (req ? ' *' : ''), el);
+    const boton = h('button', { class: 'btn', type: 'submit' }, S.enviar);
+    const form = h('form', { class: 'stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      const archivos = [...(idDoc.files || [])].map((a) => ['id', a]).concat([...(ingDocs.files || [])].map((a) => ['ingreso', a]));
+      if (!idDoc.files?.length) { msg.append(aviso(S.faltaId, true)); return; }
+      if (archivos.length > 8) { msg.append(aviso(S.muchos, true)); return; }
+      const grande = archivos.find(([, a]) => a.size > 10 * 1024 * 1024);
+      if (grande) { msg.append(aviso(S.archivoGrande(grande[1].name), true)); return; }
+      if (trampa.value) { pinta(h('div', { class: 'wrap' }, cabecera, h('main', { class: 'stack' }, h('h1', {}, S.gracias)))); return; }
+      boton.disabled = true; boton.textContent = S.enviando;
+      try {
+        const id = crypto.randomUUID(), rutas = [];
+        for (let k = 0; k < archivos.length; k++) {
+          boton.textContent = S.subiendo(k + 1, archivos.length);
+          const [tipo, a] = archivos[k];
+          const ruta = `${id}/${k + 1}-${tipo}-${nombreArchivo(a.name)}`;
+          const { error } = await sb.storage.from('solicitudes').upload(ruta, a, { contentType: a.type || 'application/octet-stream', upsert: false });
+          if (error) throw error;
+          rutas.push(ruta);
+        }
+        boton.textContent = S.enviando;
+        const v = vacs.find((x) => String(x.id) === unidad.value);
+        const val = (k) => f[k].value.trim();
+        const fila = { id, vacante_id: v ? v.id : null, unidad_texto: v ? v.titulo : '', nombre: val('nombre'), email: val('email').toLowerCase(), telefono: val('telefono'),
+          mudanza: f.mudanza.value || null, ocupantes: +f.ocupantes.value || null, mascotas: val('mascotas'), empleador: val('empleador'), puesto: val('puesto'), tiempo_empleo: val('tiempo_empleo'),
+          ingreso_mensual: f.ingreso_mensual.value === '' ? null : +f.ingreso_mensual.value, domicilio_actual: val('domicilio_actual'), arrendador_actual: val('arrendador_actual'),
+          tel_arrendador: val('tel_arrendador'), tiempo_domicilio: val('tiempo_domicilio'), motivo_mudanza: val('motivo_mudanza'), referencias: val('referencias'), comentarios: val('comentarios'),
+          documentos: rutas, idioma: lang === 'en' ? 'en' : 'es', acepto: acepto.checked };
+        const { error } = await sb.from('solicitudes').insert(fila);
+        if (error) throw error;
+        window.scrollTo(0, 0);
+        pinta(h('div', { class: 'wrap' }, cabecera, h('main', { class: 'stack', style: 'padding-top:16px' },
+          h('div', { style: 'width:56px;height:56px;border-radius:50%;background:#3B7A44;display:flex;align-items:center;justify-content:center' }, icono('check', '#fff')),
+          h('h1', {}, S.gracias), h('p', { class: 'muted', style: 'margin:0' }, S.graciasTexto),
+          C.telefono ? h('p', { style: 'margin:0' }, h('a', { href: 'tel:' + C.telefono.replace(/[^0-9+]/g, '') }, C.telefono)) : null)));
+      } catch (err) {
+        console.error(err); boton.disabled = false; boton.textContent = S.enviar;
+        msg.append(aviso(t('error'), true), detalle(err));
+      }
+    } },
+      trampa,
+      h('h2', {}, S.formTitulo), campo(S.unidad, unidad),
+      h('h3', {}, S.tuInfo), campo(S.nombre, f.nombre, 1), campo(t('correo'), f.email, 1), campo(S.telefono, f.telefono, 1), campo(S.mudanza, f.mudanza), campo(S.ocupantes, f.ocupantes, 1), campo(S.mascotas, f.mascotas),
+      h('h3', {}, S.empleo), campo(S.empleador, f.empleador), campo(S.puesto, f.puesto), campo(S.tiempoEmpleo, f.tiempo_empleo), campo(S.ingreso, f.ingreso_mensual, 1),
+      h('h3', {}, S.vivienda), campo(S.domicilio, f.domicilio_actual), campo(S.arrendador, f.arrendador_actual), campo(S.telArrendador, f.tel_arrendador), campo(S.tiempoDomicilio, f.tiempo_domicilio), campo(S.motivo, f.motivo_mudanza),
+      campo(S.refs, f.referencias), campo(S.comentarios, f.comentarios),
+      h('h3', {}, S.docs), campo(S.idDoc, idDoc, 1), campo(S.ingresosDoc, ingDocs), h('p', { class: 'muted small', style: 'margin:0' }, S.docsNota),
+      h('label', { class: 'row', style: 'align-items:flex-start;gap:10px;font-weight:500' }, acepto, S.acepto),
+      boton, msg);
+    pinta(h('div', { class: 'wrap' }, cabecera, h('main', { class: 'stack' },
+      h('h1', {}, S.titulo), h('p', { class: 'muted', style: 'margin:0' }, S.intro),
+      vacs.length ? vacs.map((v) => h('section', { class: 'card stack', style: 'gap:6px' },
+        h('div', { class: 'row between', style: 'align-items:flex-start' }, h('div', { style: 'font-weight:600;font-size:17px' }, v.titulo), v.renta ? h('div', { style: 'font-weight:700;white-space:nowrap' }, dinero(v.renta), h('span', { class: 'muted small' }, S.porMes)) : null),
+        v.detalles ? h('div', { class: 'muted' }, v.detalles) : null,
+        v.disponible ? h('div', { class: 'muted small' }, `${S.disponible} ${fechaDia(v.disponible)}`) : null,
+        v.descripcion ? h('p', { style: 'margin:4px 0 0;white-space:pre-line' }, v.descripcion) : null,
+        h('button', { class: 'btn claro', type: 'button', style: 'margin-top:6px', onclick: () => { unidad.value = String(v.id); form.scrollIntoView({ behavior: 'smooth' }); } }, S.solicitar)))
+        : h('section', { class: 'card' }, h('p', { style: 'margin:0' }, S.sinUnidades)),
+      h('section', { class: 'card' }, form))));
+    if (idVacante) setTimeout(() => form.scrollIntoView(), 50);
   }
 
   function pantallaNoRegistrado() {
@@ -683,6 +797,8 @@
     if (r === 'propiedades') return admPropiedades(vigente);
     if (r === 'contratos') return admContratos(vigente);
     if (r === 'clave') return admClave();
+    if (r === 'solicitudes') return admSolicitudes(vigente);
+    if (r.startsWith('solicitud-ver/')) return admSolicitud(r.slice(14), vigente);
     if (r === 'gastos' || r.startsWith('gastos/')) return admGastos(r.slice(7), vigente);
     if (r.startsWith('plantilla/')) return admPlantilla(r.slice(10), vigente);
     if (r.startsWith('contrato-nuevo/')) return admContratoNuevo(r.slice(15), vigente);
@@ -696,7 +812,7 @@
     const tab = (href, txt, clave, extra) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, extra || null);
     return h('header', { class: 'top oscuro' },
       h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#gastos', 'Gastos', 'gastos'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#gastos', 'Gastos', 'gastos'), tab('#solicitudes', 'Solicitudes', 'solicitudes'))),
       h('div', { class: 'row', style: 'gap:16px' }, h('a', { href: '#clave', class: 'link', style: 'color:inherit;white-space:nowrap' }, 'Contraseña'), h('button', { class: 'link', onclick: salir }, 'Salir')));
   }
   const paginaAdmin = (activa, ...contenido) => h('div', {}, barraAdmin(activa), h('main', { class: 'wrap ancho stack', style: 'padding-top:24px' }, ...contenido));
@@ -825,6 +941,151 @@
     return true;
   }
 
+  // ---------- Solicitudes (administración) ----------
+  const ESTADOS_SOL = { nueva: ['Nueva', 'nuevo'], revisando: ['Revisando', 'en_proceso'], aprobada: ['Aprobada', 'pagado'], rechazada: ['Rechazada', 'urgente'] };
+  const enlacePublico = (id) => `${location.origin}${location.pathname}#solicitud${id ? '/' + id : ''}`;
+  async function copiar(texto, boton) {
+    try { await navigator.clipboard.writeText(texto); const antes = boton.textContent; boton.textContent = '¡Copiado!'; setTimeout(() => { boton.textContent = antes; }, 1500); }
+    catch { prompt('Copia este enlace:', texto); }
+  }
+  async function admSolicitudes(vigente) {
+    pinta(paginaAdmin('solicitudes', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [vacs, sols, props] = await Promise.all([
+      opcional(sb.from('vacantes').select('*').order('activa', { ascending: false }).order('creado', { ascending: false })),
+      opcional(sb.from('solicitudes').select('id,nombre,unidad_texto,ingreso_mensual,ocupantes,estado,creado,telefono').order('creado', { ascending: false }).limit(200)),
+      listaPropiedades(),
+    ]);
+    if (!vigente()) return;
+    const campo = (etq, el) => h('label', { class: 'campo' }, etq, el);
+    function formVacante(v) {
+      const g = {
+        propiedad_id: h('select', {}, h('option', { value: '' }, '— Propiedad (opcional) —'), props.map((p) => h('option', { value: String(p.id), selected: v?.propiedad_id === p.id }, p.nombre))),
+        unidad: h('input', { type: 'text', maxlength: '20', value: v?.unidad || '', placeholder: 'Ej.: 2 (opcional)' }),
+        titulo: h('input', { type: 'text', required: true, maxlength: '200', value: v?.titulo || '', placeholder: 'Ej.: 2 recámaras cerca de la U of A' }),
+        renta: h('input', { type: 'number', min: '0', step: '0.01', value: v?.renta ?? '' }),
+        detalles: h('input', { type: 'text', maxlength: '200', value: v?.detalles || '', placeholder: 'Ej.: 2 recámaras · 1 baño · lavadora' }),
+        disponible: h('input', { type: 'date', value: v?.disponible || '' }),
+        descripcion: h('textarea', { maxlength: '2000', style: 'min-height:80px' }, v?.descripcion || ''),
+      };
+      const autoTitulo = () => { const p = props.find((x) => String(x.id) === g.propiedad_id.value); if (p && (!g.titulo.value || g.titulo.dataset.auto)) { g.titulo.value = p.nombre + (g.unidad.value.trim() ? ` · Unidad ${g.unidad.value.trim()}` : ''); g.titulo.dataset.auto = '1'; } };
+      g.propiedad_id.addEventListener('change', autoTitulo); g.unidad.addEventListener('input', autoTitulo);
+      g.titulo.addEventListener('input', () => { delete g.titulo.dataset.auto; });
+      const msg = h('div');
+      const boton = h('button', { class: 'btn chico', type: 'submit' }, v ? 'Guardar cambios' : 'Publicar unidad');
+      return h('form', { class: 'stack', onsubmit: async (e) => {
+        e.preventDefault(); msg.replaceChildren(); boton.disabled = true;
+        const datos = { propiedad_id: g.propiedad_id.value ? +g.propiedad_id.value : null, unidad: g.unidad.value.trim(), titulo: g.titulo.value.trim(),
+          renta: g.renta.value === '' ? null : +g.renta.value, detalles: g.detalles.value.trim(), disponible: g.disponible.value || null, descripcion: g.descripcion.value.trim() };
+        try { await q(v ? sb.from('vacantes').update(datos).eq('id', v.id) : sb.from('vacantes').insert(datos)); render(); }
+        catch (err) { console.error(err); boton.disabled = false; msg.append(aviso(/PGRST205|42P01/.test(err.code || '') ? 'Falta un paso: corre supabase/solicitudes.sql en Supabase.' : 'No se pudo guardar.', true), detalle(err)); }
+      } },
+        h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' }, campo('Propiedad', g.propiedad_id), campo('Unidad', g.unidad), campo('Título que verán', g.titulo),
+          campo('Renta mensual ($)', g.renta), campo('Detalles', g.detalles), campo('Disponible desde', g.disponible)),
+        campo('Descripción (opcional)', g.descripcion), h('div', { class: 'row' }, boton), msg);
+    }
+    const filaVac = (v) => {
+      const caja = h('div', { style: 'padding:12px 0;border-bottom:1px solid var(--linea, #E5E2DA)' });
+      const copiarBtn = h('button', { class: 'link small', type: 'button', onclick: () => copiar(enlacePublico(v.id), copiarBtn) }, 'Copiar enlace');
+      const ver = () => caja.replaceChildren(h('div', { class: 'row between', style: 'align-items:flex-start;gap:12px' },
+        h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, v.titulo, ' ', h('span', { class: 'pill ' + (v.activa ? 'pagado' : 'nuevo') }, v.activa ? 'Publicada' : 'Oculta')),
+          h('div', { class: 'muted small' }, [v.renta ? dinero(v.renta) + '/mes' : '', v.detalles, v.disponible ? 'desde el ' + fechaDia(v.disponible) : ''].filter(Boolean).join(' · '))),
+        h('div', { class: 'row', style: 'gap:14px;flex-wrap:wrap;justify-content:flex-end' }, v.activa ? copiarBtn : null,
+          h('button', { class: 'link small', type: 'button', onclick: () => caja.replaceChildren(formVacante(v), h('button', { class: 'link small', type: 'button', onclick: ver }, 'Cancelar')) }, 'Editar'),
+          h('button', { class: 'link small', type: 'button', onclick: async () => { await q(sb.from('vacantes').update({ activa: !v.activa }).eq('id', v.id)); render(); } }, v.activa ? 'Ocultar' : 'Publicar'),
+          h('button', { class: 'link small', type: 'button', style: 'color:var(--bad)', onclick: async () => { if (!confirm(`¿Borrar "${v.titulo}"? Las solicitudes que ya llegaron no se borran.`)) return; await q(sb.from('vacantes').delete().eq('id', v.id)); render(); } }, 'Borrar'))));
+      ver(); return caja;
+    };
+    const copiarGeneral = h('button', { class: 'btn chico claro', type: 'button', onclick: () => copiar(enlacePublico(), copiarGeneral) }, 'Copiar enlace de solicitudes');
+    const nuevas = sols.filter((x) => x.estado === 'nueva').length;
+    pinta(paginaAdmin('solicitudes',
+      h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:12px' }, h('h1', {}, 'Solicitudes de renta'), h('div', { class: 'row', style: 'gap:12px' }, copiarGeneral, h('a', { href: '#solicitud', target: '_blank', rel: 'noopener' }, 'Ver la página pública'))),
+      h('p', { class: 'muted', style: 'margin:0' }, `Comparte el enlace ${enlacePublico()} en Facebook, Zillow, Craigslist o WhatsApp. Quien quiera rentar llena la solicitud ahí, sin crear cuenta.`),
+      h('section', { class: 'card' }, h('h2', {}, 'Unidades disponibles'),
+        vacs.length ? h('div', {}, vacs.map(filaVac)) : h('p', { class: 'muted', style: 'margin:0' }, 'Todavía no hay unidades publicadas.'),
+        h('details', { style: 'margin-top:12px' }, h('summary', { style: 'font-weight:600;cursor:pointer;min-height:32px' }, '+ Agregar unidad disponible'), h('div', { style: 'margin-top:12px' }, formVacante(null)))),
+      h('section', { class: 'card', style: 'padding:0' }, h('h2', { style: 'padding:16px 16px 4px' }, `Solicitudes recibidas${nuevas ? ` · ${nuevas} nueva${nuevas === 1 ? '' : 's'}` : ''}`),
+        sols.length ? h('div', { class: 'tabla-box' }, h('table', {},
+          h('thead', {}, h('tr', {}, ['Fecha', 'Nombre', 'Unidad', 'Ingreso/mes', 'Personas', 'Estado'].map((x, k) => h('th', { scope: 'col', class: k === 3 || k === 4 ? 'num' : null }, x)))),
+          h('tbody', {}, sols.map((x) => h('tr', {}, h('td', {}, fecha(x.creado)), h('td', {}, h('a', { href: '#solicitud-ver/' + x.id }, x.nombre)), h('td', {}, x.unidad_texto || '—'),
+            h('td', { class: 'num' }, x.ingreso_mensual != null ? dinero(x.ingreso_mensual) : '—'), h('td', { class: 'num' }, x.ocupantes ?? '—'),
+            h('td', {}, h('span', { class: 'pill ' + ESTADOS_SOL[x.estado][1] }, ESTADOS_SOL[x.estado][0])))))))
+          : h('p', { class: 'muted', style: 'padding:0 16px 16px;margin:0' }, 'Todavía no llega ninguna solicitud.'))));
+  }
+
+  async function admSolicitud(id, vigente) {
+    pinta(paginaAdmin('solicitudes', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [sol, vacs] = await Promise.all([q(sb.from('solicitudes').select('*').eq('id', id).maybeSingle()), opcional(sb.from('vacantes').select('*'))]);
+    if (!vigente()) return;
+    if (!sol) { pinta(paginaAdmin('solicitudes', h('a', { href: '#solicitudes' }, '‹ Solicitudes'), aviso('No se encontró esa solicitud.', true))); return; }
+    const vac = vacs.find((v) => v.id === sol.vacante_id);
+    let urls = {};
+    if (sol.documentos.length) {
+      const { data } = await sb.storage.from('solicitudes').createSignedUrls(sol.documentos, 3600);
+      urls = Object.fromEntries((data || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+    }
+    if (!vigente()) return;
+    const dato = (etq, val) => (val === null || val === undefined || val === '' ? null : h('div', { class: 'row between', style: 'gap:16px;align-items:flex-start' }, h('span', { class: 'muted' }, etq), h('span', { style: 'text-align:right;overflow-wrap:anywhere;white-space:pre-line' }, String(val))));
+    const renta = vac?.renta ? +vac.renta : null;
+    const veces = renta && sol.ingreso_mensual ? (+sol.ingreso_mensual / renta) : null;
+    const cambiarEstado = async (estado) => { await q(sb.from('solicitudes').update({ estado }).eq('id', sol.id)); render(); };
+    const notas = h('textarea', { maxlength: '4000', style: 'min-height:90px', placeholder: 'Notas internas: llamadas, referencias verificadas…' }, sol.notas || '');
+    const notaMsg = h('span', { class: 'muted small' });
+    const convertir = async () => {
+      sessionStorage.setItem('arso-prefill', JSON.stringify({ nombre: sol.nombre, email: sol.email, propiedad_id: vac?.propiedad_id ?? null, unidad: vac?.unidad || '', renta: vac?.renta ?? '' }));
+      if (sol.estado !== 'aprobada') await q(sb.from('solicitudes').update({ estado: 'aprobada' }).eq('id', sol.id));
+      if (vac?.activa && confirm(`¿Quitar "${vac.titulo}" de las unidades disponibles?`)) await q(sb.from('vacantes').update({ activa: false }).eq('id', vac.id));
+      location.hash = '#nuevo';
+    };
+    const borrar = async () => {
+      if (!confirm(`¿Borrar la solicitud de ${sol.nombre} y sus documentos? No se puede deshacer.`)) return;
+      if (sol.documentos.length) await sb.storage.from('solicitudes').remove(sol.documentos);
+      await q(sb.from('solicitudes').delete().eq('id', sol.id));
+      location.hash = '#solicitudes';
+    };
+    if (sol.estado === 'nueva') sb.from('solicitudes').update({ estado: 'revisando' }).eq('id', sol.id).then(() => {});
+    const est = sol.estado === 'nueva' ? 'revisando' : sol.estado;
+    const tel = (n) => (n ? h('a', { href: 'tel:' + n.replace(/[^0-9+]/g, '') }, n) : null);
+    pinta(paginaAdmin('solicitudes',
+      h('a', { href: '#solicitudes' }, '‹ Solicitudes'),
+      h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:12px' }, h('h1', {}, sol.nombre), h('span', { class: 'pill ' + ESTADOS_SOL[est][1] }, ESTADOS_SOL[est][0])),
+      h('div', { class: 'muted' }, `${sol.unidad_texto || 'Sin unidad elegida'} · recibida el ${fechaHora(sol.creado)}`),
+      h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' },
+        h('a', { class: 'btn chico', href: 'tel:' + sol.telefono.replace(/[^0-9+]/g, '') }, 'Llamar'),
+        h('a', { class: 'btn chico claro', href: `mailto:${sol.email}?subject=${encodeURIComponent('Tu solicitud de renta · Arso Group')}` }, 'Mandar correo'),
+        est !== 'aprobada' ? h('button', { class: 'btn chico claro', onclick: () => cambiarEstado('aprobada') }, 'Aprobar') : null,
+        est !== 'rechazada' ? h('button', { class: 'btn chico claro', onclick: () => cambiarEstado('rechazada') }, 'Rechazar') : null,
+        est !== 'revisando' ? h('button', { class: 'btn chico claro', onclick: () => cambiarEstado('revisando') }, 'Volver a revisar') : null,
+        h('button', { class: 'btn chico', onclick: convertir }, 'Convertir en inquilino')),
+      h('div', { class: 'grid', style: 'align-items:start' },
+        h('div', { class: 'stack' },
+          h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', {}, 'Datos'),
+            dato('Correo', sol.email), h('div', { class: 'row between' }, h('span', { class: 'muted' }, 'Teléfono'), tel(sol.telefono)),
+            dato('Se quiere mudar', sol.mudanza ? fechaDia(sol.mudanza) : ''), dato('Personas', sol.ocupantes), dato('Mascotas', sol.mascotas || 'No'),
+            dato('Idioma', sol.idioma === 'en' ? 'Inglés' : 'Español')),
+          h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', {}, 'Empleo e ingresos'),
+            dato('Empleador', sol.empleador), dato('Puesto', sol.puesto), dato('Tiempo', sol.tiempo_empleo),
+            dato('Ingreso mensual', sol.ingreso_mensual != null ? dinero(sol.ingreso_mensual) : ''),
+            veces ? h('div', { class: 'aviso' + (veces < 3 ? ' error' : '') }, `Gana ${veces.toFixed(1)} veces la renta (${dinero(renta)}).` + (veces < 3 ? ' Lo común es pedir al menos 3 veces.' : '')) : null),
+          h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', {}, 'Vivienda actual'),
+            dato('Dirección', sol.domicilio_actual), dato('Arrendador', sol.arrendador_actual), sol.tel_arrendador ? h('div', { class: 'row between' }, h('span', { class: 'muted' }, 'Tel. arrendador'), tel(sol.tel_arrendador)) : null,
+            dato('Tiempo ahí', sol.tiempo_domicilio), dato('Por qué se muda', sol.motivo_mudanza)),
+          (sol.referencias || sol.comentarios) ? h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', {}, 'Referencias y comentarios'),
+            sol.referencias ? h('p', { style: 'margin:0;white-space:pre-line' }, sol.referencias) : null,
+            sol.comentarios ? h('p', { class: 'muted', style: 'margin:0;white-space:pre-line' }, sol.comentarios) : null) : null),
+        h('div', { class: 'stack' },
+          h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', {}, 'Documentos'),
+            sol.documentos.length ? sol.documentos.map((d) => {
+              const nombre = d.split('/').pop().replace(/^\d+-/, '');
+              const etq = nombre.startsWith('id-') ? 'Identificación' : nombre.startsWith('ingreso-') ? 'Comprobante de ingreso' : 'Documento';
+              return h('div', { class: 'row between' }, h('div', {}, h('div', { style: 'font-weight:600' }, etq), h('div', { class: 'muted small', style: 'overflow-wrap:anywhere' }, nombre.replace(/^(id|ingreso)-/, ''))),
+                urls[d] ? h('a', { class: 'btn chico claro', href: urls[d], target: '_blank', rel: 'noopener noreferrer' }, 'Abrir') : h('span', { class: 'muted small' }, 'No disponible'));
+            }) : h('p', { class: 'muted', style: 'margin:0' }, 'No subió documentos.'),
+            h('p', { class: 'muted small', style: 'margin:0' }, 'Para revisar crédito y antecedentes, mándale una invitación de un servicio de screening (por ejemplo TransUnion SmartMove). El portal no pide SSN.')),
+          h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', {}, 'Notas internas'), notas,
+            h('div', { class: 'row', style: 'gap:12px' }, h('button', { class: 'btn chico', onclick: async () => { notaMsg.textContent = ''; try { await q(sb.from('solicitudes').update({ notas: notas.value.trim() }).eq('id', sol.id)); notaMsg.textContent = 'Guardado ✓'; } catch (e) { console.error(e); notaMsg.textContent = 'No se pudo guardar.'; } } }, 'Guardar notas'), notaMsg)),
+          h('button', { class: 'link small', style: 'color:var(--bad);align-self:flex-start', onclick: borrar }, 'Borrar solicitud y documentos')))));
+  }
+
   async function admResumen(vigente) {
     pinta(paginaAdmin('resumen', h('p', { class: 'cargando' }, 'Cargando…')));
     const mes = mesActual();
@@ -921,26 +1182,31 @@
     pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
     const props = await listaPropiedades();
     if (!vigente()) return;
-    pinta(paginaAdmin('inquilinos', h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, 'Agregar inquilino'), admFormInquilino(null, props)));
+    let pre = null;
+    try { pre = JSON.parse(sessionStorage.getItem('arso-prefill') || 'null'); } catch { pre = null; }
+    sessionStorage.removeItem('arso-prefill');
+    pinta(paginaAdmin('inquilinos', h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, 'Agregar inquilino'),
+      pre ? aviso(`Datos tomados de la solicitud de ${pre.nombre}. Revisa el día de pago, las fechas del contrato y guarda.`) : null, admFormInquilino(null, props, pre)));
   }
 
-  function admFormInquilino(inq, props) {
+  function admFormInquilino(inq, props, pre) {
     const nuevo = !inq;
+    const base = inq || pre || null;
     const campo = (etq, input) => h('label', { class: 'campo' }, etq, input);
     const f = {
-      nombre: h('input', { type: 'text', required: true, value: inq?.nombre || '' }),
-      email: h('input', { type: 'email', required: true, value: inq?.email || '' }),
+      nombre: h('input', { type: 'text', required: true, value: base?.nombre || '' }),
+      email: h('input', { type: 'email', required: true, value: base?.email || '' }),
       propiedad_id: h('select', {}, h('option', { value: '' }, props.length ? '— Elige una propiedad —' : '— Primero agrega propiedades —'),
-        props.map((p) => h('option', { value: String(p.id), selected: inq?.propiedad_id === p.id }, p.nombre + (p.unidades ? ` (unidades ${p.unidades})` : '')))),
-      unidad: h('input', { type: 'text', maxlength: '20', value: inq?.unidad || '', placeholder: 'Ej.: 1 (opcional)' }),
-      renta: h('input', { type: 'number', min: '0', step: '0.01', required: true, value: inq?.renta ?? '' }),
-      dia_pago: h('input', { type: 'number', min: '1', max: '31', required: true, value: inq?.dia_pago ?? 1 }),
-      link_pago: h('input', { type: 'url', value: inq?.link_pago || '', placeholder: 'https://… (opcional)' }),
-      contrato_inicio: h('input', { type: 'date', value: inq?.contrato_inicio || '' }),
-      contrato_fin: h('input', { type: 'date', value: inq?.contrato_fin || '' }),
-      cargo_tardio: h('input', { type: 'number', min: '0', step: '0.01', value: inq?.cargo_tardio ?? 75 }),
-      cargo_diario: h('input', { type: 'number', min: '0', step: '0.01', value: inq?.cargo_diario ?? 15 }),
-      dias_gracia: h('input', { type: 'number', min: '0', max: '28', step: '1', value: inq?.dias_gracia ?? 5 }),
+        props.map((p) => h('option', { value: String(p.id), selected: base?.propiedad_id === p.id }, p.nombre + (p.unidades ? ` (unidades ${p.unidades})` : '')))),
+      unidad: h('input', { type: 'text', maxlength: '20', value: base?.unidad || '', placeholder: 'Ej.: 1 (opcional)' }),
+      renta: h('input', { type: 'number', min: '0', step: '0.01', required: true, value: base?.renta ?? '' }),
+      dia_pago: h('input', { type: 'number', min: '1', max: '31', required: true, value: base?.dia_pago ?? 1 }),
+      link_pago: h('input', { type: 'url', value: base?.link_pago || '', placeholder: 'https://… (opcional)' }),
+      contrato_inicio: h('input', { type: 'date', value: base?.contrato_inicio || '' }),
+      contrato_fin: h('input', { type: 'date', value: base?.contrato_fin || '' }),
+      cargo_tardio: h('input', { type: 'number', min: '0', step: '0.01', value: base?.cargo_tardio ?? 75 }),
+      cargo_diario: h('input', { type: 'number', min: '0', step: '0.01', value: base?.cargo_diario ?? 15 }),
+      dias_gracia: h('input', { type: 'number', min: '0', max: '28', step: '1', value: base?.dias_gracia ?? 5 }),
       activo: h('input', { type: 'checkbox', checked: inq ? inq.activo : true, style: 'width:22px;height:22px' }),
     };
     const msg = h('div');

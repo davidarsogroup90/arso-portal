@@ -236,6 +236,18 @@ Cada pago marcado tiene su recibo en PDF, en español e inglés, con tu logo, n�
 
 Para que los recibos tengan número consecutivo (00001, 00002…), corre una vez `supabase/recibos.sql` en el SQL Editor. Sin eso también funcionan, con un número más largo.
 
+## Solicitudes de renta en línea
+
+Las personas interesadas **no necesitan cuenta**. Comparte el enlace **arsotenant.com/#solicitud** (Facebook, Zillow, Craigslist, WhatsApp, un letrero). También aparece en la pantalla de entrada del portal.
+
+1. En Supabase corre una vez `supabase/solicitudes.sql`.
+2. En el portal ve a **Solicitudes › + Agregar unidad disponible**. Elige la propiedad, la unidad, la renta y los detalles, y toca **Publicar unidad**. Cada unidad tiene su propio enlace (**Copiar enlace**).
+3. Cuando alguien manda una solicitud, te llega un correo a ti (y a Martin). Al solicitante le llega una confirmación.
+4. En **Solicitudes** ábrela: ves sus datos, cuántas veces gana la renta, su ID y sus comprobantes (privados). Puedes **Llamar**, **Mandar correo**, **Aprobar**, **Rechazar** o anotar **Notas internas**.
+5. **Convertir en inquilino** llena el formulario de inquilino nuevo con sus datos y te ofrece quitar la unidad de la lista.
+
+El portal **no pide SSN** ni cobra cuota. Para revisar crédito y antecedentes usa un servicio de screening (por ejemplo TransUnion SmartMove). Cuando ya no necesites una solicitud, bórrala con **Borrar solicitud y documentos**.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).
