@@ -115,3 +115,20 @@ img.foto-rep { max-width: 100%; border-radius: 10px; display: block; }
 #acepto { accent-color: var(--verde); }
 dialog.modal { border: none; border-radius: 16px; padding: 20px; width: min(520px, 94vw); max-height: 90vh; overflow: auto; color: inherit; }
 dialog.modal::backdrop { background: rgba(28, 36, 48, .45); }
+/* Inspecciones */
+.tira { display: flex; flex-wrap: wrap; gap: 8px; }
+.tira-foto { position: relative; }
+.tira-foto img { width: 104px; height: 78px; object-fit: cover; border-radius: 8px; display: block; cursor: zoom-in; background: #E9E7E1; }
+.tira-x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(28,36,48,.75); color: #fff; font-size: 13px; cursor: pointer; padding: 0; }
+.oculto-archivo { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+label.ocupado { opacity: .6; pointer-events: none; }
+.cond { border: 1px solid #CFCCC3; background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; cursor: pointer; color: inherit; min-height: 36px; }
+.cond.activo.terminado { background: var(--verde-bg); color: var(--verde-ink); border-color: transparent; }
+.cond.activo.en_proceso { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
+.cond.activo.urgente { background: var(--bad-bg); color: var(--bad-ink); border-color: transparent; }
+.antes { background: #F4F2EC; border-radius: 10px; padding: 10px 12px; }
+@media print {
+  .area-insp { break-inside: avoid; }
+  .tira-foto img { width: 150px; height: 112px; }
+  .tira-x, .oculto-archivo { display: none !important; }
+}

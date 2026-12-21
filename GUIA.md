@@ -254,6 +254,20 @@ El enlace **arsotenant.com/#solicitud** muestra todas las unidades disponibles c
 
 El portal **no pide SSN** ni cobra cuota. Para revisar crédito y antecedentes usa un servicio de screening (por ejemplo TransUnion SmartMove). Cuando ya no necesites una solicitud, bórrala con **Borrar solicitud y documentos**.
 
+## Inspecciones de entrada y salida (move-in / move-out)
+
+Sirven para tener pruebas con fotos de cómo estaba la vivienda, por ejemplo para decidir qué se descuenta del depósito.
+
+1. En Supabase corre una vez `supabase/inspecciones.sql`.
+2. Abre al inquilino (**Inquilinos › nombre**) y en **Inspecciones** toca **+ Entrada** (al entregar la vivienda) o **+ Salida** (al recibirla).
+3. Para cada área (sala, cocina, baños…) marca **Bien**, **Desgaste** o **Daño**, escribe una nota si hace falta y toca **Agregar fotos**. En el celular abre la cámara o tus fotos. Todo se guarda solo. Puedes renombrar, quitar o agregar áreas.
+4. Toca **Enviar al inquilino para que la revise**. El inquilino la ve en su portal (y le llega un correo), puede agregar sus propias notas y fotos, y toca **Confirmo que la revisé**. Te llega un correo cuando confirma.
+5. Una inspección confirmada ya no se puede cambiar ni borrar. Si necesitas corregirla, toca **Reabrir para cambiarla**; el inquilino tendrá que confirmarla otra vez.
+6. En la inspección de **salida**, cada área muestra **Así estaba al entrar**, con las fotos y notas de la entrada, para comparar.
+7. **Imprimir o guardar PDF** te da una copia con todas las fotos.
+
+Las fotos son privadas: solo las ven Arso Group y ese inquilino.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).

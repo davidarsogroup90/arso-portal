@@ -35,6 +35,19 @@
       aceptoFirma: 'Acepto firmar este contrato de forma electrónica. Mi firma electrónica vale igual que una firma a mano.',
       firmarBtn: 'Firmar contrato', firmando: 'Firmando…', faltaNombre: 'Escribe tu nombre completo.', faltaFirma: 'Dibuja tu firma.',
       faltaAcepto: 'Marca la casilla para aceptar.', yaFirmaste: 'Firmaste tu contrato', yaFirmasteTexto: 'Arso Group ya recibió tu firma. Puedes ver o guardar tu contrato cuando quieras.',
+      insp: {
+        titulo: (tipo) => (tipo === 'salida' ? 'Inspección de salida' : 'Inspección de entrada'),
+        porRevisar: (tipo) => (tipo === 'salida' ? 'Revisa tu inspección de salida' : 'Revisa tu inspección de entrada'),
+        porRevisarTexto: 'Arso Group tomó fotos de cada área de tu vivienda. Revísalas y confírmalo aquí.', revisar: 'Revisar',
+        intro: 'Arso Group revisó la vivienda y tomó estas fotos. Revisa cada área. Si ves algo que no está anotado (una mancha, un golpe, algo que no funciona), escribe una nota y agrega tu foto. Al terminar toca "Confirmo que la revisé".',
+        cond: { bien: 'Bien', detalle: 'Desgaste', dano: 'Daño' }, sinAnotar: 'Sin anotar',
+        tuNota: 'Tu nota (opcional)', notaPh: 'Ej.: la alfombra ya tenía una mancha junto a la ventana.', tusFotos: 'Agregar mis fotos',
+        subiendo: (k, n) => `Subiendo foto ${k} de ${n}…`, quitar: 'Quitar foto', comentario: 'Comentario general (opcional)',
+        confirmar: 'Confirmo que la revisé', confirmarPregunta: '¿Confirmas que revisaste la inspección? Después ya no podrás cambiar tus notas.',
+        confirmada: (f) => `Confirmaste esta inspección el ${f}`.replace(/\.?$/, '.'), gracias: 'Gracias. Arso Group ya recibió tu confirmación.',
+        guardando: 'Guardando…', guardado: 'Guardado ✓', alEntrar: 'Así estaba al entrar', tuyas: 'Tus notas y fotos', imprimir: 'Imprimir o guardar PDF',
+        lista: 'Inspecciones de la vivienda', enviada: 'Por revisar', confirmadaPill: 'Confirmada', fechaLbl: 'Fecha', noSubio: 'No se pudo subir la foto. Intenta otra vez.',
+      },
       sol: {
         verUnidades: '¿Buscas dónde rentar? Ver unidades disponibles', titulo: 'Unidades disponibles', intro: 'Elige una unidad y llena la solicitud. Es gratis y no pedimos tu número de Seguro Social.',
         sinUnidades: 'Por ahora no hay unidades publicadas. Puedes mandar tu solicitud de todos modos y te avisamos cuando haya una.', porMes: '/mes', disponible: 'Disponible desde el',
@@ -74,6 +87,19 @@
       nombreCompleto: 'Your full name', dibujaFirma: 'Sign here with your finger or mouse', borrarFirma: 'Clear signature',
       aceptoFirma: 'I agree to sign this lease electronically. My electronic signature has the same effect as a handwritten signature.',
       firmarBtn: 'Sign lease', firmando: 'Signing…', faltaNombre: 'Type your full name.', faltaFirma: 'Draw your signature.',
+      insp: {
+        titulo: (tipo) => (tipo === 'salida' ? 'Move-out inspection' : 'Move-in inspection'),
+        porRevisar: (tipo) => (tipo === 'salida' ? 'Please review your move-out inspection' : 'Please review your move-in inspection'),
+        porRevisarTexto: 'Arso Group took photos of each area of your home. Review them and confirm here.', revisar: 'Review',
+        intro: 'Arso Group inspected the home and took these photos. Review each area. If you see something that isn\'t noted (a stain, a dent, something that doesn\'t work), write a note and add your photo. When you\'re done, tap "I confirm I reviewed it".',
+        cond: { bien: 'Good', detalle: 'Wear', dano: 'Damage' }, sinAnotar: 'Not rated',
+        tuNota: 'Your note (optional)', notaPh: 'E.g.: the carpet already had a stain by the window.', tusFotos: 'Add my photos',
+        subiendo: (k, n) => `Uploading photo ${k} of ${n}…`, quitar: 'Remove photo', comentario: 'General comment (optional)',
+        confirmar: 'I confirm I reviewed it', confirmarPregunta: 'Do you confirm you reviewed the inspection? You won\'t be able to change your notes afterwards.',
+        confirmada: (f) => `You confirmed this inspection on ${f}`.replace(/\.?$/, '.'), gracias: 'Thank you. Arso Group received your confirmation.',
+        guardando: 'Saving…', guardado: 'Saved ✓', alEntrar: 'How it was at move-in', tuyas: 'Your notes and photos', imprimir: 'Print or save as PDF',
+        lista: 'Home inspections', enviada: 'To review', confirmadaPill: 'Confirmed', fechaLbl: 'Date', noSubio: 'The photo could not be uploaded. Please try again.',
+      },
       sol: {
         verUnidades: 'Looking for a place to rent? See available units', titulo: 'Available units', intro: 'Choose a unit and fill out the application. It\'s free and we don\'t ask for your Social Security number.',
         sinUnidades: 'There are no units listed right now. You can still send your application and we\'ll let you know when one opens up.', porMes: '/month', disponible: 'Available from',
@@ -500,11 +526,11 @@
     return new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo leer la foto'))), 'image/jpeg', 0.85));
   }
   // Ver una foto en grande, con anterior / siguiente.
-  function verFotos(fotos, inicio, titulo) {
+  function verFotos(fotos, inicio, titulo, aUrl = urlFoto) {
     let k = inicio;
     const img = h('img', { alt: titulo, style: 'max-width:100%;max-height:75vh;display:block;margin:0 auto;border-radius:8px' });
     const pie = h('div', { class: 'muted small', style: 'text-align:center' });
-    const mostrar = () => { img.src = urlFoto(fotos[k]); pie.textContent = t('sol').fotoDe(k + 1, fotos.length); };
+    const mostrar = () => { img.src = aUrl(fotos[k]); pie.textContent = t('sol').fotoDe(k + 1, fotos.length); };
     const mover = (d) => { k = (k + d + fotos.length) % fotos.length; mostrar(); };
     const dlg = h('dialog', { class: 'modal', style: 'width:min(1000px,96vw);padding:12px', 'aria-label': titulo });
     const cerrar = () => { dlg.close(); dlg.remove(); };
@@ -527,6 +553,276 @@
         fotos.map((f, k) => h('button', { type: 'button', onclick: () => verFotos(fotos, k, titulo), style: 'flex:none;padding:0;border:0;background:none;cursor:zoom-in;scroll-snap-align:start', 'aria-label': t('sol').fotoDe(k + 1, fotos.length) },
           h('img', { src: urlFoto(f), alt: '', loading: 'lazy', style: 'width:96px;height:72px;object-fit:cover;border-radius:8px;display:block' })))) : null);
   }
+
+  // ---------- Inspecciones de entrada y salida (fotos privadas, carpeta "inspecciones") ----------
+  const AREAS_BASE = ['Entrada y sala', 'Cocina', 'Comedor', 'Recámara 1', 'Recámara 2', 'Baño 1', 'Lavandería', 'Patio / exterior', 'Llaves, controles y medidores'];
+  const nuevaArea = (nombre) => ({ id: crypto.randomUUID().slice(0, 8), nombre, condicion: '', nota: '', fotos: [] });
+  const PILL_COND = { bien: 'terminado', detalle: 'en_proceso', dano: 'urgente' };
+  const normArea = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const rutasInsp = (...lista) => lista.filter(Boolean).flatMap((x) => (x.areas || []).flatMap((a) => [...(a.fotos || []), ...(a.fotos_inq || [])]));
+  async function urlsInsp(rutas) {
+    const unicas = [...new Set(rutas)].filter(Boolean);
+    if (!unicas.length) return {};
+    const { data, error } = await sb.storage.from('inspecciones').createSignedUrls(unicas, 3600);
+    if (error) { console.error(error); return {}; }
+    return Object.fromEntries((data || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+  }
+  // Achica y sube fotos; regresa las rutas. avance(k, n) para mostrar el progreso.
+  async function subirFotosInsp(ins, archivos, avance) {
+    const rutas = [];
+    for (const [k, f] of archivos.entries()) {
+      if (avance) avance(k + 1, archivos.length);
+      let blob;
+      try { blob = await achicarFoto(f); } catch (e) { if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw e; blob = f; }
+      const ruta = `${ins.inquilino_id}/${ins.id}/${crypto.randomUUID()}.jpg`;
+      await q(sb.storage.from('inspecciones').upload(ruta, blob, { contentType: blob.type || 'image/jpeg' }));
+      rutas.push(ruta);
+    }
+    return rutas;
+  }
+  // Miniaturas que se agrandan al tocarlas. quitar(k) agrega un ✕ a cada una.
+  function tiraFotos(fotos, urls, titulo, quitar) {
+    if (!fotos || !fotos.length) return null;
+    const abrir = (k) => verFotos(fotos, k, titulo, (r) => urls[r] || '');
+    return h('div', { class: 'tira' }, fotos.map((f, k) => h('div', { class: 'tira-foto' },
+      h('img', { src: urls[f] || '', alt: t('sol').fotoDe(k + 1, fotos.length), loading: 'lazy', tabindex: '0', role: 'button',
+        onclick: () => abrir(k), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(k); } } }),
+      quitar ? h('button', { type: 'button', class: 'tira-x', 'aria-label': t('insp').quitar, onclick: () => quitar(k) }, '✕') : null)));
+  }
+  // Botón "Agregar fotos": elige varias, las sube y llama listo(rutas).
+  function botonFotosInsp(ins, texto, listo) {
+    const etq = h('span', {}, '📷 ' + texto);
+    const input = h('input', { type: 'file', accept: 'image/*', multiple: true, class: 'oculto-archivo', onchange: async () => {
+      const archivos = [...input.files]; input.value = '';
+      if (!archivos.length) return;
+      input.disabled = true; caja.classList.add('ocupado');
+      try { await listo(await subirFotosInsp(ins, archivos, (k, n) => { etq.textContent = t('insp').subiendo(k, n); })); }
+      catch (e) { console.error(e); alert(t('insp').noSubio); }
+      input.disabled = false; caja.classList.remove('ocupado'); etq.textContent = '📷 ' + texto;
+    } });
+    const caja = h('label', { class: 'btn claro chico no-print', style: 'width:auto;position:relative;cursor:pointer' }, etq, input);
+    return caja;
+  }
+  // Cómo estaba esa área al entrar (para comparar en la de salida).
+  function bloqueEntrada(entrada, area, urls) {
+    if (!entrada) return null;
+    const a = (entrada.areas || []).find((x) => normArea(x.nombre) === normArea(area.nombre));
+    const fotos = a ? [...(a.fotos || []), ...(a.fotos_inq || [])] : [];
+    if (!a || !(fotos.length || a.condicion || a.nota || a.nota_inq)) return null;
+    const ti = t('insp');
+    return h('div', { class: 'antes stack', style: 'gap:6px' },
+      h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('strong', { style: 'font-size:14px' }, `${ti.alEntrar} (${fechaDia(entrada.fecha)})`),
+        a.condicion ? h('span', { class: 'pill ' + PILL_COND[a.condicion] }, ti.cond[a.condicion]) : null),
+      [a.nota, a.nota_inq].filter(Boolean).length ? h('div', { class: 'small', style: 'white-space:pre-wrap' }, [a.nota, a.nota_inq].filter(Boolean).join('\n')) : null,
+      tiraFotos(fotos, urls, a.nombre));
+  }
+  // La inspección de entrada más reciente del inquilino (para comparar con la de salida).
+  async function entradaDe(ins) {
+    if (ins.tipo !== 'salida') return null;
+    const lista = await opcional(sb.from('inspecciones').select('*').eq('inquilino_id', ins.inquilino_id).eq('tipo', 'entrada').order('creado', { ascending: false }).limit(1));
+    return lista[0] || null;
+  }
+
+  async function inqInspeccion(id, vigente) {
+    const ti = t('insp');
+    pinta(h('div', { class: 'wrap' }, encabezadoVolver(ti.titulo('entrada')), h('p', { class: 'cargando' }, '…')));
+    const ins = await q(sb.from('inspecciones').select('*').eq('id', +id).maybeSingle());
+    if (!vigente()) return;
+    if (!ins) { pinta(h('div', { class: 'wrap' }, encabezadoVolver(ti.lista), aviso(t('error'), true))); return; }
+    const entrada = await entradaDe(ins);
+    const urls = await urlsInsp(rutasInsp(ins, entrada));
+    if (!vigente()) return;
+    const abierta = ins.estado === 'enviada';
+    const estadoG = h('span', { class: 'muted small', role: 'status' });
+    const mias = Object.fromEntries(ins.areas.map((a) => [a.id, { nota: a.nota_inq || '', fotos: [...(a.fotos_inq || [])] }]));
+    const comentario = h('textarea', { maxlength: '4000', rows: '3', onchange: () => guardar(false) }, ins.comentario_inquilino || '');
+    let cadena = Promise.resolve();
+    const guardar = (confirmar) => (cadena = cadena.then(async () => {
+      estadoG.textContent = ti.guardando;
+      try { await q(sb.rpc('inspeccion_inquilino', { p_id: ins.id, p_notas: mias, p_comentario: comentario.value.trim(), p_confirmar: !!confirmar })); estadoG.textContent = ti.guardado; return true; }
+      catch (e) { console.error(e); estadoG.textContent = ''; alert(t('error')); return false; }
+    }));
+
+    function tarjeta(a) {
+      const mia = mias[a.id];
+      const zonaMia = h('div', { class: 'stack', style: 'gap:8px' });
+      const pintarMia = async () => {
+        const faltan = mia.fotos.filter((f) => !urls[f]);
+        if (faltan.length) Object.assign(urls, await urlsInsp(faltan));
+        zonaMia.replaceChildren(...[
+          h('label', { class: 'campo' }, ti.tuNota, h('textarea', { maxlength: '2000', rows: '2', placeholder: ti.notaPh, onchange: (e) => { mia.nota = e.target.value.trim(); guardar(false); } }, mia.nota)),
+          tiraFotos(mia.fotos, urls, a.nombre, (k) => { mia.fotos.splice(k, 1); guardar(false); pintarMia(); }),
+          mia.fotos.length < 10 ? h('div', {}, botonFotosInsp(ins, ti.tusFotos, async (rutas) => { mia.fotos.push(...rutas.slice(0, 10 - mia.fotos.length)); await guardar(false); pintarMia(); })) : null,
+        ].filter(Boolean));
+      };
+      if (abierta) pintarMia();
+      const yaMias = !abierta && (a.nota_inq || (a.fotos_inq || []).length) ? h('div', { class: 'stack', style: 'gap:6px;border-top:1px solid var(--linea, #E6E3DB);padding-top:10px' },
+        h('strong', { style: 'font-size:14px' }, ti.tuyas), a.nota_inq ? h('div', { style: 'white-space:pre-wrap' }, a.nota_inq) : null, tiraFotos(a.fotos_inq || [], urls, a.nombre)) : null;
+      return h('section', { class: 'card stack area-insp', style: 'gap:10px' },
+        h('div', { class: 'row between', style: 'gap:8px' }, h('h2', { style: 'margin:0;font-size:18px' }, a.nombre),
+          h('span', { class: 'pill ' + (PILL_COND[a.condicion] || 'nuevo') }, a.condicion ? ti.cond[a.condicion] : ti.sinAnotar)),
+        a.nota ? h('div', { style: 'white-space:pre-wrap' }, a.nota) : null,
+        tiraFotos(a.fotos || [], urls, a.nombre),
+        bloqueEntrada(entrada, a, urls),
+        abierta ? zonaMia : yaMias);
+    }
+
+    const final = abierta
+      ? h('section', { class: 'card stack no-print', style: 'gap:14px' },
+        h('label', { class: 'campo' }, ti.comentario, comentario),
+        h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+          if (!confirm(ti.confirmarPregunta)) return;
+          e.target.disabled = true;
+          if (await guardar(true)) {
+            pinta(h('div', { class: 'wrap' }, encabezadoVolver(ti.titulo(ins.tipo)),
+              h('div', { class: 'ok' }, h('div', { class: 'circ' }, icono('check', '#23502A', 30)), h('h1', { style: 'font-size:22px' }, ti.confirmadaPill),
+                h('p', { class: 'muted', style: 'margin:0' }, ti.gracias), h('a', { class: 'btn', href: '#', style: 'margin-top:12px' }, t('alInicio')))));
+          } else e.target.disabled = false;
+        } }, ti.confirmar), estadoG)
+      : h('div', { class: 'stack', style: 'gap:10px' },
+        aviso(ti.confirmada(fechaHora(ins.confirmada))),
+        ins.comentario_inquilino ? h('section', { class: 'card' }, h('strong', {}, ti.comentario.replace(/ \(.*\)/, '')), h('p', { style: 'white-space:pre-wrap;margin:6px 0 0' }, ins.comentario_inquilino)) : null,
+        botonImprimir(ti.imprimir));
+
+    pinta(h('div', { class: 'wrap' }, encabezadoVolver(ti.titulo(ins.tipo)),
+      h('main', { class: 'stack' },
+        h('div', { class: 'muted' }, [st.yo.propiedad, `${ti.fechaLbl}: ${fechaDia(ins.fecha)}`].filter(Boolean).join(' · ')),
+        abierta ? h('p', { style: 'margin:0' }, ti.intro) : null,
+        ins.notas ? h('section', { class: 'card', style: 'white-space:pre-wrap' }, ins.notas) : null,
+        ins.areas.map(tarjeta), final)));
+  }
+
+  // Lista y botones en la página del inquilino (administrador).
+  function seccionInspecciones(inq, lista) {
+    const nueva = async (tipo, boton) => {
+      boton.disabled = true;
+      try {
+        let nombres = AREAS_BASE;
+        if (tipo === 'salida') { const ent = lista.find((x) => x.tipo === 'entrada'); if (ent && ent.areas.length) nombres = ent.areas.map((a) => a.nombre); }
+        const fila = await q(sb.from('inspecciones').insert({ inquilino_id: inq.id, tipo, fecha: hoyISO(), areas: nombres.map(nuevaArea) }).select().single());
+        location.hash = '#inspeccion/' + fila.id;
+      } catch (e) { console.error(e); boton.disabled = false; alert(/inspecciones|PGRST205|42P01/.test(JSON.stringify(e) + e) ? 'Falta correr supabase/inspecciones.sql en Supabase.' : 'No se pudo crear la inspección.'); }
+    };
+    const pillEstado = (e) => h('span', { class: 'pill ' + ({ borrador: 'nuevo', enviada: 'en_proceso', confirmada: 'terminado' })[e] }, ({ borrador: 'Borrador', enviada: 'Esperando al inquilino', confirmada: 'Confirmada' })[e]);
+    const b1 = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: () => nueva('entrada', b1) }, '+ Entrada');
+    const b2 = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: () => nueva('salida', b2) }, '+ Salida');
+    return h('section', { class: 'card' },
+      h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:8px' }, h('h2', {}, 'Inspecciones (move-in / move-out)'), h('div', { class: 'row', style: 'gap:8px' }, b1, b2)),
+      h('div', { class: 'lista' }, lista.length ? lista.map((x) => h('a', { href: '#inspeccion/' + x.id, class: 'row between', style: 'color:inherit;font-weight:400' },
+        h('span', {}, T.es.insp.titulo(x.tipo), h('span', { class: 'muted small' }, ` · ${fechaDia(x.fecha)} · ${x.areas.reduce((n, a) => n + (a.fotos || []).length + (a.fotos_inq || []).length, 0)} fotos`)), pillEstado(x.estado)))
+        : h('div', { class: 'muted' }, 'Todavía no hay inspecciones. Al entregar o recibir la vivienda, toca + Entrada o + Salida y toma fotos de cada área.')));
+  }
+
+  async function admInspeccion(id, vigente) {
+    const ti = T.es.insp;
+    pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const ins = await q(sb.from('inspecciones').select('*').eq('id', +id).maybeSingle());
+    if (!vigente()) return;
+    if (!ins) { pinta(paginaAdmin('inquilinos', aviso('No se encontró esa inspección.', true))); return; }
+    const [inq, entrada] = await Promise.all([q(sb.from('inquilinos').select('id,nombre,propiedad,email').eq('id', ins.inquilino_id).maybeSingle()), entradaDe(ins)]);
+    const urls = await urlsInsp(rutasInsp(ins, entrada));
+    if (!vigente()) return;
+    const editable = ins.estado !== 'confirmada';
+    const estadoG = h('span', { class: 'muted small', role: 'status' });
+    let cadena = Promise.resolve();
+    const guardar = () => (cadena = cadena.then(async () => {
+      estadoG.textContent = 'Guardando…';
+      try { await q(sb.from('inspecciones').update({ areas: ins.areas, fecha: ins.fecha, notas: ins.notas }).eq('id', ins.id)); estadoG.textContent = 'Guardado ✓'; return true; }
+      catch (e) { console.error(e); estadoG.textContent = ''; alert('No se pudo guardar. ' + (e.message || '')); return false; }
+    }));
+    const borrarArchivos = (rutas) => rutas.length && sb.storage.from('inspecciones').remove(rutas).catch((e) => console.error(e));
+
+    const areasCaja = h('div', { class: 'stack' });
+    function tarjeta(a) {
+      const caja = h('section', { class: 'card stack area-insp', style: 'gap:10px' });
+      const repintar = () => { const n = tarjeta(a); caja.replaceWith(n); };
+      const condBtn = (c) => h('button', { type: 'button', class: 'cond' + (a.condicion === c ? ' activo ' + PILL_COND[c] : ''), 'aria-pressed': String(a.condicion === c),
+        onclick: () => { a.condicion = a.condicion === c ? '' : c; guardar(); repintar(); } }, ti.cond[c]);
+      const delInq = (a.nota_inq || (a.fotos_inq || []).length) ? h('div', { class: 'stack', style: 'gap:6px;border-top:1px solid #E6E3DB;padding-top:10px' },
+        h('strong', { style: 'font-size:14px' }, `${inq ? inq.nombre.split(' ')[0] : 'El inquilino'} anotó:`), a.nota_inq ? h('div', { style: 'white-space:pre-wrap' }, a.nota_inq) : null, tiraFotos(a.fotos_inq || [], urls, a.nombre)) : null;
+      if (!editable) {
+        caja.append(...[h('div', { class: 'row between' }, h('h2', { style: 'margin:0;font-size:18px' }, a.nombre), h('span', { class: 'pill ' + (PILL_COND[a.condicion] || 'nuevo') }, a.condicion ? ti.cond[a.condicion] : ti.sinAnotar)),
+          a.nota ? h('div', { style: 'white-space:pre-wrap' }, a.nota) : null, tiraFotos(a.fotos, urls, a.nombre), bloqueEntrada(entrada, a, urls), delInq].filter(Boolean));
+        return caja;
+      }
+      const nombre = h('input', { type: 'text', value: a.nombre, maxlength: '80', 'aria-label': 'Nombre del área', style: 'font-weight:600;font-size:17px;flex:1;min-width:0', onchange: () => { a.nombre = nombre.value.trim() || a.nombre; guardar(); } });
+      const nota = h('textarea', { rows: '2', maxlength: '2000', placeholder: 'Notas (ej.: rayón en la puerta del clóset, alfombra limpia)', onchange: () => { a.nota = nota.value.trim(); guardar(); } }, a.nota || '');
+      caja.append(...[
+        h('div', { class: 'row', style: 'gap:8px' }, nombre,
+          h('button', { type: 'button', class: 'link small', style: 'color:var(--bad);white-space:nowrap', onclick: async () => {
+            if ((a.fotos.length || (a.fotos_inq || []).length) && !confirm(`¿Quitar "${a.nombre}" y sus fotos?`)) return;
+            ins.areas = ins.areas.filter((x) => x !== a); caja.remove();
+            if (await guardar()) borrarArchivos(a.fotos);
+          } }, 'Quitar área')),
+        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, ['bien', 'detalle', 'dano'].map(condBtn)),
+        nota,
+        tiraFotos(a.fotos, urls, a.nombre, async (k) => { const [r] = a.fotos.splice(k, 1); repintar(); if (await guardar()) borrarArchivos([r]); }),
+        a.fotos.length < 30 ? h('div', {}, botonFotosInsp(ins, a.fotos.length ? 'Agregar más fotos' : 'Agregar fotos', async (rutas) => {
+          a.fotos.push(...rutas); Object.assign(urls, await urlsInsp(rutas)); await guardar(); repintar();
+        })) : null,
+        bloqueEntrada(entrada, a, urls), delInq].filter(Boolean));
+      return caja;
+    }
+    areasCaja.append(...ins.areas.map(tarjeta));
+
+    const nuevaAreaIn = h('input', { type: 'text', placeholder: 'Ej.: Recámara 3, Garaje, Alberca', maxlength: '80' });
+    const agregarArea = h('form', { class: 'row no-print', style: 'gap:8px', onsubmit: (e) => {
+      e.preventDefault(); const n = nuevaAreaIn.value.trim(); if (!n) return;
+      const a = nuevaArea(n); ins.areas.push(a); areasCaja.append(tarjeta(a)); nuevaAreaIn.value = ''; guardar();
+    } }, nuevaAreaIn, h('button', { class: 'btn chico', style: 'width:auto;white-space:nowrap' }, '+ Agregar área'));
+
+    const cambiarEstado = async (estado, boton) => {
+      boton.disabled = true;
+      await cadena;
+      try { await q(sb.from('inspecciones').update({ estado }).eq('id', ins.id)); render(); }
+      catch (e) { console.error(e); boton.disabled = false; alert('No se pudo cambiar. ' + (e.message || '')); }
+    };
+    const fotosTotal = ins.areas.reduce((n, a) => n + a.fotos.length, 0);
+    const acciones = [];
+    if (ins.estado === 'borrador') {
+      const b = h('button', { class: 'btn chico', type: 'button', style: 'width:auto', onclick: () => {
+        const total = ins.areas.reduce((n, a) => n + a.fotos.length, 0);
+        if (!total && !confirm('Todavía no hay fotos. ¿Enviarla de todos modos?')) return;
+        if (confirm(`${inq ? inq.nombre : 'El inquilino'} la verá en el portal (y le llegará un correo) para revisarla, agregar sus notas y confirmar. ¿Enviar?`)) cambiarEstado('enviada', b);
+      } }, 'Enviar al inquilino para que la revise');
+      acciones.push(b);
+    } else if (ins.estado === 'enviada') {
+      const b = h('button', { class: 'link small', type: 'button', onclick: () => cambiarEstado('borrador', b) }, 'Regresar a borrador (el inquilino deja de verla)');
+      acciones.push(b);
+    } else {
+      const b = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: () => { if (confirm('Al reabrirla podrás cambiarla y el inquilino tendrá que confirmarla otra vez. ¿Reabrir?')) cambiarEstado('enviada', b); } }, 'Reabrir para cambiarla');
+      acciones.push(b);
+    }
+    acciones.push(botonImprimir('Imprimir o guardar PDF'));
+    if (editable) {
+      const b = h('button', { class: 'link small', type: 'button', style: 'color:var(--bad)', onclick: async () => {
+        if (!confirm('¿Borrar esta inspección y todas sus fotos? No se puede deshacer.')) return;
+        b.disabled = true; await cadena;
+        try { await q(sb.from('inspecciones').delete().eq('id', ins.id)); borrarArchivos(rutasInsp(ins)); location.hash = '#inquilino/' + ins.inquilino_id; }
+        catch (e) { console.error(e); b.disabled = false; alert('No se pudo borrar. ' + (e.message || '')); }
+      } }, 'Borrar inspección');
+      acciones.push(b);
+    }
+    const estadoTxt = { borrador: 'Borrador: el inquilino todavía no la ve.', enviada: `Enviada${ins.enviada ? ' el ' + fechaHora(ins.enviada).replace(/\.$/, '') : ''}. Esperando que ${inq ? inq.nombre.split(' ')[0] : 'el inquilino'} la revise y confirme.`,
+      confirmada: `Confirmada por ${inq ? inq.nombre : 'el inquilino'}${ins.confirmada ? ' el ' + fechaHora(ins.confirmada).replace(/\.$/, '') : ''}.` }[ins.estado];
+
+    pinta(paginaAdmin('inquilinos',
+      h('div', { class: 'stack', style: 'gap:4px' }, inq ? h('a', { href: '#inquilino/' + inq.id, class: 'no-print' }, '‹ ' + inq.nombre) : null,
+        h('h1', {}, ti.titulo(ins.tipo)), h('div', { class: 'muted' }, [inq && inq.nombre, inq && inq.propiedad].filter(Boolean).join(' · '))),
+      h('section', { class: 'card stack', style: 'gap:12px' },
+        aviso(estadoTxt),
+        ins.comentario_inquilino ? h('div', {}, h('strong', {}, 'Comentario del inquilino: '), h('span', { style: 'white-space:pre-wrap' }, ins.comentario_inquilino)) : null,
+        h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap;align-items:end' },
+          h('label', { class: 'campo', style: 'max-width:200px' }, 'Fecha', editable ? h('input', { type: 'date', value: ins.fecha, onchange: (e) => { if (e.target.value) { ins.fecha = e.target.value; guardar(); } } }) : h('div', {}, fechaDia(ins.fecha))),
+          estadoG),
+        editable ? h('label', { class: 'campo' }, 'Notas generales (opcional)', h('textarea', { rows: '2', maxlength: '4000', placeholder: 'Ej.: Se entregan 2 llaves y 1 control del garaje. Medidor de luz: 12345.', onchange: (e) => { ins.notas = e.target.value.trim(); guardar(); } }, ins.notas || ''))
+          : (ins.notas ? h('div', { style: 'white-space:pre-wrap' }, ins.notas) : null),
+        h('div', { class: 'row no-print', style: 'gap:14px;flex-wrap:wrap' }, acciones),
+        editable && !fotosTotal ? h('p', { class: 'muted small no-print', style: 'margin:0' }, 'Desde el celular, "Agregar fotos" abre la cámara o tus fotos. Las fotos se guardan solas.') : null),
+      ins.tipo === 'salida' && !entrada ? aviso('No hay inspección de entrada de este inquilino para comparar.') : null,
+      areasCaja, editable ? agregarArea : null));
+  }
+
 
   async function pantallaSolicitud(idVacante, vigente) {
     const S = t('sol');
@@ -635,6 +931,7 @@
     if (r === 'reportar') return inqReportar();
     if (r === 'mensajes') return inqMensajes(vigente);
     if (r.startsWith('contrato/')) return inqContrato(r.slice(9), vigente);
+    if (r.startsWith('inspeccion/')) return inqInspeccion(r.slice(11), vigente);
     return inqInicio(vigente);
   }
 
@@ -656,8 +953,9 @@
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', yo.id).order('creado', { ascending: false }).limit(5)),
       opcional(sb.from('documentos').select('id,nombre,es_contrato,archivo,creado').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
     ]);
-    const [urls, contratos] = await Promise.all([enlacesDocs(docs),
-      opcional(sb.from('contratos').select('id,titulo,estado,firmado').eq('inquilino_id', yo.id).order('creado', { ascending: false }))]);
+    const [urls, contratos, inspecciones] = await Promise.all([enlacesDocs(docs),
+      opcional(sb.from('contratos').select('id,titulo,estado,firmado').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
+      opcional(sb.from('inspecciones').select('id,tipo,fecha,estado,confirmada').eq('inquilino_id', yo.id).order('creado', { ascending: false }))]);
     if (!vigente()) return;
     const porFirmar = contratos.filter((c) => c.estado === 'enviado');
     const firmados = contratos.filter((c) => c.estado === 'firmado');
@@ -703,10 +1001,19 @@
           h('div', { class: 'row', style: 'gap:10px' }, icono('doc', '#3B7A44'), h('div', { style: 'font-weight:600;font-size:17px' }, t('porFirmar'))),
           h('div', { class: 'muted', style: 'margin:0' }, `${c.titulo}. ${t('porFirmarTexto')}`),
           h('a', { class: 'btn', href: '#contrato/' + c.id }, t('leerFirmar')))),
+        inspecciones.filter((x) => x.estado === 'enviada').map((x) => h('section', { class: 'card stack', style: 'gap:10px;border:2px solid #3B7A44' },
+          h('div', { class: 'row', style: 'gap:10px' }, icono('camara', '#3B7A44'), h('div', { style: 'font-weight:600;font-size:17px' }, t('insp').porRevisar(x.tipo))),
+          h('div', { class: 'muted' }, t('insp').porRevisarTexto),
+          h('a', { class: 'btn', href: '#inspeccion/' + x.id }, t('insp').revisar))),
         tarjeta,
         h('a', { class: 'accion', href: '#reportar' }, icono('llave', '#3B7A44'), h('span', { class: 'txt' }, t('reportar')), icono('flecha', '#5A6270', 20)),
         h('a', { class: 'accion', href: '#mensajes' }, icono('chat', '#3B7A44'), h('span', { class: 'txt' }, t('mensaje')), icono('flecha', '#5A6270', 20)),
         seccionContrato(yo, docs, urls, firmados),
+        inspecciones.some((x) => x.estado === 'confirmada') ? h('section', {}, h('h2', {}, t('insp').lista),
+          h('div', { class: 'card lista', style: 'padding:4px 16px' }, inspecciones.filter((x) => x.estado === 'confirmada').map((x) => h('div', { class: 'row between' },
+            h('div', { class: 'row', style: 'min-width:0;gap:10px' }, icono('camara', '#3B7A44', 22),
+              h('div', {}, h('div', { style: 'font-weight:500' }, t('insp').titulo(x.tipo)), h('div', { class: 'muted small' }, fechaDia(x.fecha)))),
+            h('a', { class: 'btn chico claro', href: '#inspeccion/' + x.id, style: 'width:auto' }, t('ver')))))) : null,
         h('section', {}, h('h2', {}, t('misReportes')),
           h('div', { class: 'card lista', style: 'padding:4px 16px' },
             reportes.length ? reportes.map((r) => h('div', { class: 'row between' },
@@ -855,6 +1162,7 @@
     if (r.startsWith('contrato/')) return admContrato(r.slice(9), vigente);
     if (r.startsWith('inquilino/')) return admInquilino(r.slice(10), vigente);
     if (r.startsWith('reporte/')) return admReporte(r.slice(8), vigente);
+    if (r.startsWith('inspeccion/')) return admInspeccion(r.slice(11), vigente);
     return admResumen(vigente);
   }
 
@@ -1353,13 +1661,14 @@
 
   async function admInquilino(id, vigente) {
     pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
-    const [inq, reps, pagos, docs, props, contratos] = await Promise.all([
+    const [inq, reps, pagos, docs, props, contratos, inspecciones] = await Promise.all([
       q(sb.from('inquilinos').select('*').eq('id', id).maybeSingle()),
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', id).order('creado', { ascending: false }).limit(20)),
       q(sb.from('pagos').select('*').eq('inquilino_id', id).gte('mes', hace12()).order('mes', { ascending: false })),
       opcional(sb.from('documentos').select('*').eq('inquilino_id', id).order('creado', { ascending: false })),
       listaPropiedades(),
       opcional(sb.from('contratos').select('id,titulo,estado,creado,firmado').eq('inquilino_id', id).order('creado', { ascending: false })),
+      opcional(sb.from('inspecciones').select('id,tipo,fecha,estado,areas,creado').eq('inquilino_id', id).order('creado', { ascending: false })),
     ]);
     const urls = await enlacesDocs(docs);
     if (!vigente()) return;
@@ -1369,6 +1678,7 @@
       h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Contratos'), h('a', { class: 'btn chico', href: '#contrato-nuevo/' + inq.id }, 'Crear contrato')),
         h('div', { class: 'lista' }, contratos.length ? contratos.map(filaContrato) : h('div', { class: 'muted' }, 'Todavía no hay contratos.'))),
       admDocumentos(inq, docs, urls),
+      seccionInspecciones(inq, inspecciones),
       h('section', { class: 'card' }, h('h2', {}, 'Reportes'), h('div', { class: 'lista' }, reps.length ? reps.map((r) => h('a', { href: '#reporte/' + r.id, class: 'row between', style: 'color:inherit;font-weight:400' },
         h('span', { style: 'overflow-wrap:anywhere' }, r.urgente ? h('span', { class: 'urg' }, 'Urgente · ') : null, r.descripcion.slice(0, 60), h('span', { class: 'muted small' }, ' · ' + fecha(r.creado))),
         h('span', { class: 'pill ' + r.estado }, T.es.estados[r.estado]))) : h('div', { class: 'muted' }, 'Sin reportes.'))),
