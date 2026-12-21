@@ -73,6 +73,12 @@ create table if not exists public.solicitudes (
   creado             timestamptz not null default now()
 );
 create index if not exists solicitudes_creado_idx on public.solicitudes (creado desc);
+-- Historial de desalojos: lo que contesta el solicitante y lo que revisa Arso Group.
+alter table public.solicitudes add column if not exists desalojo_previo boolean;
+alter table public.solicitudes add column if not exists desalojo_explicacion text not null default '' check (length(desalojo_explicacion) <= 1000);
+alter table public.solicitudes add column if not exists revision_desalojo text not null default '' check (revision_desalojo in ('', 'limpio', 'encontrado'));
+alter table public.solicitudes add column if not exists revision_nota text not null default '' check (length(revision_nota) <= 2000);
+alter table public.solicitudes add column if not exists revision_fecha date;
 
 alter table public.solicitudes enable row level security;
 -- Cualquiera puede mandar una solicitud nueva (sin poder leer ninguna).
@@ -80,6 +86,7 @@ drop policy if exists sol_mandar on public.solicitudes;
 create policy sol_mandar on public.solicitudes for insert to anon, authenticated
   with check (
     estado = 'nueva' and notas = ''
+    and revision_desalojo = '' and revision_nota = '' and revision_fecha is null
     and creado between now() - interval '5 minutes' and now() + interval '5 minutes'
     and not exists (select 1 from unnest(documentos) d where d not like id::text || '/%' or d like '%..%')
   );
@@ -153,6 +160,8 @@ begin
                  || 'Teléfono: ' || new.telefono || E'\nCorreo: ' || new.email
                  || coalesce(E'\nIngreso mensual: $' || to_char(new.ingreso_mensual, 'FM999,999,990.00'), '')
                  || E'\nDocumentos: ' || cardinality(new.documentos)
+                 || case when new.desalojo_previo then E'\n⚠️ Dice que SÍ ha tenido un desalojo: ' || new.desalojo_explicacion
+                         when new.desalojo_previo is false then E'\nDesalojos previos: dice que no' else '' end
                  || E'\n\nVer la solicitud: ' || enlace));
 
   if coalesce(trim(rem), '') <> ''

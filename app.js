@@ -60,9 +60,9 @@
         empleo: 'Empleo e ingresos', empleador: 'Dónde trabajas', puesto: 'Puesto', tiempoEmpleo: 'Cuánto tiempo llevas ahí', ingreso: 'Ingreso mensual del hogar, antes de impuestos ($)',
         vivienda: 'Dónde vives ahora', domicilio: 'Dirección actual', arrendador: 'Nombre de tu arrendador actual', telArrendador: 'Teléfono de tu arrendador', tiempoDomicilio: 'Cuánto tiempo llevas ahí', motivo: 'Por qué te mudas',
         refs: 'Referencias personales (nombre y teléfono)', comentarios: 'Comentarios (opcional)', docs: 'Documentos', idDoc: 'Foto de tu identificación (licencia, pasaporte o ID)', ingresosDoc: 'Comprobantes de ingreso: talones de pago o carta de empleo (puedes elegir varios)',
-        docsNota: 'Los documentos se guardan en privado. Solo Arso Group los ve. Máximo 10 MB cada uno.', acepto: 'Confirmo que la información es verdadera y autorizo a Arso Group a verificarla con mi empleo, mi arrendador y mis referencias.',
+        docsNota: 'Los documentos se guardan en privado. Solo Arso Group los ve. Máximo 10 MB cada uno.', acepto: 'Confirmo que la información es verdadera y autorizo a Arso Group a verificarla con mi empleo, mi arrendador y mis referencias, y a revisar registros públicos de la corte, incluyendo desalojos.',
         enviar: 'Mandar solicitud', enviando: 'Mandando…', subiendo: (a, b) => `Subiendo documentos (${a} de ${b})…`, gracias: '¡Gracias! Recibimos tu solicitud', graciasTexto: 'La vamos a revisar y te contactaremos pronto por teléfono o correo.',
-        archivoGrande: (n) => `"${n}" pesa más de 10 MB. Elige otro archivo.`, muchos: 'Puedes subir máximo 8 archivos.', faltaId: 'Sube la foto de tu identificación.', obligatorio: 'obligatorio',
+        archivoGrande: (n) => `"${n}" pesa más de 10 MB. Elige otro archivo.`, muchos: 'Puedes subir máximo 8 archivos.', faltaId: 'Sube la foto de tu identificación.', historial: 'Historial de renta', desalojoPregunta: '¿Te han desalojado (eviction) o demandado por no pagar renta en los últimos 7 años?', no: 'No', si: 'Sí', desalojoExplica: 'Cuéntanos qué pasó y cuándo', faltaDesalojo: 'Contesta la pregunta sobre desalojos.', obligatorio: 'obligatorio',
       },
       totalPendiente: 'Total pendiente', recibo: 'Recibo PDF', abonado: 'Ya abonaste', abono: 'Abono', pagoDel: 'Pago del', cargoAtraso: 'Cargo por atraso', alCorriente: 'Estás al corriente con tu renta',
       subeDiario: (n) => `El cargo sube ${n} cada día hasta que recibamos tu pago.`, incluyeCargo: (n) => `incluye ${n} de cargo por atraso`,
@@ -116,9 +116,9 @@
         empleo: 'Employment and income', empleador: 'Employer', puesto: 'Position', tiempoEmpleo: 'How long you\'ve worked there', ingreso: 'Monthly household income, before taxes ($)',
         vivienda: 'Where you live now', domicilio: 'Current address', arrendador: 'Current landlord\'s name', telArrendador: 'Landlord\'s phone', tiempoDomicilio: 'How long you\'ve lived there', motivo: 'Why you\'re moving',
         refs: 'Personal references (name and phone)', comentarios: 'Comments (optional)', docs: 'Documents', idDoc: 'Photo of your ID (driver\'s license, passport or ID card)', ingresosDoc: 'Proof of income: pay stubs or employment letter (you can choose several)',
-        docsNota: 'Documents are stored privately. Only Arso Group can see them. 10 MB max each.', acepto: 'I confirm this information is true and I authorize Arso Group to verify it with my employer, landlord and references.',
+        docsNota: 'Documents are stored privately. Only Arso Group can see them. 10 MB max each.', acepto: 'I confirm this information is true and I authorize Arso Group to verify it with my employer, landlord and references, and to review public court records, including evictions.',
         enviar: 'Send application', enviando: 'Sending…', subiendo: (a, b) => `Uploading documents (${a} of ${b})…`, gracias: 'Thank you! We received your application', graciasTexto: 'We will review it and contact you soon by phone or email.',
-        archivoGrande: (n) => `"${n}" is larger than 10 MB. Choose another file.`, muchos: 'You can upload up to 8 files.', faltaId: 'Upload a photo of your ID.', obligatorio: 'required',
+        archivoGrande: (n) => `"${n}" is larger than 10 MB. Choose another file.`, muchos: 'You can upload up to 8 files.', faltaId: 'Upload a photo of your ID.', historial: 'Rental history', desalojoPregunta: 'Have you been evicted or sued for unpaid rent in the last 7 years?', no: 'No', si: 'Yes', desalojoExplica: 'Tell us what happened and when', faltaDesalojo: 'Please answer the eviction question.', obligatorio: 'required',
       },
       totalPendiente: 'Total due', recibo: 'PDF receipt', abonado: 'Already paid', abono: 'Partial payment', pagoDel: 'Payment on', cargoAtraso: 'Late fee', alCorriente: 'Your rent is up to date',
       subeDiario: (n) => `The fee goes up ${n} each day until we receive your payment.`, incluyeCargo: (n) => `includes ${n} late fee`,
@@ -850,6 +850,12 @@
       arrendador_actual: inp('text', { maxlength: '200' }), tel_arrendador: inp('tel', { maxlength: '30' }), tiempo_domicilio: inp('text', { maxlength: '60' }), motivo_mudanza: inp('area', { maxlength: '500' }),
       referencias: inp('area', { maxlength: '1000' }), comentarios: inp('area', { maxlength: '2000' }),
     };
+    const desalojoExp = h('textarea', { maxlength: '1000', style: 'min-height:70px' });
+    const cajaExp = h('label', { class: 'campo', hidden: true }, S.desalojoExplica, desalojoExp);
+    const radioDes = (v, txt) => h('label', { class: 'row', style: 'gap:8px;font-weight:500;min-height:40px' },
+      h('input', { type: 'radio', name: 'desalojo', value: v, style: 'width:20px;height:20px', onchange: () => { cajaExp.hidden = v !== 'si'; } }), txt);
+    const desalojo = h('fieldset', { style: 'border:0;padding:0;margin:0' }, h('legend', { style: 'font-weight:600;margin-bottom:6px' }, S.desalojoPregunta + ' *'),
+      h('div', { class: 'row', style: 'gap:24px' }, radioDes('no', S.no), radioDes('si', S.si)));
     const idDoc = h('input', { type: 'file', accept: 'image/*,application/pdf' });
     const ingDocs = h('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true });
     const acepto = h('input', { type: 'checkbox', required: true, style: 'width:22px;height:22px;flex:none' });
@@ -859,6 +865,8 @@
     const form = h('form', { class: 'stack', onsubmit: async (e) => {
       e.preventDefault(); msg.replaceChildren();
       const archivos = [...(idDoc.files || [])].map((a) => ['id', a]).concat([...(ingDocs.files || [])].map((a) => ['ingreso', a]));
+      const resp = (desalojo.querySelector('input:checked') || {}).value;
+      if (!resp) { msg.append(aviso(S.faltaDesalojo, true)); desalojo.scrollIntoView({ block: 'center' }); return; }
       if (!idDoc.files?.length) { msg.append(aviso(S.faltaId, true)); return; }
       if (archivos.length > 8) { msg.append(aviso(S.muchos, true)); return; }
       const grande = archivos.find(([, a]) => a.size > 10 * 1024 * 1024);
@@ -882,8 +890,14 @@
           mudanza: f.mudanza.value || null, ocupantes: +f.ocupantes.value || null, mascotas: val('mascotas'), empleador: val('empleador'), puesto: val('puesto'), tiempo_empleo: val('tiempo_empleo'),
           ingreso_mensual: f.ingreso_mensual.value === '' ? null : +f.ingreso_mensual.value, domicilio_actual: val('domicilio_actual'), arrendador_actual: val('arrendador_actual'),
           tel_arrendador: val('tel_arrendador'), tiempo_domicilio: val('tiempo_domicilio'), motivo_mudanza: val('motivo_mudanza'), referencias: val('referencias'), comentarios: val('comentarios'),
-          documentos: rutas, idioma: lang === 'en' ? 'en' : 'es', acepto: acepto.checked };
-        const { error } = await sb.from('solicitudes').insert(fila);
+          documentos: rutas, idioma: lang === 'en' ? 'en' : 'es', acepto: acepto.checked,
+          desalojo_previo: resp === 'si', desalojo_explicacion: resp === 'si' ? desalojoExp.value.trim() : '' };
+        let { error } = await sb.from('solicitudes').insert(fila);
+        if (error && /PGRST204|42703/.test(error.code || '')) {   // falta correr solicitudes.sql otra vez: guarda la respuesta en comentarios
+          const { desalojo_previo: dp, desalojo_explicacion: de, ...resto } = fila;
+          resto.comentarios = `[Desalojo previo: ${dp ? 'SÍ' : 'no'}${de ? ' · ' + de : ''}]\n${resto.comentarios}`.slice(0, 2000);
+          ({ error } = await sb.from('solicitudes').insert(resto));
+        }
         if (error) throw error;
         window.scrollTo(0, 0);
         pinta(h('div', { class: 'wrap' }, cabecera, h('main', { class: 'stack', style: 'padding-top:16px' },
@@ -900,6 +914,7 @@
       h('h3', {}, S.tuInfo), campo(S.nombre, f.nombre, 1), campo(t('correo'), f.email, 1), campo(S.telefono, f.telefono, 1), campo(S.mudanza, f.mudanza), campo(S.ocupantes, f.ocupantes, 1), campo(S.mascotas, f.mascotas),
       h('h3', {}, S.empleo), campo(S.empleador, f.empleador), campo(S.puesto, f.puesto), campo(S.tiempoEmpleo, f.tiempo_empleo), campo(S.ingreso, f.ingreso_mensual, 1),
       h('h3', {}, S.vivienda), campo(S.domicilio, f.domicilio_actual), campo(S.arrendador, f.arrendador_actual), campo(S.telArrendador, f.tel_arrendador), campo(S.tiempoDomicilio, f.tiempo_domicilio), campo(S.motivo, f.motivo_mudanza),
+      h('h3', {}, S.historial), desalojo, cajaExp,
       campo(S.refs, f.referencias), campo(S.comentarios, f.comentarios),
       h('h3', {}, S.docs), campo(S.idDoc, idDoc, 1), campo(S.ingresosDoc, ingDocs), h('p', { class: 'muted small', style: 'margin:0' }, S.docsNota),
       h('label', { class: 'row', style: 'align-items:flex-start;gap:10px;font-weight:500' }, acepto, S.acepto),
@@ -1434,10 +1449,52 @@
       h('section', { class: 'card', style: 'padding:0' }, h('h2', { style: 'padding:16px 16px 4px' }, `Solicitudes recibidas${nuevas ? ` · ${nuevas} nueva${nuevas === 1 ? '' : 's'}` : ''}`),
         sols.length ? h('div', { class: 'tabla-box' }, h('table', {},
           h('thead', {}, h('tr', {}, ['Fecha', 'Nombre', 'Unidad', 'Ingreso/mes', 'Personas', 'Estado'].map((x, k) => h('th', { scope: 'col', class: k === 3 || k === 4 ? 'num' : null }, x)))),
-          h('tbody', {}, sols.map((x) => h('tr', {}, h('td', {}, fecha(x.creado)), h('td', {}, h('a', { href: '#solicitud-ver/' + x.id }, x.nombre)), h('td', {}, x.unidad_texto || '—'),
+          h('tbody', {}, sols.map((x) => h('tr', {}, h('td', {}, fecha(x.creado)), h('td', {}, h('a', { href: '#solicitud-ver/' + x.id }, x.nombre), x.revision_desalojo === 'encontrado' || x.desalojo_previo ? h('span', { class: 'pill urgente', style: 'margin-left:8px' }, 'Desalojo') : x.revision_desalojo === 'limpio' ? h('span', { class: 'pill terminado', style: 'margin-left:8px' }, 'Sin desalojos') : null), h('td', {}, x.unidad_texto || '—'),
             h('td', { class: 'num' }, x.ingreso_mensual != null ? dinero(x.ingreso_mensual) : '—'), h('td', { class: 'num' }, x.ocupantes ?? '—'),
             h('td', {}, h('span', { class: 'pill ' + ESTADOS_SOL[x.estado][1] }, ESTADOS_SOL[x.estado][0])))))))
           : h('p', { class: 'muted', style: 'padding:0 16px 16px;margin:0' }, 'Todavía no llega ninguna solicitud.'))));
+  }
+
+  // ---------- Historial de desalojos de un solicitante ----------
+  const CORTES = [
+    ['Cortes de Arizona (búsqueda estatal)', 'https://apps.azcourts.gov/publicaccess/', 'Busca por nombre. Cubre la mayoría de las cortes del estado.'],
+    ['Justice Court del condado de Pima', 'https://www.jp.pima.gov/', 'Tucson y Pima. Busca en "Find My Case".'],
+    ['Justice Courts del condado de Maricopa', 'https://www.justicecourts.maricopa.gov/FindACase/CaseSearch', 'Phoenix y Maricopa.'],
+  ];
+  function seccionDesalojos(sol) {
+    const msg = h('span', { class: 'muted small', role: 'status' });
+    const copiar2 = (texto, etq) => { const b = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: () => copiar(texto, b) }, etq); return b; };
+    const resp = sol.desalojo_previo === true ? h('div', { class: 'aviso error' }, h('strong', {}, 'Dice que SÍ ha tenido un desalojo. '), sol.desalojo_explicacion || '(no explicó)')
+      : sol.desalojo_previo === false ? h('div', { class: 'aviso' }, 'Dice que NO ha tenido desalojos en los últimos 7 años.')
+      : h('div', { class: 'muted small' }, 'Esta solicitud no tiene la pregunta de desalojos.');
+    const opciones = [['', 'Todavía no reviso'], ['limpio', 'No encontré desalojos'], ['encontrado', 'Encontré un desalojo']];
+    const radios = opciones.map(([v, txt]) => h('label', { class: 'row', style: 'gap:8px;font-weight:500;min-height:36px' },
+      h('input', { type: 'radio', name: 'revision-desalojo', value: v, checked: (sol.revision_desalojo || '') === v, style: 'width:18px;height:18px' }), txt));
+    const nota = h('textarea', { maxlength: '2000', rows: '2', placeholder: 'Ej.: Busqué en Pima y en la estatal: sin casos. / Caso CV2023-1234, 2023, pagado.' }, sol.revision_nota || '');
+    const guardar = h('button', { class: 'btn chico', type: 'button', style: 'width:auto', onclick: async () => {
+      guardar.disabled = true; msg.textContent = '';
+      const v = (radios.map((r) => r.querySelector('input')).find((i) => i.checked) || {}).value || '';
+      try {
+        await q(sb.from('solicitudes').update({ revision_desalojo: v, revision_nota: nota.value.trim(), revision_fecha: v ? hoyISO() : null }).eq('id', sol.id));
+        Object.assign(sol, { revision_desalojo: v }); msg.textContent = 'Guardado ✓';
+      } catch (e) { console.error(e); msg.textContent = /PGRST204|42703/.test(e.code || '') ? 'Falta correr supabase/solicitudes.sql otra vez en Supabase.' : 'No se pudo guardar.'; }
+      guardar.disabled = false;
+    } }, 'Guardar revisión');
+    return h('section', { class: 'card stack', style: 'gap:10px' }, h('h2', { style: 'margin:0' }, 'Historial de desalojos'),
+      resp,
+      h('div', { class: 'stack', style: 'gap:6px' }, h('strong', {}, '1. Búsqueda gratis en la corte'),
+        h('div', { class: 'muted small' }, 'Los desalojos en Arizona se tramitan en las Justice Courts. Copia el nombre y búscalo:'),
+        h('div', {}, copiar2(sol.nombre, 'Copiar nombre')),
+        CORTES.map(([nom, url, nota]) => h('div', {}, h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, nom + ' ↗'), h('div', { class: 'muted small' }, nota))),
+        sol.domicilio_actual ? h('div', { class: 'muted small' }, 'Vive en: ' + sol.domicilio_actual + '. Busca también en el condado donde vive.') : null,
+        h('div', { class: 'muted small' }, 'Ojo: otra persona puede tener el mismo nombre. Confirma con la dirección o con el arrendador anterior antes de decidir.')),
+      h('div', { class: 'stack', style: 'gap:6px' }, h('strong', {}, '2. Reporte completo (desalojos, crédito y antecedentes)'),
+        h('div', { class: 'muted small' }, 'Con TransUnion SmartMove mandas una invitación al correo del solicitante. Él autoriza el reporte y puede pagarlo. Tú recibes el resultado sin ver su SSN.'),
+        h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('a', { class: 'btn chico claro', href: 'https://www.mysmartmove.com/', target: '_blank', rel: 'noopener noreferrer', style: 'width:auto' }, 'Abrir SmartMove ↗'), copiar2(sol.email, 'Copiar su correo'))),
+      h('div', { class: 'stack', style: 'gap:4px' }, h('strong', {}, '3. Anota lo que encontraste'), radios, nota,
+        h('div', { class: 'row', style: 'gap:12px' }, guardar, msg),
+        sol.revision_fecha ? h('div', { class: 'muted small' }, 'Revisado el ' + fechaDia(sol.revision_fecha)) : null),
+      h('div', { class: 'muted small' }, 'Usa los mismos criterios con todos los solicitantes. Si rechazas a alguien por un reporte de screening (como SmartMove), la ley federal (FCRA) te pide mandarle un aviso de "adverse action"; SmartMove te da el formato.'));
   }
 
   async function admSolicitud(id, vigente) {
@@ -1501,6 +1558,7 @@
             sol.referencias ? h('p', { style: 'margin:0;white-space:pre-line' }, sol.referencias) : null,
             sol.comentarios ? h('p', { class: 'muted', style: 'margin:0;white-space:pre-line' }, sol.comentarios) : null) : null),
         h('div', { class: 'stack' },
+          seccionDesalojos(sol),
           h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', {}, 'Documentos'),
             sol.documentos.length ? sol.documentos.map((d) => {
               const nombre = d.split('/').pop().replace(/^\d+-/, '');
@@ -1508,7 +1566,7 @@
               return h('div', { class: 'row between' }, h('div', {}, h('div', { style: 'font-weight:600' }, etq), h('div', { class: 'muted small', style: 'overflow-wrap:anywhere' }, nombre.replace(/^(id|ingreso)-/, ''))),
                 urls[d] ? h('a', { class: 'btn chico claro', href: urls[d], target: '_blank', rel: 'noopener noreferrer' }, 'Abrir') : h('span', { class: 'muted small' }, 'No disponible'));
             }) : h('p', { class: 'muted', style: 'margin:0' }, 'No subió documentos.'),
-            h('p', { class: 'muted small', style: 'margin:0' }, 'Para revisar crédito y antecedentes, mándale una invitación de un servicio de screening (por ejemplo TransUnion SmartMove). El portal no pide SSN.')),
+            h('p', { class: 'muted small', style: 'margin:0' }, 'El portal no pide SSN.')),
           h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', {}, 'Notas internas'), notas,
             h('div', { class: 'row', style: 'gap:12px' }, h('button', { class: 'btn chico', onclick: async () => { notaMsg.textContent = ''; try { await q(sb.from('solicitudes').update({ notas: notas.value.trim() }).eq('id', sol.id)); notaMsg.textContent = 'Guardado ✓'; } catch (e) { console.error(e); notaMsg.textContent = 'No se pudo guardar.'; } } }, 'Guardar notas'), notaMsg)),
           h('button', { class: 'link small', style: 'color:var(--bad);align-self:flex-start', onclick: borrar }, 'Borrar solicitud y documentos')))));

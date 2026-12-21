@@ -135,3 +135,4 @@ label.ocupado { opacity: .6; pointer-events: none; }
 .chip.normal { font-family: inherit; font-size: 14px; padding: 6px 12px; }
 .tabla-e th, .tabla-e td { white-space: nowrap; }
 @media print { .tabla-box { overflow: visible !important; } .tabla-e { font-size: 9pt; } .tiles { display: flex; gap: 8px; } }
+[hidden] { display: none !important; }

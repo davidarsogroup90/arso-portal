@@ -252,6 +252,18 @@ Al agregar o editar una unidad, en **Fotos** toca **Agregar fotos** y elige vari
 
 El enlace **arsotenant.com/#solicitud** muestra todas las unidades disponibles con su portada. La persona toca **Ver fotos y solicitar**, ve todas las fotos (puede agrandarlas) y abajo llena la solicitud, ya ligada a esa unidad. Si ocultas una unidad, desaparece de la lista. Las fotos de las unidades son públicas; no subas fotos con datos personales.
 
+### Historial de desalojos (evictions)
+
+La solicitud pregunta si la persona ha tenido un desalojo o una demanda por renta en los últimos 7 años (y que explique si dice que sí). Lo que contesta llega en el correo de aviso. Si dice que sí, la solicitud se marca con **Desalojo** en la lista.
+
+Para revisarlo, abre la solicitud y ve a **Historial de desalojos**:
+
+1. **Búsqueda gratis en la corte**: toca **Copiar nombre** y búscalo en las cortes de Arizona (estatal, Pima o Maricopa). Ojo: otra persona puede tener el mismo nombre; confírmalo con la dirección o con el arrendador anterior.
+2. **Reporte completo**: con **TransUnion SmartMove** le mandas una invitación a su correo (**Copiar su correo**). La persona autoriza el reporte y lo puede pagar. Incluye desalojos, crédito y antecedentes, y tú no ves su SSN.
+3. Anota lo que encontraste (**No encontré desalojos** o **Encontré un desalojo**, más una nota) y toca **Guardar revisión**. En la lista aparece **Sin desalojos** o **Desalojo**.
+
+Usa los mismos criterios con todos. Si rechazas a alguien por un reporte de screening, la ley federal (FCRA) te pide mandarle un aviso de "adverse action"; SmartMove te da el formato.
+
 El portal **no pide SSN** ni cobra cuota. Para revisar crédito y antecedentes usa un servicio de screening (por ejemplo TransUnion SmartMove). Cuando ya no necesites una solicitud, bórrala con **Borrar solicitud y documentos**.
 
 ## Inspecciones de entrada y salida (move-in / move-out)
