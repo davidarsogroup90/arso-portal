@@ -1301,6 +1301,7 @@
       }) : [h('p', { class: 'muted', style: 'text-align:center' }, t('sinMensajes'))]));
       lista.lastElementChild?.scrollIntoView({ block: 'end' });
       if (soyAdmin && msgs.some((m) => !m.de_admin && !m.leido)) {
+        st.cuentas = null;
         await sb.from('mensajes').update({ leido: true }).eq('inquilino_id', inquilinoId).eq('de_admin', false).eq('leido', false);
       }
     }
@@ -1348,12 +1349,52 @@
     return admResumen(vigente);
   }
 
-  function barraAdmin(activa, nuevos) {
-    const tab = (href, txt, clave, extra) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, extra || null);
-    return h('header', { class: 'top oscuro' },
-      h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#mantenimiento', 'Mantenimiento', 'mantenimiento'), tab('#avisos', 'Avisos', 'avisos'), tab('#servicios', 'Servicios', 'servicios'), tab('#gastos', 'Gastos', 'gastos'), tab('#impuestos', 'Impuestos', 'impuestos'), tab('#solicitudes', 'Solicitudes', 'solicitudes'))),
-      h('div', { class: 'row', style: 'gap:16px' }, h('a', { href: '#clave', class: 'link', style: 'color:inherit;white-space:nowrap' }, 'Contraseña'), h('button', { class: 'link', onclick: salir }, 'Salir')));
+  // Menú de administración: 4 grupos arriba y las páginas del grupo abajo. En el celular, botón Menú.
+  const MENU = [
+    { clave: 'resumen', txt: 'Resumen', href: '#', paginas: [] },
+    { clave: 'dinero', txt: 'Dinero', paginas: [['#servicios', 'Servicios', 'servicios'], ['#gastos', 'Gastos', 'gastos'], ['#impuestos', 'Impuestos', 'impuestos']] },
+    { clave: 'gente', txt: 'Inquilinos', paginas: [['#inquilinos', 'Inquilinos', 'inquilinos'], ['#contratos', 'Contratos', 'contratos'], ['#avisos', 'Avisos', 'avisos']] },
+    { clave: 'casas', txt: 'Propiedades', paginas: [['#propiedades', 'Propiedades', 'propiedades'], ['#mantenimiento', 'Mantenimiento', 'mantenimiento'], ['#solicitudes', 'Solicitudes', 'solicitudes']] },
+  ];
+  // Números en el menú: mensajes sin leer y reportes nuevos (Resumen), solicitudes nuevas. Se guardan 20 segundos.
+  async function contarPendientes() {
+    if (st.cuentas && Date.now() - st.cuentas.t < 20000) return st.cuentas;
+    const [m, r, sl] = await Promise.all([
+      opcional(sb.from('mensajes').select('id').eq('de_admin', false).eq('leido', false).limit(100)),
+      opcional(sb.from('reportes').select('id').eq('estado', 'nuevo').limit(100)),
+      opcional(sb.from('solicitudes').select('id').eq('estado', 'nueva').limit(100))]);
+    st.cuentas = { t: Date.now(), resumen: m.length + r.length, solicitudes: sl.length, casas: sl.length };
+    return st.cuentas;
+  }
+  function barraAdmin(activa) {
+    const grupo = MENU.find((g) => g.clave === activa || g.paginas.some((p) => p[2] === activa)) || null;
+    const insignias = [];
+    const insignia = (clave) => { const b = h('span', { class: 'badge', hidden: true, 'data-clave': clave }); insignias.push(b); return b; };
+    const hrefGrupo = (g) => g.href || g.paginas[0][0];
+    const principal = h('nav', { class: 'tabs grupos', 'aria-label': 'Secciones' }, MENU.map((g) =>
+      h('a', { href: hrefGrupo(g), 'aria-current': grupo === g ? 'page' : null }, g.txt, insignia(g.clave))));
+    const panel = h('div', { class: 'menu-panel', hidden: true, id: 'menu-panel' },
+      MENU.map((g) => h('div', { class: 'menu-grupo' },
+        g.paginas.length ? h('div', { class: 'menu-titulo' }, g.txt) : null,
+        (g.paginas.length ? g.paginas : [[g.href, g.txt, g.clave]]).map(([href, txt, clave]) =>
+          h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, insignia(clave))))),
+      h('div', { class: 'menu-grupo' }, h('a', { href: '#clave', 'aria-current': activa === '' && ruta() === 'clave' ? 'page' : null }, 'Mi contraseña'),
+        h('button', { class: 'link', type: 'button', onclick: salir }, 'Salir')));
+    const botonMenu = h('button', { class: 'boton-menu', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'menu-panel', onclick: () => {
+      const abrir = panel.hidden; panel.hidden = !abrir; botonMenu.setAttribute('aria-expanded', String(abrir));
+    } }, h('span', { class: 'hamb', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), 'Menú', insignia('total'));
+    const sub = grupo && grupo.paginas.length ? h('nav', { class: 'subtabs', 'aria-label': grupo.txt },
+      h('div', { class: 'subtabs-in' }, grupo.paginas.map(([href, txt, clave]) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, insignia(clave))))) : null;
+    contarPendientes().then((c) => {
+      const total = (c.resumen || 0) + (c.solicitudes || 0);
+      for (const b of insignias) { const n = b.dataset.clave === 'total' ? total : c[b.dataset.clave] || 0; b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; }
+    }).catch(console.error);
+    return h('div', { class: 'barra-admin' },
+      h('header', { class: 'top oscuro' },
+        h('div', { class: 'row', style: 'gap:24px;min-width:0' }, h('a', { href: '#', 'aria-label': 'Resumen' }, marca('claro')), principal),
+        h('div', { class: 'row acciones-admin', style: 'gap:16px' }, h('a', { href: '#clave', class: 'link', style: 'color:inherit;white-space:nowrap' }, 'Contraseña'), h('button', { class: 'link', onclick: salir }, 'Salir')),
+        botonMenu),
+      panel, sub);
   }
   const paginaAdmin = (activa, ...contenido) => h('div', {}, barraAdmin(activa), h('main', { class: 'wrap ancho stack', style: 'padding-top:24px' }, ...contenido));
 
@@ -2054,6 +2095,7 @@
       await q(sb.from('solicitudes').delete().eq('id', sol.id));
       location.hash = '#solicitudes';
     };
+    if (sol.estado === 'nueva') st.cuentas = null;
     if (sol.estado === 'nueva') sb.from('solicitudes').update({ estado: 'revisando' }).eq('id', sol.id).then(() => {});
     const est = sol.estado === 'nueva' ? 'revisando' : sol.estado;
     const tel = (n) => (n ? h('a', { href: 'tel:' + n.replace(/[^0-9+]/g, '') }, n) : null);

@@ -79,6 +79,15 @@ Con esos dos datos yo completo el archivo `config.js`.
 
 ## Uso diario
 
+**El menú:** arriba hay 4 grupos. Al tocar uno, abajo aparecen sus páginas:
+
+- **Resumen:** pagos del mes, reportes, mensajes y lo que toca hacer.
+- **Dinero:** Servicios, Gastos, Impuestos.
+- **Inquilinos:** Inquilinos, Contratos, Avisos.
+- **Propiedades:** Propiedades, Mantenimiento, Solicitudes (también las unidades disponibles).
+
+Los números amarillos avisan lo pendiente: en **Resumen**, mensajes sin leer y reportes nuevos; en **Propiedades › Solicitudes**, solicitudes nuevas. En el celular, toca **Menú** para ver todo.
+
 **Agregar a un inquilino:** ve a **Inquilinos › Agregar inquilino** y llena nombre, correo, propiedad, renta y día de pago. Luego mándale la dirección del portal y dile que entre con ese correo.
 
 **Enlace para pagar (opcional):** si cobras con Stripe, crea un "Payment Link" por el monto de la renta y pégalo en el campo **Enlace para pagar** del inquilino. El botón "Pagar renta" lo abrirá. Si lo dejas vacío, el inquilino verá: "Paga como siempre lo haces".
