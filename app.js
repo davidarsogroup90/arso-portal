@@ -35,6 +35,10 @@
       aceptoFirma: 'Acepto firmar este contrato de forma electrónica. Mi firma electrónica vale igual que una firma a mano.',
       firmarBtn: 'Firmar contrato', firmando: 'Firmando…', faltaNombre: 'Escribe tu nombre completo.', faltaFirma: 'Dibuja tu firma.',
       faltaAcepto: 'Marca la casilla para aceptar.', yaFirmaste: 'Firmaste tu contrato', yaFirmasteTexto: 'Arso Group ya recibió tu firma. Puedes ver o guardar tu contrato cuando quieras.',
+      dep: {
+        titulo: 'Tu depósito', recibido: 'recibido el', liquidacion: 'Liquidación de tu depósito', aDevolver: 'A devolverte', debes: 'Saldo a tu cargo',
+        descuentos: 'Descuentos', devuelto: (f, m) => `Devuelto el ${f}${m ? ' por ' + m : ''}.`, pdf: 'Descargar PDF',
+      },
       insp: {
         titulo: (tipo) => (tipo === 'salida' ? 'Inspección de salida' : 'Inspección de entrada'),
         porRevisar: (tipo) => (tipo === 'salida' ? 'Revisa tu inspección de salida' : 'Revisa tu inspección de entrada'),
@@ -87,6 +91,10 @@
       nombreCompleto: 'Your full name', dibujaFirma: 'Sign here with your finger or mouse', borrarFirma: 'Clear signature',
       aceptoFirma: 'I agree to sign this lease electronically. My electronic signature has the same effect as a handwritten signature.',
       firmarBtn: 'Sign lease', firmando: 'Signing…', faltaNombre: 'Type your full name.', faltaFirma: 'Draw your signature.',
+      dep: {
+        titulo: 'Your deposit', recibido: 'received on', liquidacion: 'Your deposit statement', aDevolver: 'Refund due to you', debes: 'Balance you owe',
+        descuentos: 'Deductions', devuelto: (f, m) => `Refunded on ${f}${m ? ' via ' + m : ''}.`, pdf: 'Download PDF',
+      },
       insp: {
         titulo: (tipo) => (tipo === 'salida' ? 'Move-out inspection' : 'Move-in inspection'),
         porRevisar: (tipo) => (tipo === 'salida' ? 'Please review your move-out inspection' : 'Please review your move-in inspection'),
@@ -953,9 +961,11 @@
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', yo.id).order('creado', { ascending: false }).limit(5)),
       opcional(sb.from('documentos').select('id,nombre,es_contrato,archivo,creado').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
     ]);
-    const [urls, contratos, inspecciones] = await Promise.all([enlacesDocs(docs),
+    const [urls, contratos, inspecciones, deps, cierres] = await Promise.all([enlacesDocs(docs),
       opcional(sb.from('contratos').select('id,titulo,estado,firmado').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
-      opcional(sb.from('inspecciones').select('id,tipo,fecha,estado,confirmada').eq('inquilino_id', yo.id).order('creado', { ascending: false }))]);
+      opcional(sb.from('inspecciones').select('id,tipo,fecha,estado,confirmada').eq('inquilino_id', yo.id).order('creado', { ascending: false })),
+      opcional(sb.from('depositos').select('*').eq('inquilino_id', yo.id).order('recibido')),
+      opcional(sb.from('deposito_cierres').select('*').eq('inquilino_id', yo.id))]);
     if (!vigente()) return;
     const porFirmar = contratos.filter((c) => c.estado === 'enviado');
     const firmados = contratos.filter((c) => c.estado === 'firmado');
@@ -1009,6 +1019,7 @@
         h('a', { class: 'accion', href: '#reportar' }, icono('llave', '#3B7A44'), h('span', { class: 'txt' }, t('reportar')), icono('flecha', '#5A6270', 20)),
         h('a', { class: 'accion', href: '#mensajes' }, icono('chat', '#3B7A44'), h('span', { class: 'txt' }, t('mensaje')), icono('flecha', '#5A6270', 20)),
         seccionContrato(yo, docs, urls, firmados),
+        seccionDepositoInq(yo, deps, cierres[0]),
         inspecciones.some((x) => x.estado === 'confirmada') ? h('section', {}, h('h2', {}, t('insp').lista),
           h('div', { class: 'card lista', style: 'padding:4px 16px' }, inspecciones.filter((x) => x.estado === 'confirmada').map((x) => h('div', { class: 'row between' },
             h('div', { class: 'row', style: 'min-width:0;gap:10px' }, icono('camara', '#3B7A44', 22),
@@ -1027,6 +1038,24 @@
                 botonRecibo(g, yo, pagos, t('recibo'))),
               h('span', { style: 'font-variant-numeric:tabular-nums' }, dinero(g.monto) + ' ✓')))
               : h('div', { class: 'muted' }, t('sinPagos')))))));
+  }
+
+  function seccionDepositoInq(yo, deps, cierre) {
+    if (!deps.length) return null;
+    const td = t('dep');
+    const partes = deps.map((d) => h('div', { class: 'row between' },
+      h('div', {}, h('div', { style: 'font-weight:500' }, d.concepto), h('div', { class: 'muted small' }, `${td.recibido} ${fechaDia(d.recibido)}`)), h('span', {}, dinero(d.monto))));
+    if (cierre) {
+      const saldo = r2(totalDep(deps) - totalDesc(cierre));
+      const b = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: () => descargarDeposito(yo, deps, cierre, b) }, td.pdf);
+      partes.push(h('div', { class: 'stack', style: 'gap:6px;padding:12px 0' },
+        h('div', { style: 'font-weight:600' }, td.liquidacion),
+        (cierre.descuentos || []).map((d) => h('div', { class: 'row between small' }, h('span', {}, d.concepto), h('span', {}, '− ' + dinero(d.monto)))),
+        h('div', { class: 'row between' }, h('strong', {}, saldo >= 0 ? td.aDevolver : td.debes), h('strong', {}, dinero(Math.abs(saldo)))),
+        cierre.devuelto_fecha && saldo > 0 ? h('div', { class: 'muted small' }, td.devuelto(fechaDia(cierre.devuelto_fecha), cierre.metodo)) : null,
+        h('div', {}, b)));
+    }
+    return h('section', {}, h('h2', {}, td.titulo), h('div', { class: 'card lista', style: 'padding:4px 16px' }, partes));
   }
 
   function seccionContrato(yo, docs, urls, firmados = []) {
@@ -1163,6 +1192,7 @@
     if (r.startsWith('inquilino/')) return admInquilino(r.slice(10), vigente);
     if (r.startsWith('reporte/')) return admReporte(r.slice(8), vigente);
     if (r.startsWith('inspeccion/')) return admInspeccion(r.slice(11), vigente);
+    if (r.startsWith('deposito/')) return admDeposito(r.slice(9), vigente);
     return admResumen(vigente);
   }
 
@@ -1483,15 +1513,239 @@
           h('button', { class: 'link small', style: 'color:var(--bad);align-self:flex-start', onclick: borrar }, 'Borrar solicitud y documentos')))));
   }
 
+  // ---------- Depósitos en garantía ----------
+  function diasHabiles(d, n) { let x = d, k = 0; while (k < n) { x = sumaDias(x, 1); const w = new Date(x + 'T12:00:00').getDay(); if (w !== 0 && w !== 6) k++; } return x; }
+  const plazoDeposito = (salida) => diasHabiles(salida, 14);   // Arizona: 14 días hábiles
+  const totalDep = (deps) => r2(deps.reduce((a, d) => a + (+d.monto || 0), 0));
+  const totalDesc = (c) => r2(((c && c.descuentos) || []).reduce((a, d) => a + (+d.monto || 0), 0));
+  const METODOS = ['Cheque', 'Zelle', 'Transferencia', 'Efectivo', 'Otro'];
+
+  async function depositoPDF(inq, deps, cierre) {
+    const verde = '0.231 0.478 0.267', tinta = '0.11 0.141 0.188', gris = '0.42 0.45 0.5', rojo = '0.635 0.204 0.11';
+    let k = '';
+    const txt = (x, y, str, tam = 11, negrita = false, color = tinta) => { k += `BT ${color} rg /${negrita ? 'F2' : 'F1'} ${tam} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td ${pdfTexto(str)} Tj ET\n`; };
+    const der = (x, y, str, tam, negrita, color) => txt(x - anchoTexto(str, tam, negrita), y, str, tam, negrita, color);
+    const linea = (x1, y1, x2, y2, grosor = 0.8, color = '0.85 0.85 0.83') => { k += `${color} RG ${grosor} w ${x1} ${y1} m ${x2} ${y2} l S\n`; };
+    const caja = (x, y, w, hh, color) => { k += `${color} rg ${x} ${y} ${w} ${hh} re f\n`; };
+    const dos = (d) => { const f = new Date(d + 'T12:00:00'); return `${f.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  ${f.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}`; };
+    const corta = (s, max) => { s = String(s || ''); while (s.length > 1 && anchoTexto(s, 11) > max) s = s.slice(0, -2) + '…'; return s; };
+    const logo = await logoJPEG();
+    if (logo) { const alto = 46, ancho = logo.ancho * alto / logo.alto; k += `q ${ancho.toFixed(2)} 0 0 ${alto} 56 700 cm /Im1 Do Q\n`; }
+    else txt(56, 715, C.empresa, 22, true);
+    der(556, 730, 'LIQUIDACIÓN DE DEPÓSITO', 16, true);
+    der(556, 714, 'Security deposit statement', 11, false, gris);
+    der(556, 698, cierre.estado === 'cerrado' ? 'Final' : 'Borrador / Draft', 10, true, cierre.estado === 'cerrado' ? verde : rojo);
+    linea(56, 684, 556, 684, 1.2, verde);
+    const fila = (y, es, en, valor) => { txt(56, y, es, 10, true); txt(56, y - 12, en, 9, false, gris); txt(220, y - 5, valor, 11); };
+    fila(656, 'Inquilino', 'Tenant', inq.nombre || '');
+    fila(624, 'Propiedad', 'Property', inq.propiedad || '');
+    fila(592, 'Fecha de salida', 'Move-out date', dos(cierre.salida));
+    const n = deps.length + (cierre.descuentos || []).length;
+    const paso = n > 12 ? Math.max(15, Math.floor(300 / n)) : 24;
+    let y = 548;
+    const encabezado = (es, en) => { caja(56, y - 8, 500, 22, '0.965 0.961 0.945'); txt(66, y, `${es} / ${en}`, 10, true); y -= paso + 6; };
+    const renglon = (concepto, monto, color = tinta) => { txt(66, y, corta(concepto, 360), 11); der(546, y, monto, 11, false, color); linea(56, y - 7, 556, y - 7); y -= paso; };
+    encabezado('Depósitos recibidos', 'Deposits received');
+    for (const d of deps) renglon(`${d.concepto} · ${fechaCorta(d.recibido)}`, dinero(d.monto));
+    if (!deps.length) renglon('—', dinero(0));
+    txt(66, y + 2, 'Total', 11, true); der(546, y + 2, dinero(totalDep(deps)), 11, true); y -= paso + 4;
+    encabezado('Descuentos', 'Deductions');
+    for (const d of cierre.descuentos || []) renglon(d.concepto, '- ' + dinero(d.monto), rojo);
+    if (!(cierre.descuentos || []).length) renglon('Ninguno / None', dinero(0));
+    txt(66, y + 2, 'Total', 11, true); der(546, y + 2, '- ' + dinero(totalDesc(cierre)), 11, true, rojo); y -= paso + 8;
+    const saldo = r2(totalDep(deps) - totalDesc(cierre));
+    caja(296, y - 14, 260, 32, saldo >= 0 ? verde : rojo);
+    txt(308, y - 1, saldo >= 0 ? 'A DEVOLVER / REFUND DUE' : 'SALDO A CARGO / BALANCE OWED', 10, true, '1 1 1');
+    der(546, y - 2, dinero(Math.abs(saldo)), 13, true, '1 1 1');
+    y -= 46;
+    if (cierre.estado === 'cerrado' && cierre.devuelto_fecha) {
+      const f = new Date(cierre.devuelto_fecha + 'T12:00:00');
+      txt(56, y, `${saldo > 0 ? 'Devuelto' : 'Cerrado'} el ${f.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}${cierre.metodo && saldo > 0 ? ' por ' + cierre.metodo : ''}`, 10, true, verde);
+      txt(56, y - 12, `${saldo > 0 ? 'Refunded' : 'Closed'} on ${f.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}${cierre.metodo && saldo > 0 ? ' via ' + cierre.metodo : ''}`, 9, false, gris);
+      y -= 30;
+    }
+    if (cierre.nota) {
+      txt(56, y, 'Notas / Notes', 10, true); y -= 14;
+      const palabras = cierre.nota.replace(/\s+/g, ' ').split(' '); let ln = '';
+      for (const p of palabras) { if (anchoTexto(ln + ' ' + p, 10) > 490 && ln) { if (y < 90) break; txt(56, y, ln, 10); y -= 13; ln = p; } else ln = ln ? ln + ' ' + p : p; }
+      if (ln && y >= 90) txt(56, y, ln, 10);
+    }
+    linea(56, 70, 556, 70);
+    txt(56, 54, `${C.empresa}${C.telefono ? '  ·  ' + C.telefono : ''}  ·  ${location.hostname || 'arsotenant.com'}`, 9, false, gris);
+    return armarPDF(k, logo);
+  }
+  async function descargarDeposito(inq, deps, cierre, boton) {
+    if (boton) boton.disabled = true;
+    try {
+      const url = URL.createObjectURL(await depositoPDF(inq, deps, cierre));
+      const a = h('a', { href: url, download: `Deposito-${nombreArchivo(inq.nombre)}-${cierre.salida}.pdf` });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { console.error(e); alert(t('error')); }
+    finally { if (boton) boton.disabled = false; }
+  }
+
+  // Tarjeta en la página del inquilino (administrador).
+  function seccionDeposito(inq, deps, cierre) {
+    const msg = h('div');
+    const concepto = h('input', { type: 'text', list: 'tipos-deposito', value: 'Depósito de seguridad', maxlength: '100', required: true });
+    const monto = h('input', { type: 'number', min: '0.01', step: '0.01', required: true, inputmode: 'decimal' });
+    const recibido = h('input', { type: 'date', value: inq.contrato_inicio || hoyISO(), required: true });
+    const form = h('form', { class: 'stack', style: 'gap:10px;margin-top:10px', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      try { await q(sb.from('depositos').insert({ inquilino_id: inq.id, concepto: concepto.value.trim(), monto: +monto.value, recibido: recibido.value })); render(); }
+      catch (err) { console.error(err); msg.append(aviso(/depositos|PGRST205|42P01/.test(JSON.stringify(err) + err) ? 'Falta correr supabase/depositos.sql en Supabase.' : 'No se pudo guardar.', true)); }
+    } },
+      h('datalist', { id: 'tipos-deposito' }, ['Depósito de seguridad', 'Depósito de mascota', 'Depósito de llaves'].map((x) => h('option', { value: x }))),
+      h('div', { class: 'grid', style: 'gap:10px' }, h('label', { class: 'campo' }, 'Concepto', concepto), h('label', { class: 'campo' }, 'Monto ($)', monto)),
+      h('label', { class: 'campo', style: 'max-width:220px' }, 'Fecha en que lo recibiste', recibido),
+      h('button', { class: 'btn chico', style: 'width:auto;align-self:flex-start' }, 'Guardar depósito'), msg);
+    const cerrado = cierre && cierre.estado === 'cerrado';
+    return h('section', { class: 'card' },
+      h('div', { class: 'row between' }, h('h2', {}, 'Depósito'), deps.length ? h('span', { style: 'font-weight:700;font-size:18px' }, dinero(totalDep(deps))) : null),
+      h('div', { class: 'lista' }, deps.length ? deps.map((d) => h('div', { class: 'row between' },
+        h('div', {}, h('div', {}, d.concepto), h('div', { class: 'muted small' }, `recibido el ${fechaDia(d.recibido)}${d.nota ? ' · ' + d.nota : ''}`)),
+        h('div', { class: 'row', style: 'gap:12px' }, h('span', {}, dinero(d.monto)), cerrado ? null : h('button', { class: 'link small', type: 'button', style: 'color:var(--bad)', onclick: async (e) => {
+          if (!confirm(`¿Borrar ${d.concepto} de ${dinero(d.monto)}?`)) return; e.target.disabled = true;
+          try { await q(sb.from('depositos').delete().eq('id', d.id)); render(); } catch (err) { console.error(err); alert('No se pudo borrar.'); e.target.disabled = false; }
+        } }, 'Borrar'))))
+        : h('div', { class: 'muted' }, 'No hay depósito registrado.')),
+      cerrado ? null : h('details', { style: 'margin-top:8px' }, h('summary', { style: 'cursor:pointer;font-weight:600;min-height:32px' }, '+ Registrar depósito'), form),
+      h('div', { class: 'row', style: 'margin-top:12px;gap:12px;flex-wrap:wrap' },
+        cierre ? h('a', { class: 'btn chico claro', href: '#deposito/' + inq.id, style: 'width:auto' }, cerrado ? 'Ver liquidación' : 'Seguir con la liquidación')
+          : h('a', { class: 'btn chico claro', href: '#deposito/' + inq.id, style: 'width:auto' }, 'Liquidar depósito (al mudarse)'),
+        cierre ? h('span', { class: 'pill ' + (cerrado ? 'terminado' : 'en_proceso') }, cerrado ? 'Liquidado' : `Devolver antes del ${fechaCorta(plazoDeposito(cierre.salida))}`) : null));
+  }
+
+  async function admDeposito(id, vigente) {
+    pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [inq, deps, guardado, pagos, insps] = await Promise.all([
+      q(sb.from('inquilinos').select('*').eq('id', id).maybeSingle()),
+      opcional(sb.from('depositos').select('*').eq('inquilino_id', id).order('recibido')),
+      opcional(sb.from('deposito_cierres').select('*').eq('inquilino_id', id)),
+      q(sb.from('pagos').select('*').eq('inquilino_id', id).gte('mes', hace12())),
+      opcional(sb.from('inspecciones').select('id,tipo,fecha,estado').eq('inquilino_id', id).order('creado', { ascending: false })),
+    ]);
+    if (!vigente()) return;
+    if (!inq) { pinta(paginaAdmin('inquilinos', aviso('No se encontró ese inquilino.', true))); return; }
+    const hoy = hoyISO();
+    const c = guardado[0] ? { ...guardado[0], descuentos: [...(guardado[0].descuentos || [])] }
+      : { inquilino_id: id, salida: inq.contrato_fin && inq.contrato_fin <= hoy ? inq.contrato_fin : hoy, descuentos: [], nota: '', estado: 'borrador', metodo: '', devuelto_fecha: null };
+    const nuevo = !guardado[0];
+    const cerrado = c.estado === 'cerrado';
+    const msg = h('div');
+    const guardar = async (extra = {}) => {
+      const datos = { inquilino_id: id, salida: c.salida, nota: c.nota, descuentos: c.descuentos.filter((d) => d.concepto.trim() || +d.monto).map((d) => ({ concepto: d.concepto.trim() || 'Descuento', monto: r2(+d.monto || 0) })), ...extra };
+      await q(nuevo || !guardado[0] ? sb.from('deposito_cierres').insert(datos) : sb.from('deposito_cierres').update({ ...datos, actualizado: new Date().toISOString() }).eq('inquilino_id', id));
+    };
+    const fallar = (e) => { console.error(e); msg.replaceChildren(aviso(/deposito|PGRST205|42P01/.test(JSON.stringify(e) + e) ? 'Falta correr supabase/depositos.sql en Supabase.' : 'No se pudo guardar. ' + (e.message || ''), true)); };
+
+    // Totales en vivo.
+    const tDep = totalDep(deps);
+    const tDesc = h('span'), tSaldo = h('div', { class: 'big' }), etSaldo = h('div', { class: 'muted small' });
+    const recalcular = () => {
+      const desc = totalDesc(c), saldo = r2(tDep - desc);
+      tDesc.textContent = '− ' + dinero(desc);
+      etSaldo.textContent = saldo >= 0 ? 'A devolver al inquilino' : 'El inquilino todavía debe';
+      tSaldo.textContent = dinero(Math.abs(saldo)); tSaldo.style.color = saldo >= 0 ? 'var(--verde-ink)' : 'var(--bad)';
+    };
+    const plazoTxt = h('div');
+    const pintarPlazo = () => {
+      const p = plazoDeposito(c.salida), n = diasHasta(p);
+      plazoTxt.replaceChildren(cerrado ? aviso(`Liquidado${c.devuelto_fecha ? ' el ' + fechaDia(c.devuelto_fecha) : ''}${c.metodo ? ' · ' + c.metodo : ''}.`)
+        : aviso(`Arizona: devuelve el depósito con la lista de descuentos a más tardar el ${fechaDia(p)} (14 días hábiles después de la salida). ${n < 0 ? `Se pasó por ${-n} ${-n === 1 ? 'día' : 'días'}.` : n === 0 ? 'Es hoy.' : `Faltan ${n} ${n === 1 ? 'día' : 'días'}.`}`, n < 3));
+    };
+
+    const filasDesc = h('div', { class: 'stack', style: 'gap:8px' });
+    const pintarDesc = () => {
+      filasDesc.replaceChildren(...(c.descuentos.length ? c.descuentos.map((d, k) => cerrado
+        ? h('div', { class: 'row between' }, h('span', { style: 'overflow-wrap:anywhere' }, d.concepto), h('span', { style: 'color:var(--bad)' }, '− ' + dinero(d.monto)))
+        : h('div', { class: 'row', style: 'gap:8px' },
+          h('input', { type: 'text', value: d.concepto, maxlength: '200', placeholder: 'Ej.: Limpieza de alfombra', 'aria-label': 'Concepto', style: 'flex:1;min-width:0', oninput: (e) => { d.concepto = e.target.value; } }),
+          h('input', { type: 'number', value: d.monto || '', min: '0', step: '0.01', inputmode: 'decimal', placeholder: '0.00', 'aria-label': 'Monto', style: 'width:120px', oninput: (e) => { d.monto = +e.target.value || 0; recalcular(); } }),
+          h('button', { type: 'button', class: 'link', 'aria-label': 'Quitar descuento', style: 'color:var(--bad);min-width:32px', onclick: () => { c.descuentos.splice(k, 1); pintarDesc(); recalcular(); } }, '✕')))
+        : [h('div', { class: 'muted' }, 'Sin descuentos: se devuelve completo.')]));
+    };
+    const agregar = (concepto, monto = 0) => { c.descuentos.push({ concepto, monto }); pintarDesc(); recalcular(); const ins = filasDesc.querySelectorAll('input[type=number]'); if (ins.length) ins[ins.length - 1].focus(); };
+    const debe = deudas(inq, pagos), debeTotal = r2(debe.reduce((a, d) => a + d.total, 0));
+    const rapidos = cerrado ? null : h('div', { class: 'chips' },
+      debeTotal > 0 ? h('button', { type: 'button', class: 'chip normal', onclick: () => agregar(`Renta pendiente: ${debe.map((d) => nombreMes(d.mes)).join(', ')}`, debeTotal) }, `+ Renta pendiente (${dinero(debeTotal)})`) : null,
+      ['Limpieza', 'Reparación de daños', 'Pintura', 'Llaves / controles no devueltos', 'Basura / muebles dejados'].map((x) => h('button', { type: 'button', class: 'chip normal', onclick: () => agregar(x) }, '+ ' + x)),
+      h('button', { type: 'button', class: 'chip normal', onclick: () => agregar('') }, '+ Otro'));
+    const salidaInsp = insps.find((x) => x.tipo === 'salida'), entradaInsp = insps.find((x) => x.tipo === 'entrada');
+
+    const botonGuardar = h('button', { class: 'btn chico', type: 'button', style: 'width:auto', onclick: async () => {
+      botonGuardar.disabled = true; msg.replaceChildren();
+      try { await guardar(); render(); } catch (e) { fallar(e); botonGuardar.disabled = false; }
+    } }, 'Guardar');
+    const botonPDF = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: () => descargarDeposito(inq, deps, { ...c, descuentos: c.descuentos.filter((d) => d.concepto.trim() || +d.monto) }, botonPDF) }, 'Descargar PDF');
+    const botonCerrar = h('button', { class: 'btn chico oro', type: 'button', style: 'width:auto', onclick: () => {
+      const saldo = r2(tDep - totalDesc(c));
+      const fechaIn = h('input', { type: 'date', value: hoyISO(), required: true });
+      const metodo = h('select', {}, METODOS.map((m) => h('option', { value: m }, m)));
+      const dlg = h('dialog', { class: 'modal' });
+      const cerrar = () => { dlg.close(); dlg.remove(); };
+      dlg.append(h('form', { class: 'stack', style: 'gap:14px', onsubmit: async (e) => {
+        e.preventDefault();
+        try { await guardar({ estado: 'cerrado', devuelto_fecha: fechaIn.value, metodo: saldo > 0 ? metodo.value : '' }); cerrar(); render(); }
+        catch (err) { cerrar(); fallar(err); }
+      } },
+        h('h2', { style: 'margin:0' }, saldo > 0 ? `Devolver ${dinero(saldo)}` : 'Cerrar la liquidación'),
+        h('p', { class: 'muted', style: 'margin:0' }, saldo > 0 ? 'Anota cuándo y cómo le devolviste el dinero.' : saldo < 0 ? `El depósito no alcanza: el inquilino todavía debe ${dinero(-saldo)}.` : 'El depósito se usó completo en los descuentos.'),
+        h('label', { class: 'campo' }, saldo > 0 ? 'Fecha en que lo devolviste' : 'Fecha', fechaIn),
+        saldo > 0 ? h('label', { class: 'campo' }, 'Cómo lo devolviste', metodo) : null,
+        h('p', { class: 'muted small', style: 'margin:0' }, 'El inquilino podrá ver la liquidación y descargar el PDF en su portal mientras su cuenta esté activa. Descarga el PDF para mandárselo por correo o con el cheque.'),
+        h('div', { class: 'row', style: 'gap:10px' }, h('button', { class: 'btn chico', style: 'width:auto' }, 'Listo'), h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: cerrar }, 'Cancelar'))));
+      document.body.append(dlg); dlg.showModal();
+    } }, 'Marcar como devuelto');
+    const botonReabrir = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: async () => {
+      if (!confirm('¿Reabrir la liquidación para cambiarla? El inquilino dejará de verla hasta que la cierres otra vez.')) return;
+      botonReabrir.disabled = true;
+      try { await q(sb.from('deposito_cierres').update({ estado: 'borrador', devuelto_fecha: null, metodo: '' }).eq('inquilino_id', id)); render(); } catch (e) { fallar(e); botonReabrir.disabled = false; }
+    } }, 'Reabrir para cambiarla');
+    const botonBorrar = !nuevo && !cerrado ? h('button', { class: 'link small', type: 'button', style: 'color:var(--bad)', onclick: async (e) => {
+      if (!confirm('¿Borrar esta liquidación? Los depósitos registrados no se borran.')) return; e.target.disabled = true;
+      try { await q(sb.from('deposito_cierres').delete().eq('inquilino_id', id)); location.hash = '#inquilino/' + id; } catch (err) { fallar(err); e.target.disabled = false; }
+    } }, 'Borrar liquidación') : null;
+
+    pintarPlazo(); pintarDesc(); recalcular();
+    pinta(paginaAdmin('inquilinos',
+      h('div', { class: 'stack', style: 'gap:4px' }, h('a', { href: '#inquilino/' + inq.id }, '‹ ' + inq.nombre), h('h1', {}, 'Liquidación del depósito'), h('div', { class: 'muted' }, inq.propiedad || '')),
+      plazoTxt,
+      h('div', { class: 'grid', style: 'align-items:start' },
+        h('div', { class: 'stack' },
+          h('section', { class: 'card stack', style: 'gap:10px' },
+            h('label', { class: 'campo', style: 'max-width:220px' }, 'Fecha de salida (entregó la vivienda)', cerrado ? h('div', {}, fechaDia(c.salida))
+              : h('input', { type: 'date', value: c.salida, required: true, onchange: (e) => { if (e.target.value) { c.salida = e.target.value; pintarPlazo(); } } })),
+            salidaInsp || entradaInsp ? h('div', { class: 'small' }, 'Fotos para justificar descuentos: ',
+              salidaInsp ? h('a', { href: '#inspeccion/' + salidaInsp.id }, 'inspección de salida') : null, salidaInsp && entradaInsp ? ' · ' : null,
+              entradaInsp ? h('a', { href: '#inspeccion/' + entradaInsp.id }, 'inspección de entrada') : null)
+              : h('div', { class: 'muted small' }, 'Tip: haz la inspección de salida con fotos para justificar los descuentos.')),
+          h('section', { class: 'card' }, h('h2', {}, 'Depósitos recibidos'),
+            h('div', { class: 'lista' }, deps.length ? deps.map((d) => h('div', { class: 'row between' }, h('div', {}, h('div', {}, d.concepto), h('div', { class: 'muted small' }, 'recibido el ' + fechaDia(d.recibido))), h('span', {}, dinero(d.monto))))
+              : h('div', {}, aviso('No hay depósitos registrados. Regístralo en la página del inquilino, en Depósito.', true)))),
+          h('section', { class: 'card stack', style: 'gap:10px' }, h('h2', { style: 'margin:0' }, 'Descuentos'),
+            cerrado ? null : h('p', { class: 'muted small', style: 'margin:0' }, 'Solo daños más allá del desgaste normal, limpieza, renta o cargos pendientes, y lo que diga el contrato.'),
+            filasDesc, rapidos),
+          h('section', { class: 'card' }, h('label', { class: 'campo' }, 'Notas para el inquilino (salen en el PDF)', cerrado ? h('div', { style: 'white-space:pre-wrap' }, c.nota || '—')
+            : h('textarea', { rows: '3', maxlength: '2000', placeholder: 'Ej.: Gracias por cuidar la casa. El cheque va a tu nueva dirección: …', oninput: (e) => { c.nota = e.target.value; } }, c.nota || '')))),
+        h('section', { class: 'card stack', style: 'gap:10px;position:sticky;top:12px' },
+          h('div', { class: 'row between' }, h('span', {}, 'Depósitos'), h('span', {}, dinero(tDep))),
+          h('div', { class: 'row between' }, h('span', {}, 'Descuentos'), h('span', { style: 'color:var(--bad)' }, tDesc)),
+          h('div', { style: 'border-top:1px solid #E6E3DB;padding-top:10px' }, etSaldo, tSaldo),
+          h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, cerrado ? [botonPDF, botonReabrir] : [botonGuardar, botonPDF, botonCerrar]),
+          botonBorrar, msg))));
+  }
+
   async function admResumen(vigente) {
     pinta(paginaAdmin('resumen', h('p', { class: 'cargando' }, 'Cargando…')));
     const mes = mesActual();
-    const [inqs, pagos, reps, msgs, recs] = await Promise.all([
+    const [inqs, pagos, reps, msgs, recs, cierres] = await Promise.all([
       q(sb.from('inquilinos').select('*').eq('activo', true).order('nombre')),
       q(sb.from('pagos').select('*').gte('mes', hace12())),
       q(sb.from('reportes').select('id,inquilino_id,descripcion,urgente,estado,creado').neq('estado', 'terminado').order('urgente', { ascending: false }).order('creado')),
       q(sb.from('mensajes').select('inquilino_id,texto,creado').eq('de_admin', false).eq('leido', false).order('creado', { ascending: false })),
       opcional(sb.from('recordatorios').select('*').order('enviado', { ascending: false }).limit(8)),
+      opcional(sb.from('deposito_cierres').select('inquilino_id,salida,estado,inquilinos(nombre,propiedad)').eq('estado', 'borrador').order('salida')),
     ]);
     if (!vigente()) return;
     const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
@@ -1543,7 +1797,11 @@
           h('div', { class: 'lista' }, porVencer.length ? porVencer.map((i) => h('a', { href: '#inquilino/' + i.id, class: 'row between', style: 'color:inherit;font-weight:400' },
             h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, i.nombre), h('div', { class: 'muted small' }, `${i.propiedad || ''} · termina el ${fechaDia(i.contrato_fin)}`)),
             h('span', { class: 'pill ' + (diasHasta(i.contrato_fin) <= 30 ? 'urgente' : 'pendiente') }, faltan(i.contrato_fin))))
-            : h('div', { class: 'muted' }, 'Ningún contrato termina en los próximos 60 días.')))),
+            : h('div', { class: 'muted' }, 'Ningún contrato termina en los próximos 60 días.'))),
+        cierres.length ? h('section', { class: 'card' }, h('h2', {}, 'Depósitos por devolver'),
+          h('div', { class: 'lista' }, cierres.map((c) => { const p = plazoDeposito(c.salida), n = diasHasta(p); return h('a', { href: '#deposito/' + c.inquilino_id, class: 'row between', style: 'color:inherit;font-weight:400' },
+            h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, c.inquilinos ? c.inquilinos.nombre : '—'), h('div', { class: 'muted small' }, `${(c.inquilinos && c.inquilinos.propiedad) || ''} · salió el ${fechaDia(c.salida)} · devolver antes del ${fechaDia(p)}`)),
+            h('span', { class: 'pill ' + (n <= 3 ? 'urgente' : 'pendiente') }, n < 0 ? 'Vencido' : faltan(p).replace('en ', 'faltan '))); }))) : null),
       h('section', { class: 'card', style: 'padding:0' },
         h('h2', { style: 'padding:16px 16px 4px' }, `Pagos de ${nombreMes(mes)}`),
         h('p', { class: 'muted small', style: 'margin:0;padding:0 16px 8px' }, 'Pendiente incluye rentas de meses anteriores sin pagar, el cargo por atraso de hoy y resta los abonos. Con Registrar pago anotas un pago completo o un abono, y puedes perdonar el cargo.'),
@@ -1661,7 +1919,7 @@
 
   async function admInquilino(id, vigente) {
     pinta(paginaAdmin('inquilinos', h('p', { class: 'cargando' }, 'Cargando…')));
-    const [inq, reps, pagos, docs, props, contratos, inspecciones] = await Promise.all([
+    const [inq, reps, pagos, docs, props, contratos, inspecciones, deps, cierres] = await Promise.all([
       q(sb.from('inquilinos').select('*').eq('id', id).maybeSingle()),
       q(sb.from('reportes').select('id,descripcion,estado,creado,urgente').eq('inquilino_id', id).order('creado', { ascending: false }).limit(20)),
       q(sb.from('pagos').select('*').eq('inquilino_id', id).gte('mes', hace12()).order('mes', { ascending: false })),
@@ -1669,6 +1927,8 @@
       listaPropiedades(),
       opcional(sb.from('contratos').select('id,titulo,estado,creado,firmado').eq('inquilino_id', id).order('creado', { ascending: false })),
       opcional(sb.from('inspecciones').select('id,tipo,fecha,estado,areas,creado').eq('inquilino_id', id).order('creado', { ascending: false })),
+      opcional(sb.from('depositos').select('*').eq('inquilino_id', id).order('recibido')),
+      opcional(sb.from('deposito_cierres').select('*').eq('inquilino_id', id)),
     ]);
     const urls = await enlacesDocs(docs);
     if (!vigente()) return;
@@ -1683,6 +1943,7 @@
         h('span', { style: 'overflow-wrap:anywhere' }, r.urgente ? h('span', { class: 'urg' }, 'Urgente · ') : null, r.descripcion.slice(0, 60), h('span', { class: 'muted small' }, ' · ' + fecha(r.creado))),
         h('span', { class: 'pill ' + r.estado }, T.es.estados[r.estado]))) : h('div', { class: 'muted' }, 'Sin reportes.'))),
       seccionPendiente(inq, pagos),
+      seccionDeposito(inq, deps, cierres[0]),
       h('section', { class: 'card' }, h('h2', {}, 'Pagos registrados'), h('div', { class: 'lista' }, pagos.length ? gruposPagos(pagos).map((g) => h('div', { class: 'row between' },
         h('div', {}, h('div', {}, mesesTexto(g, 'es-MX')),
           h('div', { class: 'muted small' }, `Pago del ${fechaDia(g.fecha)}` + (g.filas.some((f) => f.liquidado === false) ? ' · abono' : '') + (g.cargo ? ` · incluye ${dinero(g.cargo)} de cargo por atraso` : '') + (g.nota ? ` · ${g.nota}` : '')),

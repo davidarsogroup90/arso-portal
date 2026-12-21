@@ -268,6 +268,21 @@ Sirven para tener pruebas con fotos de cómo estaba la vivienda, por ejemplo par
 
 Las fotos son privadas: solo las ven Arso Group y ese inquilino.
 
+## Depósitos
+
+1. En Supabase corre una vez `supabase/depositos.sql`.
+2. Abre al inquilino (**Inquilinos › nombre**). En **Depósito** toca **+ Registrar depósito**: concepto (seguridad, mascota, llaves…), monto y fecha en que lo recibiste. El inquilino lo ve en su portal.
+3. Cuando el inquilino se muda, toca **Liquidar depósito (al mudarse)**:
+   - Pon la **fecha de salida**. El portal te dice la fecha límite para devolverlo: en Arizona son **14 días hábiles** (lunes a viernes) después de que entrega la vivienda.
+   - Agrega los **descuentos** (limpieza, reparaciones, renta pendiente…) con su monto. Usa las fotos de la inspección de salida para justificarlos.
+   - El portal calcula cuánto **devolver** (o cuánto todavía **debe** el inquilino).
+   - **Guardar** deja la liquidación como borrador. Aparece en **Resumen › Depósitos por devolver** con su fecha límite.
+   - **Descargar PDF** te da el estado de cuenta en español e inglés para mandárselo.
+   - **Marcar como devuelto**: anota la fecha y cómo lo devolviste (cheque, Zelle…). El inquilino ve la liquidación en su portal mientras su cuenta siga activa.
+4. Si necesitas corregir una liquidación cerrada, toca **Reabrir para cambiarla**.
+
+La fecha límite es una guía; no es asesoría legal. Revisa tu contrato y la ley de Arizona (A.R.S. 33-1321) si tienes dudas.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).

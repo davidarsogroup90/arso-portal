@@ -132,3 +132,4 @@ label.ocupado { opacity: .6; pointer-events: none; }
   .tira-foto img { width: 150px; height: 112px; }
   .tira-x, .oculto-archivo { display: none !important; }
 }
+.chip.normal { font-family: inherit; font-size: 14px; padding: 6px 12px; }
