@@ -36,6 +36,8 @@
       firmarBtn: 'Firmar contrato', firmando: 'Firmando…', faltaNombre: 'Escribe tu nombre completo.', faltaFirma: 'Dibuja tu firma.',
       faltaAcepto: 'Marca la casilla para aceptar.', yaFirmaste: 'Firmaste tu contrato', yaFirmasteTexto: 'Arso Group ya recibió tu firma. Puedes ver o guardar tu contrato cuando quieras.',
       avisos: { nuevo: 'Aviso nuevo', entendido: 'Entendido', anteriores: 'Avisos anteriores' },
+      serv: { titulo: 'Servicios (agua, luz, gas)', pendiente: 'Tu parte pendiente', pagar: 'Pagar servicios', alCorriente: 'Servicios al corriente', verRecibo: 'Ver el recibo', pagos: 'Pagos de servicios',
+        detalle: (total, pct, vence) => `Recibo de ${total} · tu parte ${pct} · vence el ${vence}` },
       dep: {
         titulo: 'Tu depósito', recibido: 'recibido el', liquidacion: 'Liquidación de tu depósito', aDevolver: 'A devolverte', debes: 'Saldo a tu cargo',
         descuentos: 'Descuentos', devuelto: (f, m) => `Devuelto el ${f}${m ? ' por ' + m : ''}.`, pdf: 'Descargar PDF',
@@ -93,6 +95,8 @@
       aceptoFirma: 'I agree to sign this lease electronically. My electronic signature has the same effect as a handwritten signature.',
       firmarBtn: 'Sign lease', firmando: 'Signing…', faltaNombre: 'Type your full name.', faltaFirma: 'Draw your signature.',
       avisos: { nuevo: 'New notice', entendido: 'Got it', anteriores: 'Past notices' },
+      serv: { titulo: 'Utilities (water, electricity, gas)', pendiente: 'Your share due', pagar: 'Pay utilities', alCorriente: 'Utilities paid up', verRecibo: 'See the bill', pagos: 'Utility payments',
+        detalle: (total, pct, vence) => `Bill of ${total} · your share ${pct} · due ${vence}` },
       dep: {
         titulo: 'Your deposit', recibido: 'received on', liquidacion: 'Your deposit statement', aDevolver: 'Refund due to you', debes: 'Balance you owe',
         descuentos: 'Deductions', devuelto: (f, m) => `Refunded on ${f}${m ? ' via ' + m : ''}.`, pdf: 'Download PDF',
@@ -985,6 +989,10 @@
       opcional(sb.from('deposito_cierres').select('*').eq('inquilino_id', yo.id)),
       opcional(sb.from('anuncios').select('*').gte('creado', new Date(Math.max(Date.now() - 60 * 864e5, (Date.parse(yo.creado) || 0) - 864e5)).toISOString()).order('creado', { ascending: false }).limit(20)),
       opcional(sb.from('anuncio_lecturas').select('anuncio_id').eq('inquilino_id', yo.id))]);
+    const [cobrosServ, pagosServ] = await Promise.all([
+      opcional(sb.from('servicio_cobros').select('*').eq('inquilino_id', yo.id).order('vence', { ascending: false }).limit(60)),
+      opcional(sb.from('servicio_pagos').select('*').eq('inquilino_id', yo.id))]);
+    const urlsServ = await enlacesServ(deudasServicios(cobrosServ, pagosServ));
     if (!vigente()) return;
     const porFirmar = contratos.filter((c) => c.estado === 'enviado');
     const firmados = contratos.filter((c) => c.estado === 'firmado');
@@ -992,7 +1000,7 @@
     const pagado = pagos.some((p) => p.mes === mes && esLiquidado(p));
     const link = linkSeguro(yo.link_pago);
     const debe = deudas(yo, pagos);
-    const botonPagar = () => link ? h('a', { class: 'btn oro', href: link, target: '_blank', rel: 'noopener noreferrer' }, t('pagarRenta'))
+    const botonPagar = (texto = t('pagarRenta')) => link ? h('a', { class: 'btn oro', href: link, target: '_blank', rel: 'noopener noreferrer' }, texto)
       : h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, t('sinLink'));
     const fechaCorta = (d) => fecha(d + 'T12:00:00');
 
@@ -1036,6 +1044,7 @@
           h('div', { class: 'muted' }, t('insp').porRevisarTexto),
           h('a', { class: 'btn', href: '#inspeccion/' + x.id }, t('insp').revisar))),
         tarjeta,
+        seccionServiciosInq(yo, cobrosServ, pagosServ, urlsServ, botonPagar),
         h('a', { class: 'accion', href: '#reportar' }, icono('llave', '#3B7A44'), h('span', { class: 'txt' }, t('reportar')), icono('flecha', '#5A6270', 20)),
         h('a', { class: 'accion', href: '#mensajes' }, icono('chat', '#3B7A44'), h('span', { class: 'txt' }, t('mensaje')), icono('flecha', '#5A6270', 20)),
         seccionContrato(yo, docs, urls, firmados),
@@ -1209,6 +1218,7 @@
     if (r === 'impuestos' || r.startsWith('impuestos/')) return admImpuestos(r.slice(10), vigente);
     if (r === 'avisos') return admAvisos(vigente);
     if (r === 'mantenimiento') return admMantenimiento(vigente);
+    if (r === 'servicios') return admServicios(vigente);
     if (r.startsWith('plantilla/')) return admPlantilla(r.slice(10), vigente);
     if (r.startsWith('contrato-nuevo/')) return admContratoNuevo(r.slice(15), vigente);
     if (r.startsWith('contrato/')) return admContrato(r.slice(9), vigente);
@@ -1223,7 +1233,7 @@
     const tab = (href, txt, clave, extra) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, extra || null);
     return h('header', { class: 'top oscuro' },
       h('div', { class: 'row', style: 'gap:20px;flex-wrap:wrap' }, marca('claro'),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#mantenimiento', 'Mantenimiento', 'mantenimiento'), tab('#avisos', 'Avisos', 'avisos'), tab('#gastos', 'Gastos', 'gastos'), tab('#impuestos', 'Impuestos', 'impuestos'), tab('#solicitudes', 'Solicitudes', 'solicitudes'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Resumen', 'resumen', nuevos ? h('span', { class: 'badge' }, nuevos) : null), tab('#inquilinos', 'Inquilinos', 'inquilinos'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#contratos', 'Contratos', 'contratos'), tab('#mantenimiento', 'Mantenimiento', 'mantenimiento'), tab('#avisos', 'Avisos', 'avisos'), tab('#servicios', 'Servicios', 'servicios'), tab('#gastos', 'Gastos', 'gastos'), tab('#impuestos', 'Impuestos', 'impuestos'), tab('#solicitudes', 'Solicitudes', 'solicitudes'))),
       h('div', { class: 'row', style: 'gap:16px' }, h('a', { href: '#clave', class: 'link', style: 'color:inherit;white-space:nowrap' }, 'Contraseña'), h('button', { class: 'link', onclick: salir }, 'Salir')));
   }
   const paginaAdmin = (activa, ...contenido) => h('div', {}, barraAdmin(activa), h('main', { class: 'wrap ancho stack', style: 'padding-top:24px' }, ...contenido));
@@ -1350,6 +1360,380 @@
     if (g.filas.every((f) => f.grupo)) await q(sb.from('pagos').delete().eq('grupo', g.grupo));
     else await q(sb.from('pagos').delete().in('id', g.filas.map((f) => f.id)));
     return true;
+  }
+
+  // ---------- Servicios compartidos (agua, luz, gas…) ----------
+  // Un recibo se divide: cada inquilino paga su porcentaje (servicio_cobros) y la parte de Arso Group va a Gastos.
+  // Los pagos de servicios van aparte de la renta (servicio_pagos), del cobro más viejo al más nuevo.
+  const SERVICIOS = { agua: ['Agua', 'Water'], luz: ['Luz', 'Electricity'], gas: ['Gas', 'Gas'], basura: ['Basura', 'Trash'], internet: ['Internet', 'Internet'], otro: ['Otro servicio', 'Other utility'] };
+  const SERV_CONFIG = ['agua', 'luz', 'gas', 'basura', 'internet'];
+  const nombreServ = (s, l = lang) => (SERVICIOS[s] || SERVICIOS.otro)[l === 'en' ? 1 : 0];
+  const pctTexto = (n) => `${+(+n).toFixed(2)}%`;
+  const configServ = (inq) => Object.entries((inq && inq.servicios) || {}).filter(([k, v]) => SERVICIOS[k] && +v > 0);
+  const textoConfigServ = (inq) => configServ(inq).map(([k, v]) => `${nombreServ(k, 'es').toLowerCase()} ${pctTexto(v)}`).join(', ');
+  const ordenCobros = (a, b) => a.vence.localeCompare(b.vence) || a.periodo.localeCompare(b.periodo) || (a.id - b.id);
+  // Lo que falta de cada cobro. hasta: solo cuenta pagos registrados hasta ese momento (para recibos).
+  function estadoCobros(cobros, pagosServ, hasta) {
+    const hoy = hoyISO();
+    return cobros.slice().sort(ordenCobros).map((c) => {
+      const pagado = r2(pagosServ.filter((p) => p.cobro_id === c.id && (!hasta || String(p.registrado || '') <= hasta)).reduce((a, p) => a + (+p.monto || 0), 0));
+      const saldo = r2(Math.max(0, +c.monto - pagado));
+      return { ...c, pagado, saldo, atrasado: saldo > 0 && c.vence < hoy };
+    });
+  }
+  const deudasServicios = (cobros, pagosServ) => estadoCobros(cobros, pagosServ).filter((c) => c.saldo > 0.005);
+  const totalServ = (lista) => r2(lista.reduce((a, c) => a + c.saldo, 0));
+  function repartirServicios(pend, monto) {
+    const filas = []; let resto = r2(monto);
+    for (const c of pend) {
+      if (resto <= 0) break;
+      const pago = r2(Math.min(resto, c.saldo));
+      filas.push({ cobro: c, monto: pago, falta: r2(c.saldo - pago) });
+      resto = r2(resto - pago);
+    }
+    return { filas, sobra: resto };
+  }
+  function gruposServ(pagosServ) {
+    const m = new Map();
+    for (const p of pagosServ) { if (!m.has(p.grupo)) m.set(p.grupo, []); m.get(p.grupo).push(p); }
+    return [...m.entries()].map(([grupo, filas]) => ({ grupo, filas, fecha: filas[0].fecha, nota: filas.find((f) => f.nota)?.nota || '',
+      registrado: filas.map((f) => f.registrado || '').sort().pop(), monto: r2(filas.reduce((a, f) => a + (+f.monto || 0), 0)), folio: Math.min(...filas.map((f) => +f.id)) }))
+      .sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.registrado).localeCompare(String(a.registrado)));
+  }
+  const cobroTexto = (c, l = lang) => `${nombreServ(c.servicio, l)} · ${new Date(c.periodo + 'T12:00:00').toLocaleDateString(l === 'en' ? 'en-US' : 'es-MX', { month: 'long', year: 'numeric' })}`;
+  async function enlacesServ(cobros) {
+    const rutas = [...new Set(cobros.map((c) => c.recibo).filter(Boolean))];
+    if (!rutas.length) return {};
+    const { data, error } = await sb.storage.from('servicios').createSignedUrls(rutas, 3600);
+    if (error) { console.error(error); return {}; }
+    return Object.fromEntries((data || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+  }
+
+  // Recibo PDF de un pago de servicios.
+  async function reciboServiciosPDF(g, inq, cobros, pagosServ) {
+    const verde = '0.231 0.478 0.267', tinta = '0.11 0.141 0.188', gris = '0.42 0.45 0.5', rojo = '0.635 0.204 0.11';
+    let k = '';
+    const txt = (x, y, str, tam = 11, negrita = false, color = tinta) => { k += `BT ${color} rg /${negrita ? 'F2' : 'F1'} ${tam} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td ${pdfTexto(str)} Tj ET\n`; };
+    const der = (x, y, str, tam, negrita, color) => txt(x - anchoTexto(str, tam, negrita), y, str, tam, negrita, color);
+    const linea = (x1, y1, x2, y2, grosor = 0.8, color = '0.85 0.85 0.83') => { k += `${color} RG ${grosor} w ${x1} ${y1} m ${x2} ${y2} l S\n`; };
+    const caja = (x, y, w, hh, color) => { k += `${color} rg ${x} ${y} ${w} ${hh} re f\n`; };
+    const folio = 'S-' + String(g.folio).padStart(5, '0');
+    const fp = new Date(g.fecha + 'T12:00:00');
+    const logo = await logoJPEG();
+    if (logo) { const alto = 46, ancho = logo.ancho * alto / logo.alto; k += `q ${ancho.toFixed(2)} 0 0 ${alto} 56 700 cm /Im1 Do Q\n`; }
+    else txt(56, 715, C.empresa, 22, true);
+    der(556, 730, 'RECIBO DE PAGO', 18, true);
+    der(556, 714, 'Utilities payment receipt', 11, false, gris);
+    der(556, 696, `No. ${folio}`, 12, true, verde);
+    linea(56, 680, 556, 680, 1.2, verde);
+    const fila = (y, es, en, valor) => { txt(56, y, es, 10, true); txt(56, y - 12, en, 9, false, gris); txt(220, y - 5, valor, 11); };
+    fila(650, 'Fecha de pago', 'Payment date', `${fp.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}  ·  ${fp.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}`);
+    fila(618, 'Recibido de', 'Received from', inq.nombre || '');
+    fila(586, 'Propiedad', 'Property', inq.propiedad || '');
+    fila(554, 'Concepto', 'For', 'Servicios compartidos  ·  Shared utilities');
+    caja(56, 500, 500, 24, '0.965 0.961 0.945');
+    txt(66, 508, 'Recibo / Bill', 10, true); der(546, 508, 'Monto / Amount', 10, true);
+    let y = 478;
+    const porId = Object.fromEntries(cobros.map((c) => [c.id, c]));
+    for (const f of g.filas) {
+      const c = porId[f.cobro_id];
+      if (!c) continue;
+      txt(66, y, `${cobroTexto(c, 'es')} / ${nombreServ(c.servicio, 'en')}`, 11);
+      txt(66, y - 12, `Recibo ${dinero(c.total)} · parte ${pctTexto(c.porcentaje)} = ${dinero(c.monto)}  ·  Bill ${dinero(c.total)}, share ${pctTexto(c.porcentaje)}`, 9, false, gris);
+      der(546, y - 5, dinero(f.monto), 11);
+      linea(56, y - 20, 556, y - 20); y -= 34;
+    }
+    caja(356, y - 14, 200, 32, verde);
+    txt(368, y - 1, 'TOTAL PAGADO / PAID', 10, true, '1 1 1'); der(546, y - 2, dinero(g.monto), 13, true, '1 1 1');
+    y -= 44;
+    const queda = totalServ(estadoCobros(cobros, pagosServ, g.registrado).filter((c) => c.saldo > 0.005 && c.creado <= (g.registrado || '9')));
+    if (queda > 0) {
+      txt(56, y, 'Saldo pendiente de servicios después de este pago', 10, true, rojo); der(556, y, dinero(queda), 11, true, rojo);
+      txt(56, y - 12, 'Utilities balance after this payment', 9, false, gris); y -= 30;
+    } else { k += `q ${verde} RG 2 w 56 ${y - 6} 112 30 re S Q\n`; txt(68, y + 4, 'PAGADO · PAID', 12, true, verde); y -= 30; }
+    if (g.nota) { txt(56, y - 10, `Nota / Note: ${g.nota}`, 10, false, gris); y -= 18; }
+    txt(56, y - 24, `Este recibo confirma que ${C.empresa} registró este pago.`, 10, false, gris);
+    txt(56, y - 38, `This receipt confirms that ${C.empresa} recorded this payment.`, 10, false, gris);
+    linea(56, 70, 556, 70);
+    txt(56, 54, `${C.empresa}${C.telefono ? '  ·  ' + C.telefono : ''}  ·  ${location.hostname || 'arsotenant.com'}`, 9, false, gris);
+    der(556, 54, `Recibo No. ${folio}`, 9, false, gris);
+    return armarPDF(k, logo);
+  }
+  const botonReciboServ = (g, inq, cobros, pagosServ, texto) => {
+    const b = h('button', { class: 'link small', type: 'button', onclick: async () => {
+      b.disabled = true;
+      try {
+        const url = URL.createObjectURL(await reciboServiciosPDF(g, inq, cobros, pagosServ));
+        const a = h('a', { href: url, download: `Recibo-servicios-S${String(g.folio).padStart(5, '0')}-${g.fecha}.pdf` });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (e) { console.error(e); alert(t('error')); }
+      finally { b.disabled = false; }
+    } }, texto);
+    return b;
+  };
+
+  // Ventana para registrar un pago (o abono) de servicios.
+  function dialogoPagoServicios(inq, cobros, pagosServ, listo = render) {
+    const pend = deudasServicios(cobros, pagosServ), total = totalServ(pend);
+    const dlg = h('dialog', { class: 'modal', 'aria-label': 'Registrar pago de servicios' });
+    const cerrar = () => { dlg.close(); dlg.remove(); };
+    const hoy = hoyISO();
+    const monto = h('input', { type: 'number', min: '0.01', step: '0.01', inputmode: 'decimal', required: true, value: String(total) });
+    const fechaI = h('input', { type: 'date', required: true, value: hoy, max: hoy });
+    const nota = h('input', { type: 'text', maxlength: '120', placeholder: 'Ej.: Zelle, efectivo (opcional)' });
+    const vista = h('div', { class: 'stack', style: 'gap:4px' });
+    const msg = h('div');
+    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar pago');
+    const calcular = () => {
+      const r = repartirServicios(pend, +monto.value || 0);
+      vista.replaceChildren(...[h('div', { class: 'muted small', style: 'font-weight:600' }, 'Se aplica así:'),
+        ...r.filas.map((x) => h('div', { class: 'small' }, `${cobroTexto(x.cobro, 'es')}: ${dinero(x.monto)} · ` + (x.falta > 0.005 ? `abono, faltan ${dinero(x.falta)}` : 'pagado'))),
+        r.sobra > 0.005 ? h('div', { class: 'small', style: 'color:var(--bad);font-weight:600' }, `Es ${dinero(r.sobra)} más de lo que debe de servicios. Revisa el monto.`) : null].filter(Boolean));
+      return r;
+    };
+    monto.addEventListener('input', calcular);
+    const cuerpo = h('div', { class: 'stack' });
+    const form = h('form', { class: 'stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      const f = fechaI.value || hoy;
+      if (f > hoy) { msg.append(aviso('La fecha no puede ser en el futuro.', true)); return; }
+      const { filas, sobra } = calcular();
+      if (sobra > 0.005) { msg.append(aviso('El monto es mayor que lo que debe de servicios.', true)); return; }
+      if (!filas.length) { msg.append(aviso('Escribe cuánto pagó.', true)); return; }
+      boton.disabled = true;
+      const grupo = crypto.randomUUID(), notaTxt = nota.value.trim() || null;
+      const { data, error } = await sb.from('servicio_pagos').insert(filas.map((x) => ({ cobro_id: x.cobro.id, inquilino_id: inq.id, monto: x.monto, fecha: f, grupo, nota: notaTxt }))).select();
+      boton.disabled = false;
+      if (error) { console.error(error); msg.append(aviso('No se pudo guardar el pago.', true), detalle(error)); return; }
+      const todos = [...pagosServ, ...(data || [])];
+      const g = gruposServ(data || [])[0];
+      cuerpo.replaceChildren(h('h2', {}, 'Pago de servicios registrado ✓'),
+        h('p', { style: 'margin:0' }, `${inq.nombre} · ${dinero(+monto.value)} · ${fechaDia(f)}`),
+        h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap' }, g ? botonReciboServ(g, inq, cobros, todos, 'Descargar recibo PDF') : null,
+          h('button', { class: 'btn chico', type: 'button', onclick: () => { cerrar(); listo(); } }, 'Listo')));
+    } },
+      h('label', { class: 'campo' }, 'Monto que pagó ($)', monto),
+      h('label', { class: 'campo' }, 'Fecha del pago', fechaI),
+      h('label', { class: 'campo' }, 'Nota', nota), vista, msg,
+      h('div', { class: 'row', style: 'gap:12px' }, boton, h('button', { class: 'btn claro', type: 'button', style: 'width:auto', onclick: cerrar }, 'Cancelar')));
+    cuerpo.append(h('h2', {}, `Pago de servicios · ${inq.nombre}`),
+      h('div', { class: 'stack', style: 'gap:4px' }, pend.map((c) => h('div', { class: 'row between small' },
+        h('span', {}, `${cobroTexto(c, 'es')} · ${pctTexto(c.porcentaje)} de ${dinero(c.total)}` + (c.pagado ? ` − abonado ${dinero(c.pagado)}` : '')), h('strong', {}, dinero(c.saldo)))),
+        h('div', { class: 'row between' }, h('strong', {}, 'Debe de servicios'), h('strong', {}, dinero(total)))), form);
+    dlg.append(cuerpo);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
+    document.body.append(dlg);
+    calcular(); dlg.showModal(); monto.focus(); monto.select();
+  }
+  async function borrarPagoServ(g) {
+    if (!confirm(`¿Borrar el pago de servicios de ${dinero(g.monto)} del ${fechaDia(g.fecha)}?`)) return false;
+    await q(sb.from('servicio_pagos').delete().eq('grupo', g.grupo));
+    return true;
+  }
+
+  // Sección en la página del inquilino (administración).
+  function seccionServiciosAdm(inq, cobros, pagosServ, urls) {
+    if (!configServ(inq).length && !cobros.length) return null;
+    const pend = deudasServicios(cobros, pagosServ), total = totalServ(pend);
+    const borrar = (g) => h('button', { class: 'link small', type: 'button', style: 'color:var(--bad)', onclick: async (e) => { e.target.disabled = true; try { if (await borrarPagoServ(g)) render(); } catch (err) { console.error(err); alert('No se pudo borrar.'); } e.target.disabled = false; } }, 'Borrar');
+    return h('section', { class: 'card' },
+      h('div', { class: 'row between' }, h('h2', {}, 'Servicios compartidos'), h('span', { style: 'font-weight:700;font-size:18px' }, pend.length ? dinero(total) : 'Al corriente')),
+      h('p', { class: 'muted small', style: 'margin:0 0 6px' }, configServ(inq).length ? `Paga ${textoConfigServ(inq)} de los recibos. ` : '', h('a', { href: '#servicios' }, 'Dividir un recibo')),
+      pend.length ? h('div', { class: 'lista' }, pend.map((c) => h('div', { class: 'row between' },
+        h('div', {}, h('div', {}, cobroTexto(c, 'es')), h('div', { class: 'muted small' }, `${pctTexto(c.porcentaje)} de ${dinero(c.total)} · vence el ${fechaDia(c.vence)}` + (c.pagado ? ` · abonado ${dinero(c.pagado)}` : ''),
+          urls[c.recibo] ? [' · ', h('a', { href: urls[c.recibo], target: '_blank', rel: 'noopener noreferrer' }, 'ver recibo')] : null)),
+        h('span', { class: c.atrasado ? 'pill urgente' : 'pill en_proceso' }, dinero(c.saldo))))) : null,
+      pend.length ? h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn chico', type: 'button', onclick: () => dialogoPagoServicios(inq, cobros, pagosServ) }, 'Registrar pago de servicios')) : null,
+      pagosServ.length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:600' }, 'Pagos de servicios'),
+        h('div', { class: 'lista' }, gruposServ(pagosServ).map((g) => h('div', { class: 'row between' },
+          h('div', {}, h('div', {}, `Pago del ${fechaDia(g.fecha)}` + (g.nota ? ` · ${g.nota}` : '')),
+            h('div', { class: 'muted small' }, g.filas.map((f) => { const c = cobros.find((x) => x.id === f.cobro_id); return c ? nombreServ(c.servicio, 'es') + ' ' + new Date(c.periodo + 'T12:00:00').toLocaleDateString('es-MX', { month: 'short' }) : ''; }).filter(Boolean).join(', ')),
+            h('div', { class: 'row', style: 'gap:14px' }, botonReciboServ(g, inq, cobros, pagosServ, 'Recibo PDF'), borrar(g))),
+          h('span', {}, dinero(g.monto)))))) : null);
+  }
+
+  // Tarjeta del inquilino.
+  function seccionServiciosInq(yo, cobros, pagosServ, urls, botonPagar) {
+    if (!cobros.length) return null;
+    const s = t('serv');
+    const pend = deudasServicios(cobros, pagosServ), total = totalServ(pend);
+    const grupos = gruposServ(pagosServ).slice(0, 6);
+    return h('section', {}, h('h2', {}, s.titulo),
+      h('div', { class: 'card stack', style: 'gap:10px' },
+        pend.length ? [
+          h('div', { class: 'row between' }, h('span', { class: 'muted' }, s.pendiente), h('strong', { style: 'font-size:20px' }, dinero(total))),
+          h('div', { class: 'lista' }, pend.map((c) => h('div', { class: 'row between', style: 'align-items:flex-start' },
+            h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:500' }, cobroTexto(c)),
+              h('div', { class: 'muted small' }, s.detalle(dinero(c.total), pctTexto(c.porcentaje), fechaDia(c.vence)) + (c.pagado ? ` · ${t('abonado')} ${dinero(c.pagado)}` : '')),
+              urls[c.recibo] ? h('a', { class: 'small', href: urls[c.recibo], target: '_blank', rel: 'noopener noreferrer' }, s.verRecibo) : null),
+            h('span', { class: c.atrasado ? 'pill urgente' : 'pill en_proceso', style: 'white-space:nowrap' }, dinero(c.saldo))))),
+          botonPagar(s.pagar)]
+          : h('div', { class: 'row', style: 'gap:10px' }, icono('check', '#3B7A44', 22), h('span', { style: 'font-weight:500' }, s.alCorriente)),
+        grupos.length ? h('div', {}, h('div', { class: 'muted small', style: 'font-weight:600' }, s.pagos),
+          h('div', { class: 'lista' }, grupos.map((g) => h('div', { class: 'row between' },
+            h('div', {}, h('div', {}, `${t('pagoDel')} ${fechaDia(g.fecha)}`), botonReciboServ(g, yo, cobros, pagosServ, t('recibo'))),
+            h('span', { style: 'font-variant-numeric:tabular-nums' }, dinero(g.monto) + ' ✓'))))) : null));
+  }
+
+  // Página: dividir un recibo y ver los recibos divididos.
+  async function admServicios(vigente) {
+    pinta(paginaAdmin('servicios', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [inqs, props, rc, pagosServ] = await Promise.all([
+      q(sb.from('inquilinos').select('*').eq('activo', true).order('nombre')),
+      listaPropiedades(),
+      sb.from('servicio_cobros').select('*').order('creado', { ascending: false }).limit(400),
+      opcional(sb.from('servicio_pagos').select('*')),
+    ]);
+    if (!vigente()) return;
+    if (rc.error) {
+      const falta = /PGRST205|42P01|PGRST200/.test(rc.error.code || '') || /servicio_cobros/.test(rc.error.message || '');
+      pinta(paginaAdmin('servicios', h('h1', {}, 'Servicios compartidos'), aviso(falta ? 'Falta un paso: corre el archivo supabase/servicios.sql en Supabase (ver GUIA.md).' : 'No se pudo cargar.', true), falta ? null : detalle(rc.error)));
+      return;
+    }
+    const cobros = rc.data || [];
+    const urls = await enlacesServ(cobros.slice(0, 120));
+    if (!vigente()) return;
+    const porInq = Object.fromEntries(inqs.map((i) => [i.id, i]));
+    const nombreProp = (id) => props.find((p) => p.id === id)?.nombre || '—';
+
+    // --- Formulario ---
+    const ant = new Date(mesActual() + 'T12:00:00'); ant.setMonth(ant.getMonth() - 1);
+    const prop = h('select', { required: true }, h('option', { value: '' }, '— Elige la propiedad —'),
+      props.map((p) => h('option', { value: String(p.id) }, p.nombre + (inqs.some((i) => i.propiedad_id === p.id && configServ(i).length) ? ' ·  comparte servicios' : ''))));
+    const serv = h('select', {}, Object.keys(SERVICIOS).map((k) => h('option', { value: k }, nombreServ(k, 'es'))));
+    const mesI = h('input', { type: 'month', required: true, value: `${ant.getFullYear()}-${String(ant.getMonth() + 1).padStart(2, '0')}` });
+    const total = h('input', { type: 'number', min: '0.01', step: '0.01', inputmode: 'decimal', required: true, placeholder: '0.00' });
+    const vence = h('input', { type: 'date', required: true, value: sumaDias(hoyISO(), 14), min: hoyISO() });
+    const archivo = h('input', { type: 'file', accept: 'application/pdf,image/*' });
+    const nota = h('input', { type: 'text', maxlength: '500', placeholder: 'Ej.: periodo 10 oct – 9 nov (opcional)' });
+    const aGastos = h('input', { type: 'checkbox', checked: true, style: 'width:20px;height:20px' });
+    const zonaInq = h('div', { class: 'stack', style: 'gap:8px' });
+    const vista = h('div', { class: 'stack', style: 'gap:4px' });
+    const msg = h('div');
+    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Dividir y cobrar');
+    let filasInq = [];
+    const armarInq = () => {
+      const suyos = inqs.filter((i) => String(i.propiedad_id) === prop.value);
+      filasInq = suyos.map((i) => {
+        const pct = +((i.servicios || {})[serv.value] || 0);
+        const chk = h('input', { type: 'checkbox', checked: pct > 0, style: 'width:20px;height:20px' });
+        const pctI = h('input', { type: 'number', min: '0', max: '100', step: '0.01', value: String(pct > 0 ? pct : 50), style: 'width:90px', 'aria-label': `Porcentaje de ${i.nombre}` });
+        chk.addEventListener('change', calcular); pctI.addEventListener('input', calcular);
+        return { inq: i, chk, pctI, nodo: h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, h('label', { class: 'row', style: 'gap:8px;font-weight:500;flex:1;min-width:180px' }, chk, i.nombre + (i.unidad ? ` (unidad ${i.unidad})` : '')),
+          h('span', { class: 'row', style: 'gap:6px' }, pctI, '%')) };
+      });
+      zonaInq.replaceChildren(...(!prop.value ? [h('div', { class: 'muted small' }, 'Elige la propiedad para ver sus inquilinos.')]
+        : filasInq.length ? [h('div', { class: 'muted small', style: 'font-weight:600' }, 'Quién paga y qué porcentaje del recibo'), ...filasInq.map((x) => x.nodo)]
+          : [h('div', { class: 'muted small' }, 'Esta propiedad no tiene inquilinos activos.')]));
+      calcular();
+    };
+    function calcular() {
+      const t0 = r2(+total.value || 0);
+      const partes = filasInq.filter((x) => x.chk.checked).map((x) => ({ inq: x.inq, pct: r2(+x.pctI.value || 0), monto: r2(t0 * (+x.pctI.value || 0) / 100) }));
+      const sumaPct = r2(partes.reduce((a, x) => a + x.pct, 0)), mia = r2(t0 - partes.reduce((a, x) => a + x.monto, 0));
+      vista.replaceChildren(...(t0 > 0 && partes.length ? [h('div', { class: 'muted small', style: 'font-weight:600' }, 'Así queda:'),
+        ...partes.map((x) => h('div', { class: 'row between small' }, h('span', {}, `${x.inq.nombre} paga ${pctTexto(x.pct)}`), h('strong', {}, dinero(x.monto)))),
+        h('div', { class: 'row between small' }, h('span', {}, `${C.empresa || 'Tú'} paga ${pctTexto(Math.max(0, 100 - sumaPct))}`), h('strong', {}, dinero(Math.max(0, mia)))),
+        sumaPct > 100 ? h('div', { class: 'small', style: 'color:var(--bad);font-weight:600' }, 'Los porcentajes suman más de 100%.') : null] : []).filter(Boolean));
+      return { t0, partes, sumaPct, mia };
+    }
+    prop.addEventListener('change', armarInq); serv.addEventListener('change', armarInq); total.addEventListener('input', calcular);
+    armarInq();
+    const form = h('form', { class: 'card stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      const { t0, partes, sumaPct, mia } = calcular();
+      if (!(t0 > 0)) { msg.append(aviso('Escribe el total del recibo.', true)); return; }
+      if (!partes.length) { msg.append(aviso('Marca al menos un inquilino que paga parte de este recibo.', true)); return; }
+      if (partes.some((x) => !(x.pct > 0) || x.pct > 100) || sumaPct > 100) { msg.append(aviso('Revisa los porcentajes: cada uno entre 1 y 100, y juntos no más de 100%.', true)); return; }
+      const f = archivo.files[0];
+      if (f && f.size > 10 * 1024 * 1024) { msg.append(aviso('El archivo pesa más de 10 MB.', true)); return; }
+      const periodo = mesI.value + '-01';
+      const repetido = cobros.some((c) => c.propiedad_id === +prop.value && c.servicio === serv.value && c.periodo === periodo);
+      if (repetido && !confirm(`Ya dividiste un recibo de ${nombreServ(serv.value, 'es').toLowerCase()} de ${nombreMes(periodo)} para esta propiedad. ¿Agregar otro?`)) return;
+      boton.disabled = true; boton.textContent = 'Guardando…';
+      const grupo = crypto.randomUUID();
+      let ruta = null, gasto = null;
+      try {
+        if (f) {
+          const esFoto = /^image\//.test(f.type) && !/heic|heif/.test(f.type);
+          const cuerpo = esFoto ? await achicarFoto(f, 2000) : f;
+          const ext = esFoto ? 'jpg' : ((f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'pdf');
+          ruta = `${grupo}/${crypto.randomUUID()}.${ext}`;
+          await q(sb.storage.from('servicios').upload(ruta, cuerpo, { contentType: esFoto ? 'image/jpeg' : (f.type || 'application/pdf') }));
+        }
+        if (aGastos.checked && mia > 0.005) {
+          gasto = await q(sb.from('gastos').insert({ propiedad_id: +prop.value, fecha: hoyISO(), categoria: 'servicios', monto: mia,
+            descripcion: `${cobroTexto({ servicio: serv.value, periodo }, 'es')} · mi parte (recibo ${dinero(t0)})` }).select().single());
+        }
+        await q(sb.from('servicio_cobros').insert(partes.map((x) => ({ inquilino_id: x.inq.id, propiedad_id: +prop.value, servicio: serv.value, periodo, total: t0, porcentaje: x.pct, monto: x.monto,
+          vence: vence.value, recibo: ruta, nota: nota.value.trim(), grupo, gasto_id: gasto ? gasto.id : null }))));
+        // Guarda el porcentaje en el inquilino para la próxima vez.
+        for (const x of partes) {
+          const actual = { ...(x.inq.servicios || {}) };
+          if (+actual[serv.value] !== x.pct && serv.value !== 'otro') { actual[serv.value] = x.pct; await sb.from('inquilinos').update({ servicios: actual }).eq('id', x.inq.id); }
+        }
+        sessionStorage.setItem('arso-serv-ok', `Listo. Se cobró ${partes.map((x) => `${dinero(x.monto)} a ${x.inq.nombre}`).join(', ')}` + (gasto ? ` y tu parte (${dinero(mia)}) quedó en Gastos.` : '.') + ' Le llega un aviso por correo.');
+        render();
+      } catch (err) {
+        console.error(err);
+        if (gasto) await sb.from('gastos').delete().eq('id', gasto.id);
+        if (ruta) await sb.storage.from('servicios').remove([ruta]);
+        boton.disabled = false; boton.textContent = 'Dividir y cobrar';
+        msg.append(aviso('No se pudo guardar. Inténtalo otra vez.', true), detalle(err));
+      }
+    } },
+      h('h2', { style: 'margin:0' }, 'Dividir un recibo'),
+      h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px' },
+        h('label', { class: 'campo' }, 'Propiedad', prop), h('label', { class: 'campo' }, 'Servicio', serv), h('label', { class: 'campo' }, 'Mes del recibo', mesI),
+        h('label', { class: 'campo' }, 'Total del recibo ($)', total), h('label', { class: 'campo' }, 'El inquilino paga antes del', vence),
+        h('label', { class: 'campo' }, 'Foto o PDF del recibo (opcional)', archivo)),
+      zonaInq, vista,
+      h('label', { class: 'campo' }, 'Nota (opcional, la ve el inquilino)', nota),
+      h('label', { class: 'row', style: 'gap:10px;font-weight:500' }, aGastos, 'Anotar mi parte en Gastos (categoría Servicios)'),
+      h('div', { class: 'row' }, boton), msg);
+
+    // --- Lo que deben y recibos divididos ---
+    const deben = inqs.map((i) => { const mios = cobros.filter((c) => c.inquilino_id === i.id), pp = pagosServ.filter((p) => p.inquilino_id === i.id); return { i, mios, pp, pend: deudasServicios(mios, pp) }; }).filter((x) => x.pend.length);
+    const grupos = [];
+    for (const c of cobros) { let g = grupos.find((x) => x.grupo === c.grupo); if (!g) { g = { grupo: c.grupo, filas: [] }; grupos.push(g); } g.filas.push(c); }
+    const pagadoDe = (c) => r2(pagosServ.filter((p) => p.cobro_id === c.id).reduce((a, p) => a + (+p.monto || 0), 0));
+    const tarjetaGrupo = (g) => {
+      const c0 = g.filas[0], partesInq = r2(g.filas.reduce((a, c) => a + +c.monto, 0)), conPagos = g.filas.some((c) => pagadoDe(c) > 0);
+      const borrar = h('button', { class: 'link small', type: 'button', style: 'color:var(--bad)', onclick: async () => {
+        if (conPagos) { alert('Este recibo ya tiene pagos registrados. Primero borra esos pagos en la página del inquilino.'); return; }
+        if (!confirm(`¿Borrar el recibo de ${cobroTexto(c0, 'es').toLowerCase()} (${dinero(c0.total)})? Se quita el cobro a los inquilinos` + (c0.gasto_id ? ' y tu parte de Gastos.' : '.'))) return;
+        borrar.disabled = true;
+        try {
+          await q(sb.from('servicio_cobros').delete().eq('grupo', g.grupo));
+          const gastos = [...new Set(g.filas.map((c) => c.gasto_id).filter(Boolean))];
+          if (gastos.length) await q(sb.from('gastos').delete().in('id', gastos));
+          if (c0.recibo) { const { error } = await sb.storage.from('servicios').remove([c0.recibo]); if (error) console.error(error); }
+          render();
+        } catch (err) { console.error(err); borrar.disabled = false; alert('No se pudo borrar.'); }
+      } }, 'Borrar');
+      return h('div', { class: 'stack', style: 'gap:4px;padding:12px 0' },
+        h('div', { class: 'row between', style: 'align-items:flex-start' },
+          h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, `${cobroTexto(c0, 'es')} · ${dinero(c0.total)}`),
+            h('div', { class: 'muted small' }, `${nombreProp(c0.propiedad_id)} · cobrado el ${fecha(c0.creado)} · vence el ${fechaDia(c0.vence)}` + (c0.nota ? ` · ${c0.nota}` : ''))),
+          h('div', { class: 'row', style: 'gap:12px' }, urls[c0.recibo] ? h('a', { class: 'small', href: urls[c0.recibo], target: '_blank', rel: 'noopener noreferrer' }, 'Ver recibo') : null, borrar)),
+        g.filas.map((c) => { const pg = pagadoDe(c), falta = r2(+c.monto - pg); return h('div', { class: 'row between small' },
+          h('span', {}, porInq[c.inquilino_id] ? h('a', { href: '#inquilino/' + c.inquilino_id }, porInq[c.inquilino_id].nombre) : 'Inquilino anterior', ` · ${pctTexto(c.porcentaje)} · ${dinero(c.monto)}`),
+          h('span', { class: 'pill ' + (falta <= 0.005 ? 'pagado' : c.vence < hoyISO() ? 'urgente' : 'en_proceso') }, falta <= 0.005 ? 'Pagado' : pg > 0 ? `Faltan ${dinero(falta)}` : c.vence < hoyISO() ? 'Atrasado' : 'Pendiente')); }),
+        h('div', { class: 'row between small muted' }, h('span', {}, `Tu parte · ${pctTexto(Math.max(0, 100 - g.filas.reduce((a, c) => a + +c.porcentaje, 0)))}` + (c0.gasto_id ? ' · en Gastos' : '')), h('span', {}, dinero(Math.max(0, r2(+c0.total - partesInq))))));
+    };
+    const ok = sessionStorage.getItem('arso-serv-ok'); sessionStorage.removeItem('arso-serv-ok');
+    pinta(paginaAdmin('servicios',
+      h('h1', {}, 'Servicios compartidos'),
+      h('p', { class: 'muted', style: 'margin:0' }, 'Cuando llegue un recibo de agua, luz o gas, escribe el total aquí. El portal le cobra a cada inquilino su parte (le llega por correo y la ve en su portal) y tu parte se anota en Gastos. El porcentaje de cada inquilino se guarda para la próxima vez.'),
+      ok ? aviso(ok) : null,
+      form,
+      deben.length ? h('section', { class: 'card' }, h('h2', {}, 'Deben de servicios'),
+        h('div', { class: 'lista' }, deben.map((x) => h('div', { class: 'row between' },
+          h('div', {}, h('a', { href: '#inquilino/' + x.i.id, style: 'font-weight:600' }, x.i.nombre), h('div', { class: 'muted small' }, `${x.i.propiedad || ''} · ${x.pend.map((c) => cobroTexto(c, 'es')).join(', ')}`)),
+          h('div', { class: 'row', style: 'gap:12px' }, h('strong', { style: x.pend.some((c) => c.atrasado) ? 'color:var(--bad)' : '' }, dinero(totalServ(x.pend))),
+            h('button', { class: 'btn chico', type: 'button', style: 'width:auto', onclick: () => dialogoPagoServicios(x.i, x.mios, x.pp) }, 'Registrar pago')))))) : null,
+      h('section', { class: 'card' }, h('h2', {}, 'Recibos divididos'),
+        h('div', { class: 'lista' }, grupos.length ? grupos.slice(0, 60).map(tarjetaGrupo) : h('div', { class: 'muted' }, 'Todavía no has dividido ningún recibo.')))));
   }
 
   // ---------- Solicitudes (administración) ----------
@@ -2044,12 +2428,15 @@
       opcional(sb.from('tareas').select('*').eq('activa', true).lte('proxima', sumaDias(hoyISO(), 7)).order('proxima')),
       listaPropiedades(),
     ]);
+    const [cobrosServ, pagosServ] = await Promise.all([opcional(sb.from('servicio_cobros').select('*')), opcional(sb.from('servicio_pagos').select('*'))]);
     if (!vigente()) return;
     const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
+    const servDe = Object.fromEntries(inqs.map((i) => { const c = cobrosServ.filter((x) => x.inquilino_id === i.id), p = pagosServ.filter((x) => x.inquilino_id === i.id); return [i.id, { c, p, pend: deudasServicios(c, p) }]; }));
     const pagosDe = (id) => pagos.filter((p) => p.inquilino_id === id);
     const pagadoMes = (id) => pagos.some((p) => p.inquilino_id === id && p.mes === mes && esLiquidado(p));
     const debeDe = Object.fromEntries(inqs.map((i) => [i.id, deudas(i, pagosDe(i.id))]));
-    const porCobrar = Object.values(debeDe).flat().reduce((a, d) => a + d.total, 0);
+    const porCobrarServ = totalServ(Object.values(servDe).flatMap((x) => x.pend));
+    const porCobrar = Object.values(debeDe).flat().reduce((a, d) => a + d.total, 0) + porCobrarServ;
     const ultimoMsg = new Map();
     for (const m of msgs) if (!ultimoMsg.has(m.inquilino_id)) ultimoMsg.set(m.inquilino_id, m);
     const nombre = (id) => porId[id]?.nombre || '—';
@@ -2060,15 +2447,18 @@
       const total = debe.reduce((a, x) => a + x.total, 0), cargos = debe.reduce((a, x) => a + Math.max(0, x.cargo - x.cargoPagado), 0);
       const abonos = debe.reduce((a, x) => a + x.abonado, 0);
       const ultimo = gruposPagos(mios).find((g) => g.filas.some((f) => f.mes === mes));
+      const sv = servDe[i.id], debeServ = totalServ(sv.pend);
       const celda = h('td', {}, d ? h('button', { class: 'btn chico', onclick: () => dialogoPago(i, mios) }, 'Registrar pago')
         : ultimo ? h('div', { class: 'row', style: 'gap:12px' }, botonRecibo(ultimo, i, mios, 'Recibo PDF'),
-            h('button', { class: 'link small', onclick: async (e) => { e.target.disabled = true; try { if (await borrarPago(ultimo)) render(); } catch (err) { console.error(err); alert('No se pudo borrar.'); } e.target.disabled = false; } }, 'Deshacer')) : '');
+            h('button', { class: 'link small', onclick: async (e) => { e.target.disabled = true; try { if (await borrarPago(ultimo)) render(); } catch (err) { console.error(err); alert('No se pudo borrar.'); } e.target.disabled = false; } }, 'Deshacer')) : '',
+        debeServ ? h('div', { style: 'margin-top:6px' }, h('button', { class: 'link small', type: 'button', onclick: () => dialogoPagoServicios(i, sv.c, sv.p) }, 'Pago de servicios')) : null);
       return h('tr', {},
         h('td', {}, h('a', { href: '#inquilino/' + i.id }, i.nombre)), h('td', {}, i.propiedad), h('td', { class: 'num' }, dinero(i.renta)), h('td', { class: 'num' }, i.dia_pago),
         h('td', { class: 'num' }, debe.length ? h('div', {}, h('div', { style: 'font-weight:600' }, dinero(total)),
           cargos ? h('div', { class: 'small', style: 'color:var(--bad)' }, `incluye ${dinero(cargos)} cargo`) : null,
           abonos ? h('div', { class: 'muted small' }, `ya abonó ${dinero(abonos)}`) : null,
-          debe.length > 1 ? h('div', { class: 'muted small' }, `${debe.length} meses`) : null) : h('span', { class: 'muted' }, '—')),
+          debe.length > 1 ? h('div', { class: 'muted small' }, `${debe.length} meses`) : null) : h('span', { class: 'muted' }, '—'),
+          debeServ ? h('div', { class: 'small', style: sv.pend.some((c) => c.atrasado) ? 'color:var(--bad)' : '' }, `+ servicios ${dinero(debeServ)}`) : null),
         h('td', {}, !d ? (pagado ? h('span', { class: 'pill pagado' }, 'Pagado') : h('span', { class: 'pill terminado' }, 'Al corriente'))
           : d.abonado && !d.atrasada ? h('span', { class: 'pill en_proceso' }, 'Abono')
           : d.atrasada ? h('span', { class: 'pill urgente' }, d.abonado ? 'Atrasada · abono' : 'Atrasada')
@@ -2078,7 +2468,7 @@
     pinta(paginaAdmin('resumen',
       h('div', { class: 'tiles' },
         h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, `Pagaron en ${nombreMes(mes)}`), h('div', { class: 'big' }, `${inqs.filter((i) => pagadoMes(i.id)).length} de ${inqs.length}`)),
-        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Por cobrar (con cargos)'), h('div', { class: 'big' }, dinero(porCobrar))),
+        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, porCobrarServ ? 'Por cobrar (con cargos y servicios)' : 'Por cobrar (con cargos)'), h('div', { class: 'big' }, dinero(porCobrar))),
         h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Reportes abiertos'), h('div', { class: 'big' }, reps.length)),
         h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Mensajes nuevos'), h('div', { class: 'big' }, msgs.length))),
       h('div', { class: 'grid' },
@@ -2166,6 +2556,16 @@
       dias_gracia: h('input', { type: 'number', min: '0', max: '28', step: '1', value: base?.dias_gracia ?? 5 }),
       activo: h('input', { type: 'checkbox', checked: inq ? inq.activo : true, style: 'width:22px;height:22px' }),
     };
+    // Servicios compartidos: qué porcentaje de cada recibo paga (vacío = no lo comparte).
+    const servI = Object.fromEntries(SERV_CONFIG.map((k) => [k, h('input', { type: 'number', min: '0', max: '100', step: '0.01', inputmode: 'decimal', placeholder: '—',
+      value: +((base?.servicios || {})[k] || 0) > 0 ? String(+base.servicios[k]) : '', 'aria-label': `Porcentaje de ${nombreServ(k, 'es').toLowerCase()}` })]));
+    const bloqueServ = h('details', { class: 'stack', open: configServ(base).length ? true : null, style: 'border:1px solid var(--linea, #ddd);border-radius:10px;padding:10px 14px' },
+      h('summary', { style: 'font-weight:600;cursor:pointer;min-height:28px' }, 'Servicios compartidos (agua, luz, gas)' + (configServ(base).length ? ` · ${textoConfigServ(base)}` : '')),
+      h('p', { class: 'muted small', style: 'margin:8px 0' }, 'Si el inquilino paga parte de los recibos, escribe qué porcentaje de cada uno (por ejemplo 50). Déjalo vacío si no lo comparte. Luego, en la pestaña Servicios, escribes el total de cada recibo y el portal le cobra su parte.'),
+      h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px' }, SERV_CONFIG.map((k) => h('label', { class: 'campo' }, `${nombreServ(k, 'es')} (%)`, servI[k]))),
+      h('div', { class: 'row', style: 'gap:14px;margin-top:8px' },
+        h('button', { class: 'link small', type: 'button', onclick: () => { ['agua', 'luz', 'gas'].forEach((k) => { servI[k].value = '50'; }); } }, 'Mitad de agua, luz y gas'),
+        h('button', { class: 'link small', type: 'button', onclick: () => { SERV_CONFIG.forEach((k) => { servI[k].value = ''; }); } }, 'No comparte')));
     const msg = h('div');
     const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, nuevo ? 'Guardar inquilino' : 'Guardar cambios');
     const form = h('form', { class: 'card stack', onsubmit: async (e) => {
@@ -2173,21 +2573,36 @@
       const link = f.link_pago.value.trim();
       if (link && !linkSeguro(link)) { msg.append(aviso('El enlace de pago debe empezar con https://', true)); return; }
       const ini = f.contrato_inicio.value || null, fin = f.contrato_fin.value || null;
+      const servicios = {};
+      for (const k of SERV_CONFIG) {
+        const v = servI[k].value.trim();
+        if (v === '' || +v === 0) continue;
+        if (!(+v > 0 && +v <= 100)) { msg.append(aviso(`El porcentaje de ${nombreServ(k, 'es').toLowerCase()} debe ser entre 1 y 100.`, true)); return; }
+        servicios[k] = r2(+v);
+      }
       if (ini && fin && fin < ini) { msg.append(aviso('El contrato no puede terminar antes de empezar.', true)); return; }
       if (!f.propiedad_id.value && !inq?.propiedad) { msg.append(aviso('Elige la propiedad.', true)); return; }
       const datos = { nombre: f.nombre.value.trim(), email: f.email.value.trim().toLowerCase(),
         propiedad_id: f.propiedad_id.value ? +f.propiedad_id.value : null, unidad: f.unidad.value.trim(),
         renta: +f.renta.value, dia_pago: +f.dia_pago.value, link_pago: link || null, contrato_inicio: ini, contrato_fin: fin, activo: f.activo.checked,
         cargo_tardio: +f.cargo_tardio.value || 0, cargo_diario: +f.cargo_diario.value || 0, dias_gracia: Math.min(28, Math.max(0, Math.round(+f.dias_gracia.value || 0))) };
+      const conServ = Object.keys(servicios).length > 0 || configServ(inq).length > 0;
+      if (conServ) datos.servicios = servicios;
       boton.disabled = true;
       const guardar = (d) => (nuevo ? sb.from('inquilinos').insert(d).select().single() : sb.from('inquilinos').update(d).eq('id', inq.id).select().single());
       try {
         let res = await guardar(datos);
-        // Si todavía no se corrió recordatorios.sql, se guarda sin los cargos por atraso.
-        if (res.error && /PGRST204|42703/.test(res.error.code || '')) {
-          const { cargo_tardio, cargo_diario, dias_gracia, ...sinCargos } = datos;
-          res = await guardar(sinCargos);
+        // Si todavía no se corrió servicios.sql (o recordatorios.sql), se guarda sin esas columnas.
+        let faltaServ = false;
+        if (res.error && /PGRST204|42703/.test(res.error.code || '') && 'servicios' in datos) {
+          const { servicios: _s, ...sinServ } = datos;
+          res = await guardar(sinServ); faltaServ = !res.error;
         }
+        if (res.error && /PGRST204|42703/.test(res.error.code || '')) {
+          const { cargo_tardio, cargo_diario, dias_gracia, servicios: _s, ...sinCargos } = datos;
+          res = await guardar(sinCargos); faltaServ = faltaServ || ('servicios' in datos && !res.error);
+        }
+        if (faltaServ) alert('Se guardó el inquilino, pero los servicios compartidos no: falta correr supabase/servicios.sql en Supabase.');
         if (res.error) throw res.error;
         const fila = res.data;
         location.hash = '#inquilino/' + fila.id;
@@ -2202,6 +2617,7 @@
         campo('Contrato empieza', f.contrato_inicio), campo('Contrato termina', f.contrato_fin),
         campo('Cargo por atraso ($)', f.cargo_tardio), campo('Cargo por día de atraso ($)', f.cargo_diario), campo('Días de gracia', f.dias_gracia)),
       h('p', { class: 'muted small', style: 'margin:0' }, 'Cargo por atraso: con día de pago 1 y 5 días de gracia, el día 6 se suma el cargo y luego el cargo por día, hasta que marques el pago. Pon 0 para no cobrar cargos a este inquilino.'),
+      bloqueServ,
       h('label', { class: 'row', style: 'font-weight:600' }, f.activo, 'Activo (puede entrar al portal)'),
       h('p', { class: 'muted small', style: 'margin:0' }, 'El inquilino entra escribiendo este correo en el portal. Si quitas "Activo", ya no podrá entrar. Con la fecha de fin del contrato te avisamos por correo 60, 30 y 7 días antes.'),
       inq && !inq.propiedad_id && inq.propiedad ? h('p', { class: 'muted small', style: 'margin:0' }, `Dirección escrita antes: "${inq.propiedad}". Elige la propiedad de la lista para ligarlo.`) : null,
@@ -2232,7 +2648,10 @@
       opcional(sb.from('depositos').select('*').eq('inquilino_id', id).order('recibido')),
       opcional(sb.from('deposito_cierres').select('*').eq('inquilino_id', id)),
     ]);
-    const urls = await enlacesDocs(docs);
+    const [cobrosServ, pagosServ] = await Promise.all([
+      opcional(sb.from('servicio_cobros').select('*').eq('inquilino_id', id).order('vence', { ascending: false }).limit(100)),
+      opcional(sb.from('servicio_pagos').select('*').eq('inquilino_id', id))]);
+    const [urls, urlsServ] = await Promise.all([enlacesDocs(docs), enlacesServ(deudasServicios(cobrosServ, pagosServ))]);
     if (!vigente()) return;
     if (!inq) { pinta(paginaAdmin('inquilinos', aviso('No se encontró ese inquilino.', true))); return; }
     const lado = h('div', { class: 'stack' },
@@ -2245,6 +2664,7 @@
         h('span', { style: 'overflow-wrap:anywhere' }, r.urgente ? h('span', { class: 'urg' }, 'Urgente · ') : null, r.descripcion.slice(0, 60), h('span', { class: 'muted small' }, ' · ' + fecha(r.creado))),
         h('span', { class: 'pill ' + r.estado }, T.es.estados[r.estado]))) : h('div', { class: 'muted' }, 'Sin reportes.'))),
       seccionPendiente(inq, pagos),
+      seccionServiciosAdm(inq, cobrosServ, pagosServ, urlsServ),
       seccionDeposito(inq, deps, cierres[0]),
       h('section', { class: 'card' }, h('h2', {}, 'Pagos registrados'), h('div', { class: 'lista' }, pagos.length ? gruposPagos(pagos).map((g) => h('div', { class: 'row between' },
         h('div', {}, h('div', {}, mesesTexto(g, 'es-MX')),

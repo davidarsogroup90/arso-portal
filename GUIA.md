@@ -320,6 +320,18 @@ Pestaña **Mantenimiento**: toca **+ Nueva tarea**, elige una sugerencia (filtro
 ### Costo de los reportes
 En cada reporte de mantenimiento, al terminarlo, anota **quién lo arregló** y el **costo**. Se guarda solo en **Gastos**, en la propiedad del inquilino, y aparece en el reporte de **Impuestos**. Si después cambias el costo, el gasto se actualiza.
 
+## Servicios compartidos (agua, luz, gas)
+
+Para los inquilinos que pagan una parte de los recibos. Corre una vez `supabase/servicios.sql` en Supabase.
+
+1. **Una sola vez por inquilino:** en su página, abre **Datos del inquilino › Servicios compartidos** y escribe qué porcentaje paga de cada servicio (el botón **Mitad de agua, luz y gas** pone 50 en los tres). Guarda.
+2. **Cada vez que llega un recibo:** pestaña **Servicios** › elige la propiedad, el servicio y el mes, escribe el **total del recibo** y, si quieres, sube la foto o el PDF. Los inquilinos de esa propiedad aparecen marcados con su porcentaje (lo puedes cambiar en ese recibo). Verás cuánto paga cada uno y cuánto pagas tú. Toca **Dividir y cobrar**.
+3. Al inquilino le llega un correo con su parte y la fecha límite, y la ve en su portal (con el recibo, si lo subiste), aparte de la renta.
+4. Tu parte se anota sola en **Gastos**, categoría Servicios, y aparece en **Impuestos**.
+5. Cuando te pague, toca **Registrar pago** (en **Servicios**, en **Resumen** junto a la renta como **Pago de servicios**, o en la página del inquilino). Acepta abonos y da un recibo PDF con número S-00000.
+
+Para corregir un recibo mal escrito, bórralo en **Recibos divididos** (también quita tu parte de Gastos) y vuelve a dividirlo. Si ya tiene pagos, primero borra esos pagos en la página del inquilino. Revisa que tus contratos digan cómo se dividen los servicios.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).
