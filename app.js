@@ -534,6 +534,12 @@
       if (nueva.value.length < 8) { msg.append(aviso('La contraseña debe tener al menos 8 caracteres.', true)); return; }
       if (nueva.value !== otra.value) { msg.append(aviso('Las dos contraseñas no son iguales.', true)); return; }
       boton.disabled = true;
+      // Si la sesión guardada se perdió o venció, intenta recuperarla antes de guardar.
+      const { data: ses } = await sb.auth.getSession();
+      if (!ses.session) {
+        if (st.session?.refresh_token) await sb.auth.setSession({ access_token: st.session.access_token, refresh_token: st.session.refresh_token }).catch(() => {});
+        else await sb.auth.refreshSession().catch(() => {});
+      }
       const { error } = await sb.auth.updateUser({ password: nueva.value });
       boton.disabled = false;
       if (error) {
@@ -541,7 +547,7 @@
         const c = error.code || '';
         msg.append(aviso(c === 'same_password' ? 'Esa ya es tu contraseña.'
           : c === 'weak_password' ? 'Esa contraseña es muy fácil. Usa una más larga, con letras y números.'
-          : c === 'reauthentication_needed' ? 'Por seguridad, sal del portal, entra otra vez con el enlace por correo y vuelve a intentarlo.'
+          : c === 'reauthentication_needed' || error.name === 'AuthSessionMissingError' || c === 'session_not_found' ? 'Tu sesión venció. Toca Salir, entra otra vez con un enlace nuevo por correo y crea la contraseña enseguida.'
           : 'No se pudo guardar la contraseña.', true), detalle(error));
         return;
       }
