@@ -24,6 +24,8 @@ alter table public.inquilinos add column if not exists cargo_diario numeric(10,2
 alter table public.inquilinos add column if not exists dias_gracia int not null default 5 check (dias_gracia between 0 and 28);
 -- Parte de cada pago que fue cargo por atraso (0 si no hubo o se perdonó).
 alter table public.pagos add column if not exists cargo numeric(10,2) not null default 0 check (cargo >= 0);
+-- Con pagos parciales (pagos.sql) un mes está pagado cuando tiene una fila "liquidado".
+alter table public.pagos add column if not exists liquidado boolean not null default true;
 
 -- Registro de recordatorios enviados (evita mandar el mismo dos veces).
 create table if not exists public.recordatorios (
@@ -76,6 +78,7 @@ begin
       select (date_trunc('month', p_hoy) + make_interval(months => n))::date as mes from generate_series(-1, 1) n
     ), venc as (
       select i.id, i.nombre, i.email, i.renta, i.cargo_tardio, i.cargo_diario, i.dias_gracia, m.mes,
+             coalesce((select sum(p.monto) from public.pagos p where p.inquilino_id = i.id and p.mes = m.mes), 0) as abonado,
              make_date(extract(year from m.mes)::int, extract(month from m.mes)::int,
                        least(i.dia_pago, extract(day from (m.mes + interval '1 month - 1 day'))::int)) as vence,
              i.contrato_inicio, i.contrato_fin, i.creado
@@ -87,7 +90,7 @@ begin
       from venc v
      where (v.vence - 3 = p_hoy or v.vence + 1 = p_hoy
             or (v.vence + v.dias_gracia = p_hoy and v.dias_gracia > 1 and (v.cargo_tardio > 0 or v.cargo_diario > 0)))
-       and not exists (select 1 from public.pagos p where p.inquilino_id = v.id and p.mes = v.mes)
+       and not exists (select 1 from public.pagos p where p.inquilino_id = v.id and p.mes = v.mes and p.liquidado)
        and (v.contrato_inicio is null or v.contrato_inicio <= v.vence)
        and v.vence >= (v.creado at time zone 'America/Phoenix')::date
        and (v.contrato_fin is null or v.contrato_fin >= v.mes)
@@ -101,9 +104,12 @@ begin
     vence_es := extract(day from r.vence)::int || ' de ' || meses_es[extract(month from r.vence)::int];
     vence_en := meses_en[extract(month from r.vence)::int] || ' ' || extract(day from r.vence)::int;
     monto := '$' || to_char(r.renta, 'FM999,999,990.00');
+    if r.abonado > 0 then   -- ya abonó una parte: se le recuerda solo lo que falta
+      monto := '$' || to_char(greatest(r.renta - r.abonado, 0), 'FM999,999,990.00');
+    end if;
     fijo := '$' || to_char(r.cargo_tardio, 'FM999,999,990.00');
     diario := '$' || to_char(r.cargo_diario, 'FM999,999,990.00');
-    total_txt := '$' || to_char(r.renta + r.cargo_tardio, 'FM999,999,990.00');
+    total_txt := '$' || to_char(greatest(r.renta + r.cargo_tardio - r.abonado, 0), 'FM999,999,990.00');
     limite_es := extract(day from r.vence + r.dias_gracia - 1)::int || ' de ' || meses_es[extract(month from r.vence + r.dias_gracia - 1)::int];
     limite_en := meses_en[extract(month from r.vence + r.dias_gracia - 1)::int] || ' ' || extract(day from r.vence + r.dias_gracia - 1)::int;
     regla_es := ''; regla_en := '';

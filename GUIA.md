@@ -214,6 +214,20 @@ Para cambiar el cargo de un inquilino: **Inquilinos › su nombre › Datos del 
 
 Se activa con el mismo archivo `supabase/recordatorios.sql` (córrelo otra vez si lo corriste antes de esta función).
 
+## Pagos y abonos (pagos parciales)
+
+En **Resumen** o en la página del inquilino toca **Registrar pago**:
+- Escribe **cuánto pagó**, la **fecha** y, si quieres, una **nota** (Zelle, efectivo, cheque…). El monto ya viene lleno con lo que debe.
+- Si paga menos, queda como **abono** y el portal lleva lo que **falta**.
+- Si debe varios meses, el pago cubre primero el **mes más viejo**. Dentro de un mes, primero el cargo por atraso y luego la renta.
+- El cargo por atraso sigue subiendo hasta que la **renta** del mes quede completa.
+- **Perdonar el cargo por atraso:** no se cobra el cargo de los meses que ese pago deja con la renta completa.
+- Para corregir un error: en **Inquilinos › nombre › Pagos registrados** toca **Borrar** en ese pago.
+
+El inquilino ve en su portal lo que debe, lo que ya abonó y lo que falta.
+
+Para activarlo corre una vez `supabase/pagos.sql` y después otra vez `supabase/recordatorios.sql`.
+
 ## Recibos de pago en PDF
 
 Cada pago marcado tiene su recibo en PDF, en español e inglés, con tu logo, número de recibo, la renta, el cargo por atraso (si hubo) y el total.

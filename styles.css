@@ -113,3 +113,5 @@ img.foto-rep { max-width: 100%; border-radius: 10px; display: block; }
   .firmas { break-inside: avoid; }
 }
 #acepto { accent-color: var(--verde); }
+dialog.modal { border: none; border-radius: 16px; padding: 20px; width: min(520px, 94vw); max-height: 90vh; overflow: auto; color: inherit; }
+dialog.modal::backdrop { background: rgba(28, 36, 48, .45); }

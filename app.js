@@ -35,7 +35,7 @@
       aceptoFirma: 'Acepto firmar este contrato de forma electrónica. Mi firma electrónica vale igual que una firma a mano.',
       firmarBtn: 'Firmar contrato', firmando: 'Firmando…', faltaNombre: 'Escribe tu nombre completo.', faltaFirma: 'Dibuja tu firma.',
       faltaAcepto: 'Marca la casilla para aceptar.', yaFirmaste: 'Firmaste tu contrato', yaFirmasteTexto: 'Arso Group ya recibió tu firma. Puedes ver o guardar tu contrato cuando quieras.',
-      totalPendiente: 'Total pendiente', recibo: 'Recibo PDF', cargoAtraso: 'Cargo por atraso', alCorriente: 'Estás al corriente con tu renta',
+      totalPendiente: 'Total pendiente', recibo: 'Recibo PDF', abonado: 'Ya abonaste', abono: 'Abono', pagoDel: 'Pago del', cargoAtraso: 'Cargo por atraso', alCorriente: 'Estás al corriente con tu renta',
       subeDiario: (n) => `El cargo sube ${n} cada día hasta que recibamos tu pago.`, incluyeCargo: (n) => `incluye ${n} de cargo por atraso`,
       avisoCargo: (f, fijo, diario) => `Si no recibimos tu pago a más tardar el ${f}, se cobrará un cargo por atraso de ${fijo}${diario ? ` más ${diario} por día` : ''}.`,
       imprimir: 'Imprimir o guardar PDF', firmadoEl: 'Firmado', misDocumentos: 'Mis documentos', contratoYDocs: 'Contrato y documentos', abrir: 'Abrir', contrato: 'Contrato',
@@ -62,7 +62,7 @@
       nombreCompleto: 'Your full name', dibujaFirma: 'Sign here with your finger or mouse', borrarFirma: 'Clear signature',
       aceptoFirma: 'I agree to sign this lease electronically. My electronic signature has the same effect as a handwritten signature.',
       firmarBtn: 'Sign lease', firmando: 'Signing…', faltaNombre: 'Type your full name.', faltaFirma: 'Draw your signature.',
-      totalPendiente: 'Total due', recibo: 'PDF receipt', cargoAtraso: 'Late fee', alCorriente: 'Your rent is up to date',
+      totalPendiente: 'Total due', recibo: 'PDF receipt', abonado: 'Already paid', abono: 'Partial payment', pagoDel: 'Payment on', cargoAtraso: 'Late fee', alCorriente: 'Your rent is up to date',
       subeDiario: (n) => `The fee goes up ${n} each day until we receive your payment.`, incluyeCargo: (n) => `includes ${n} late fee`,
       avisoCargo: (f, fijo, diario) => `If we don't receive your payment by ${f}, a late fee of ${fijo}${diario ? ` plus ${diario} per day` : ''} will be charged.`,
       faltaAcepto: 'Check the box to agree.', yaFirmaste: 'You signed your lease', yaFirmasteTexto: 'Arso Group received your signature. You can view or save your lease anytime.',
@@ -169,60 +169,78 @@
     for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
     return new Blob([bytes], { type: 'application/pdf' });
   }
-  const numRecibo = (p) => (p.folio != null ? String(p.folio).padStart(5, '0') : String(p.id || '').slice(0, 8).toUpperCase());
-  async function reciboPDF(pago, inq) {
-    const verde = '0.231 0.478 0.267', tinta = '0.11 0.141 0.188', gris = '0.42 0.45 0.5';
+  const numRecibo = (g) => (g.folio != null ? String(g.folio).padStart(5, '0') : String(g.id || g.grupo || '').slice(0, 8).toUpperCase());
+  // Recibo de un pago (grupo de filas). pagos: todos los pagos del inquilino, para calcular el saldo que quedó.
+  async function reciboPDF(g, inq, pagos = []) {
+    const verde = '0.231 0.478 0.267', tinta = '0.11 0.141 0.188', gris = '0.42 0.45 0.5', rojo = '0.635 0.204 0.11';
     let k = '';
     const txt = (x, y, str, tam = 11, negrita = false, color = tinta) => { k += `BT ${color} rg /${negrita ? 'F2' : 'F1'} ${tam} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td ${pdfTexto(str)} Tj ET\n`; };
     const der = (x, y, str, tam, negrita, color) => txt(x - anchoTexto(str, tam, negrita), y, str, tam, negrita, color);
     const linea = (x1, y1, x2, y2, grosor = 0.8, color = '0.85 0.85 0.83') => { k += `${color} RG ${grosor} w ${x1} ${y1} m ${x2} ${y2} l S\n`; };
     const caja = (x, y, w, hh, color) => { k += `${color} rg ${x} ${y} ${w} ${hh} re f\n`; };
     const mesDe = (m, l) => new Date(m + 'T12:00:00').toLocaleDateString(l, { month: 'long', year: 'numeric' });
-    const fechaPago = new Date(pago.registrado || Date.now());
+    const fechaPago = new Date(g.fecha + 'T12:00:00');
     const fEs = fechaPago.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
     const fEn = fechaPago.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
-    const cargo = +pago.cargo || 0, renta = (+pago.monto || 0) - cargo;
     const logo = await logoJPEG();
     if (logo) { const alto = 46, ancho = logo.ancho * alto / logo.alto; k += `q ${ancho.toFixed(2)} 0 0 ${alto} 56 700 cm /Im1 Do Q\n`; }
     else txt(56, 715, C.empresa, 22, true);
     der(556, 730, 'RECIBO DE PAGO', 18, true);
     der(556, 714, 'Payment receipt', 11, false, gris);
-    der(556, 696, `No. ${numRecibo(pago)}`, 12, true, verde);
+    der(556, 696, `No. ${numRecibo(g)}`, 12, true, verde);
     linea(56, 680, 556, 680, 1.2, verde);
     const fila = (y, es, en, valor) => { txt(56, y, es, 10, true); txt(56, y - 12, en, 9, false, gris); txt(220, y - 5, valor, 11); };
     fila(650, 'Fecha de pago', 'Payment date', `${fEs}  ·  ${fEn}`);
     fila(618, 'Recibido de', 'Received from', inq.nombre || '');
     fila(586, 'Propiedad', 'Property', inq.propiedad || '');
-    fila(554, 'Periodo', 'Period', `${mesDe(pago.mes, 'es-MX')}  ·  ${mesDe(pago.mes, 'en-US')}`);
+    const parcial = g.filas.some((f) => f.liquidado === false);
+    fila(554, 'Tipo de pago', 'Payment type', parcial ? 'Abono parcial  ·  Partial payment' : 'Pago completo  ·  Payment in full');
     caja(56, 500, 500, 24, '0.965 0.961 0.945');
     txt(66, 508, 'Concepto / Description', 10, true); der(546, 508, 'Monto / Amount', 10, true);
     let y = 478;
-    const concepto = (es, monto) => { txt(66, y, es, 11); der(546, y, dinero(monto), 11); linea(56, y - 10, 556, y - 10); y -= 30; };
-    concepto(`Renta de ${mesDe(pago.mes, 'es-MX')} / ${mesDe(pago.mes, 'en-US')} rent`, renta);
-    if (cargo) concepto('Cargo por atraso / Late fee', cargo);
+    const concepto = (es, monto, nota) => { txt(66, y, es, 11); if (nota) txt(66 + anchoTexto(es, 11) + 8, y, nota, 9, false, gris); der(546, y, dinero(monto), 11); linea(56, y - 10, 556, y - 10); y -= 30; };
+    for (const f of g.filas) {
+      const renta = r2((+f.monto || 0) - (+f.cargo || 0));
+      if (renta > 0 || !+f.cargo) concepto(`Renta de ${mesDe(f.mes, 'es-MX')} / ${mesDe(f.mes, 'en-US')} rent`, renta, f.liquidado === false ? '(abono / partial)' : '');
+      if (+f.cargo) concepto(`Cargo por atraso / Late fee · ${mesDe(f.mes, 'es-MX')}`, +f.cargo);
+    }
     caja(356, y - 14, 200, 32, verde);
-    txt(368, y - 1, 'TOTAL PAGADO / PAID', 10, true, '1 1 1'); der(546, y - 2, dinero(pago.monto), 13, true, '1 1 1');
-    y -= 60;
-    k += `q ${verde} RG 2 w 56 ${y - 6} 112 30 re S Q\n`; txt(68, y + 4, 'PAGADO · PAID', 12, true, verde);
-    txt(56, y - 40, `Este recibo confirma que ${C.empresa} registró este pago.`, 10, false, gris);
-    txt(56, y - 54, `This receipt confirms that ${C.empresa} recorded this payment.`, 10, false, gris);
+    txt(368, y - 1, 'TOTAL PAGADO / PAID', 10, true, '1 1 1'); der(546, y - 2, dinero(g.monto), 13, true, '1 1 1');
+    y -= 44;
+    // Lo que quedó pendiente de esos meses justo después de este pago.
+    const antes = pagos.filter((p) => String(p.registrado || '') <= String(g.registrado || '') || (p.grupo || p.id) === g.grupo);
+    const pend = g.filas.map((f) => ({ mes: f.mes, e: estadoMes(inq, f.mes, antes.length ? antes : g.filas, g.fecha) })).filter((x) => !x.e.liquidado && x.e.saldo > 0);
+    if (pend.length) {
+      for (const x of pend) {
+        txt(56, y, `Saldo pendiente de ${mesDe(x.mes, 'es-MX')} después de este pago`, 10, true, rojo);
+        der(556, y, dinero(x.e.saldo), 11, true, rojo);
+        txt(56, y - 12, `${mesDe(x.mes, 'en-US')} balance after this payment`, 9, false, gris);
+        y -= 30;
+      }
+    } else {
+      k += `q ${verde} RG 2 w 56 ${y - 6} 112 30 re S Q\n`; txt(68, y + 4, 'PAGADO · PAID', 12, true, verde);
+      y -= 30;
+    }
+    if (g.nota) { txt(56, y - 10, `Nota / Note: ${g.nota}`, 10, false, gris); y -= 18; }
+    txt(56, y - 24, `Este recibo confirma que ${C.empresa} registró este pago.`, 10, false, gris);
+    txt(56, y - 38, `This receipt confirms that ${C.empresa} recorded this payment.`, 10, false, gris);
     linea(56, 70, 556, 70);
     txt(56, 54, `${C.empresa}${C.telefono ? '  ·  ' + C.telefono : ''}  ·  ${location.hostname || 'arsotenant.com'}`, 9, false, gris);
-    der(556, 54, `Recibo No. ${numRecibo(pago)}`, 9, false, gris);
+    der(556, 54, `Recibo No. ${numRecibo(g)}`, 9, false, gris);
     return armarPDF(k, logo);
   }
-  async function descargarRecibo(pago, inq, boton) {
+  async function descargarRecibo(g, inq, pagos, boton) {
     if (boton) boton.disabled = true;
     try {
-      const blob = await reciboPDF(pago, inq);
+      const blob = await reciboPDF(g, inq, pagos);
       const url = URL.createObjectURL(blob);
-      const a = h('a', { href: url, download: `Recibo-${numRecibo(pago)}-${pago.mes.slice(0, 7)}.pdf` });
+      const a = h('a', { href: url, download: `Recibo-${numRecibo(g)}-${g.fecha}.pdf` });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) { console.error(e); alert(t('error')); }
     finally { if (boton) boton.disabled = false; }
   }
-  const botonRecibo = (pago, inq, texto) => { const b = h('button', { class: 'link small', type: 'button', onclick: () => descargarRecibo(pago, inq, b) }, texto); return b; };
+  const botonRecibo = (g, inq, pagos, texto) => { const b = h('button', { class: 'link small', type: 'button', onclick: () => descargarRecibo(g, inq, pagos, b) }, texto); return b; };
 
   // Suma días a una fecha AAAA-MM-DD.
   function sumaDias(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
@@ -230,30 +248,94 @@
   // Si todavía no se corrió recordatorios.sql (no hay columnas de cargos), no hay cargo.
   const tieneCargos = (inq) => inq.dias_gracia != null;
   const inicioCargo = (inq, vence) => sumaDias(vence, +inq.dias_gracia || 0);
-  function cargoAtraso(inq, vence) {
+  const r2 = (n) => Math.round((+n || 0) * 100) / 100;
+  const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const entreDias = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);   // b − a
+  function cargoAtraso(inq, vence, hoy = hoyISO()) {
     if (!tieneCargos(inq) || !(+inq.cargo_tardio || +inq.cargo_diario)) return 0;
-    const dias = -diasHasta(inicioCargo(inq, vence));
-    return dias < 0 ? 0 : Math.round(((+inq.cargo_tardio || 0) + (+inq.cargo_diario || 0) * dias) * 100) / 100;
+    const dias = entreDias(inicioCargo(inq, vence), hoy);
+    return dias < 0 ? 0 : r2((+inq.cargo_tardio || 0) + (+inq.cargo_diario || 0) * dias);
   }
-  // Rentas sin pagar de un inquilino (hasta 12 meses atrás), con su cargo por atraso de hoy.
+  // ---------- Pagos y saldos ----------
+  // Cada pago (o abono) es una o varias filas de "pagos", una por mes que cubre, con el mismo "grupo".
+  // monto: lo que se aplicó a ese mes; cargo: la parte que fue cargo por atraso;
+  // liquidado: con esa fila el mes quedó pagado (completo, o con el cargo perdonado).
+  // Pagos de antes de los pagos parciales (sin "liquidado") cuentan como mes pagado.
+  const fechaDePago = (p) => p.fecha || (p.registrado ? isoLocal(new Date(p.registrado)) : hoyISO());
+  const ordenPagos = (a, b) => fechaDePago(a).localeCompare(fechaDePago(b)) || String(a.registrado || '').localeCompare(String(b.registrado || ''));
+  const esLiquidado = (p) => p.liquidado !== false;
+  // Meses que se le cobran a un inquilino (hasta 12 meses atrás y hasta este mes).
   // No cuenta meses que vencieron antes de que se agregara al portal o antes de que empezara su contrato.
-  function deudas(inq, pagos) {
-    const pagados = new Set(pagos.filter((p) => p.inquilino_id == null || p.inquilino_id === inq.id).map((p) => p.mes));
-    const actual = mesActual(), alta = inq.creado ? (() => { const c = new Date(inq.creado); return `${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, '0')}-${String(c.getDate()).padStart(2, '0')}`; })() : '';
+  function mesesCobro(inq) {
+    if (!(+inq.renta > 0)) return [];
+    const actual = mesActual(), alta = inq.creado ? isoLocal(new Date(inq.creado)) : '';
     const lista = [];
     for (let k = 11; k >= 0; k--) {
       const d = new Date(actual + 'T12:00:00'); d.setMonth(d.getMonth() - k);
       const mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-      if (pagados.has(mes) || !(+inq.renta > 0)) continue;
       const vence = venceRenta(mes, inq.dia_pago);
       if (alta && vence < alta) continue;
       if (inq.contrato_inicio && inq.contrato_inicio > vence) continue;
       if (inq.contrato_fin && inq.contrato_fin < mes) continue;
-      const cargo = cargoAtraso(inq, vence);
-      lista.push({ mes, vence, renta: +inq.renta, cargo, total: +inq.renta + cargo, atrasada: diasHasta(vence) < 0 });
+      lista.push(mes);
     }
     return lista;
   }
+  // Cómo va un mes a una fecha: renta, cargo por atraso, lo abonado y lo que falta.
+  // El cargo sube cada día hasta que la renta del mes queda pagada completa.
+  function estadoMes(inq, mes, pagos, hoy = hoyISO()) {
+    const vence = venceRenta(mes, inq.dia_pago), renta = +inq.renta;
+    const filas = pagos.filter((p) => p.mes === mes && (p.inquilino_id == null || p.inquilino_id === inq.id)).sort(ordenPagos);
+    const abonado = r2(filas.reduce((a, p) => a + (+p.monto || 0), 0)), cargoPagado = r2(filas.reduce((a, p) => a + (+p.cargo || 0), 0));
+    const base = { mes, vence, renta, abonado, cargoPagado, atrasada: entreDias(vence, hoy) > 0 };
+    if (filas.some(esLiquidado)) return { ...base, cargo: cargoPagado, saldo: 0, liquidado: true, atrasada: false };
+    let acum = 0, cubierta = null;
+    for (const p of filas) { acum += (+p.monto || 0) - (+p.cargo || 0); if (acum >= renta - 0.005) { cubierta = fechaDePago(p); break; } }
+    const cargo = cargoAtraso(inq, vence, cubierta && cubierta < hoy ? cubierta : hoy);
+    return { ...base, cargo, saldo: r2(Math.max(0, renta + cargo - abonado)), liquidado: false };
+  }
+  // Lo que debe un inquilino, mes por mes (total = lo que falta de ese mes).
+  function deudas(inq, pagos) {
+    return mesesCobro(inq).map((m) => estadoMes(inq, m, pagos)).filter((e) => !e.liquidado && e.saldo > 0).map((e) => ({ ...e, total: e.saldo }));
+  }
+  // Reparte un pago entre los meses que debe, del más viejo al más nuevo (primero el cargo, luego la renta).
+  // perdonar: no cobra el cargo de los meses que este pago deja con la renta completa.
+  function repartirPago(inq, pagos, monto, fecha, perdonar) {
+    const filas = []; let resto = r2(monto);
+    for (const m of mesesCobro(inq)) {
+      const e = estadoMes(inq, m, pagos, fecha);
+      if (e.liquidado) continue;
+      const rentaPend = r2(Math.max(0, e.renta - (e.abonado - e.cargoPagado)));
+      const cargoPendReal = r2(Math.max(0, e.cargo - e.cargoPagado));
+      if (perdonar && rentaPend <= 0) { filas.push({ mes: m, monto: 0, cargo: 0, liquidado: true, perdonado: cargoPendReal }); continue; }
+      if (resto <= 0) break;
+      if (perdonar && resto >= rentaPend - 0.005) {   // cubre la renta: el cargo se perdona
+        filas.push({ mes: m, monto: rentaPend, cargo: 0, liquidado: true, perdonado: cargoPendReal, falta: 0 });
+        resto = r2(resto - rentaPend); continue;
+      }
+      // Abono: si se perdona, todo va a la renta; si no, primero el cargo.
+      const cargoPend = perdonar ? 0 : cargoPendReal;
+      const necesita = r2(rentaPend + cargoPendReal);
+      const pago = r2(Math.min(resto, necesita)), aCargo = r2(Math.min(pago, cargoPend));
+      const liquidado = pago >= necesita - 0.005;
+      filas.push({ mes: m, monto: pago, cargo: aCargo, liquidado, perdonado: 0, falta: r2(necesita - pago) });
+      resto = r2(resto - pago);
+    }
+    return { filas, sobra: resto };
+  }
+  // Junta las filas de pagos en pagos (por grupo), del más reciente al más viejo.
+  function gruposPagos(pagos) {
+    const m = new Map();
+    for (const p of pagos) { const g = p.grupo || p.id; if (!m.has(g)) m.set(g, []); m.get(g).push(p); }
+    return [...m.entries()].map(([grupo, filas]) => {
+      filas.sort((a, b) => a.mes.localeCompare(b.mes));
+      const folios = filas.map((f) => f.folio).filter((f) => f != null);
+      return { grupo, filas, fecha: fechaDePago(filas[0]), registrado: filas.map((f) => f.registrado || '').sort().pop(), monto: r2(filas.reduce((a, f) => a + (+f.monto || 0), 0)),
+        cargo: r2(filas.reduce((a, f) => a + (+f.cargo || 0), 0)), folio: folios.length ? Math.min(...folios) : null, id: filas[0].id, nota: filas.find((f) => f.nota)?.nota || '',
+        inquilino_id: filas[0].inquilino_id, mes: filas[0].mes };
+    }).sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.registrado).localeCompare(String(a.registrado)));
+  }
+  const mesesTexto = (g, l = loc()) => g.filas.map((f) => new Date(f.mes + 'T12:00:00').toLocaleDateString(l, { month: 'long', year: 'numeric' })).join(', ');
   const hace12 = () => { const d = new Date(mesActual() + 'T12:00:00'); d.setMonth(d.getMonth() - 11); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
   function mesActual() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; }
   const linkSeguro = (u) => (typeof u === 'string' && /^https:\/\//i.test(u.trim()) ? u.trim() : null);
@@ -416,7 +498,7 @@
     const porFirmar = contratos.filter((c) => c.estado === 'enviado');
     const firmados = contratos.filter((c) => c.estado === 'firmado');
     const mes = mesActual();
-    const pagado = pagos.some((p) => p.mes === mes);
+    const pagado = pagos.some((p) => p.mes === mes && esLiquidado(p));
     const link = linkSeguro(yo.link_pago);
     const debe = deudas(yo, pagos);
     const botonPagar = () => link ? h('a', { class: 'btn oro', href: link, target: '_blank', rel: 'noopener noreferrer' }, t('pagarRenta'))
@@ -428,7 +510,7 @@
     if (!debe.length) {
       pon(h('div', { class: 'row' }, h('span', { style: 'width:44px;height:44px;border-radius:50%;background:#3B7A44;display:flex;align-items:center;justify-content:center' }, icono('check', '#fff')),
         h('div', { style: 'font-size:18px;font-weight:600' }, pagado ? `${t('rentaDe')} ${nombreMes(mes)} ${t('pagada')}` : t('alCorriente'))));
-    } else if (debe.length === 1 && !debe[0].cargo) {
+    } else if (debe.length === 1 && !debe[0].cargo && !debe[0].abonado) {
       const d = debe[0], faltanDias = diasHasta(d.vence);
       const avisar = tieneCargos(yo) && (+yo.cargo_tardio || +yo.cargo_diario) && faltanDias <= 3;
       pon(h('div', { class: 'muted small', style: 'font-size:14px' }, `${t('rentaDe')} ${nombreMes(d.mes)} · ${t('venceDia')} ${yo.dia_pago}`),
@@ -444,7 +526,8 @@
       pon(h('div', { class: 'muted small', style: 'font-size:14px' }, t('totalPendiente')),
         h('div', { class: 'big' }, dinero(total)),
         debe.some((d) => d.atrasada) ? h('div', { class: 'pill urgente', style: 'align-self:flex-start' }, `${t('atrasada')} ${fechaCorta(debe[0].vence)}`) : null,
-        h('div', { class: 'stack', style: 'gap:6px' }, debe.flatMap((d) => [linea(`${t('rentaDe')} ${nombreMes(d.mes)}`, d.renta), d.cargo ? linea(`${t('cargoAtraso')} · ${nombreMes(d.mes)}`, d.cargo) : null]).filter(Boolean)),
+        h('div', { class: 'stack', style: 'gap:6px' }, debe.flatMap((d) => [linea(`${t('rentaDe')} ${nombreMes(d.mes)}`, d.renta), d.cargo ? linea(`${t('cargoAtraso')} · ${nombreMes(d.mes)}`, d.cargo) : null,
+          d.abonado ? linea(`${t('abonado')} · ${nombreMes(d.mes)}`, -d.abonado) : null]).filter(Boolean)),
         conCargo && +yo.cargo_diario ? h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, t('subeDiario')(dinero(yo.cargo_diario))) : null,
         botonPagar());
     }
@@ -468,7 +551,10 @@
               : h('div', { class: 'muted' }, t('sinReportes')))),
         h('section', {}, h('h2', {}, t('pagosAnt')),
           h('div', { class: 'card lista', style: 'padding:4px 16px' },
-            pagos.length ? pagos.slice(0, 6).map((p) => h('div', { class: 'row between' }, h('div', {}, h('div', {}, nombreMes(p.mes)), +p.cargo ? h('div', { class: 'muted small' }, t('incluyeCargo')(dinero(p.cargo))) : null, botonRecibo(p, yo, t('recibo'))), h('span', { style: 'font-variant-numeric:tabular-nums' }, dinero(p.monto) + ' ✓')))
+            pagos.length ? gruposPagos(pagos).slice(0, 8).map((g) => h('div', { class: 'row between' },
+              h('div', {}, h('div', {}, mesesTexto(g)), h('div', { class: 'muted small' }, `${t('pagoDel')} ${fecha(g.fecha + 'T12:00:00')}`, g.filas.some((f) => f.liquidado === false) ? ` · ${t('abono')}` : '', g.cargo ? ` · ${t('incluyeCargo')(dinero(g.cargo))}` : ''),
+                botonRecibo(g, yo, pagos, t('recibo'))),
+              h('span', { style: 'font-variant-numeric:tabular-nums' }, dinero(g.monto) + ' ✓')))
               : h('div', { class: 'muted' }, t('sinPagos')))))));
   }
 
@@ -657,6 +743,88 @@
       form));
   }
 
+  // Ventana para registrar un pago completo o un abono. pagos: los pagos de ese inquilino.
+  function dialogoPago(inq, pagos) {
+    const dlg = h('dialog', { class: 'modal', 'aria-label': 'Registrar pago' });
+    const cerrar = () => { dlg.close(); dlg.remove(); };
+    const mesL = (m) => nombreMes(m);
+    const hoy = hoyISO();
+    const debeA = (f, perd) => r2(repartirPago(inq, pagos, 1e9, f, perd).filas.reduce((a, x) => a + x.monto, 0));
+    const hayCargo = deudas(inq, pagos).some((d) => d.cargo > d.cargoPagado);
+    const monto = h('input', { type: 'number', min: '0', step: '0.01', inputmode: 'decimal', required: true, value: String(debeA(hoy, false)) });
+    const fechaI = h('input', { type: 'date', required: true, value: hoy, max: hoy });
+    const nota = h('input', { type: 'text', maxlength: '120', placeholder: 'Ej.: Zelle, efectivo, cheque #123 (opcional)' });
+    const perdonar = h('input', { type: 'checkbox', style: 'width:22px;height:22px' });
+    const resumen = h('div', { class: 'stack', style: 'gap:4px' });
+    const vista = h('div', { class: 'stack', style: 'gap:4px' });
+    const msg = h('div');
+    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar pago');
+    let ultimoDefault = +monto.value;
+    function actualizar() {
+      const f = fechaI.value || hoy, perd = perdonar.checked;
+      const total = debeA(f, perd);
+      if (Math.abs((+monto.value || 0) - ultimoDefault) < 0.005) { monto.value = String(total); }
+      ultimoDefault = total;
+      resumen.replaceChildren(...deudas(inq, pagos).map((d) => {
+        const e = estadoMes(inq, d.mes, pagos, f);
+        return h('div', { class: 'row between small' }, h('span', {}, `${mesL(d.mes)}: renta ${dinero(e.renta)}` + (e.cargo ? ` + cargo ${dinero(e.cargo)}` : '') + (e.abonado ? ` − abonado ${dinero(e.abonado)}` : '')),
+          h('strong', {}, dinero(e.saldo)));
+      }), h('div', { class: 'row between' }, h('strong', {}, perd ? 'Debe (sin cargos)' : 'Debe en total'), h('strong', {}, dinero(total))));
+      const { filas, sobra } = repartirPago(inq, pagos, +monto.value || 0, f, perd);
+      vista.replaceChildren(...[h('div', { class: 'muted small', style: 'font-weight:600' }, 'Se aplica así:'),
+        ...filas.map((x) => h('div', { class: 'small' }, `${mesL(x.mes)}: ${dinero(x.monto)} · ` + (x.liquidado ? (x.perdonado ? `mes pagado, cargo perdonado (${dinero(x.perdonado)})` : 'mes pagado') : `abono, faltan ${dinero(x.falta)}`))),
+        sobra > 0.005 ? h('div', { class: 'small', style: 'color:var(--bad);font-weight:600' }, `Es ${dinero(sobra)} más de lo que debe. Revisa el monto.`) : null].filter(Boolean));
+      return { filas, sobra };
+    }
+    [monto, fechaI].forEach((x) => x.addEventListener('input', actualizar));
+    perdonar.addEventListener('change', actualizar);
+    const form = h('form', { class: 'stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      const f = fechaI.value || hoy;
+      if (f > hoy) { msg.append(aviso('La fecha no puede ser en el futuro.', true)); return; }
+      const { filas, sobra } = actualizar();
+      if (sobra > 0.005) { msg.append(aviso('El monto es mayor que lo que debe.', true)); return; }
+      if (!filas.length || (!(+monto.value > 0) && !filas.some((x) => x.liquidado))) { msg.append(aviso('Escribe cuánto pagó.', true)); return; }
+      boton.disabled = true;
+      const grupo = crypto.randomUUID(), notaTxt = nota.value.trim() || null;
+      const nuevas = filas.map((x) => ({ inquilino_id: inq.id, mes: x.mes, monto: x.monto, cargo: x.cargo, liquidado: x.liquidado, fecha: f, grupo, nota: notaTxt }));
+      const { data, error } = await sb.from('pagos').insert(nuevas).select();
+      boton.disabled = false;
+      if (error) {
+        console.error(error);
+        msg.append(aviso(/PGRST204|42703/.test(error.code || '') ? 'Falta un paso: corre el archivo supabase/pagos.sql en Supabase (ver GUIA.md).'
+          : error.code === '23505' ? 'Falta un paso: corre el archivo supabase/pagos.sql en Supabase para poder registrar abonos.' : 'No se pudo guardar el pago.', true), detalle(error));
+        return;
+      }
+      const todos = [...pagos, ...(data || [])];
+      const g = gruposPagos(data || []).find((x) => x.grupo === grupo) || gruposPagos(data || [])[0];
+      cuerpo.replaceChildren(h('h2', {}, 'Pago registrado ✓'),
+        h('p', { style: 'margin:0' }, `${inq.nombre} · ${dinero(+monto.value || 0)} · ${fechaDia(f)}`),
+        h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap' }, g ? botonRecibo(g, inq, todos, 'Descargar recibo PDF') : null,
+          h('button', { class: 'btn chico', type: 'button', onclick: () => { cerrar(); render(); } }, 'Listo')));
+    } },
+      h('label', { class: 'campo' }, 'Monto que pagó ($)', monto),
+      h('label', { class: 'campo' }, 'Fecha del pago', fechaI),
+      h('label', { class: 'campo' }, 'Nota', nota),
+      hayCargo ? h('label', { class: 'row', style: 'font-weight:600' }, perdonar, 'Perdonar el cargo por atraso (de los meses que este pago deja completos)') : null,
+      vista, msg,
+      h('div', { class: 'row', style: 'gap:12px' }, boton, h('button', { class: 'btn claro', type: 'button', style: 'width:auto', onclick: cerrar }, 'Cancelar')));
+    const cuerpo = h('div', { class: 'stack' }, h('h2', {}, `Registrar pago · ${inq.nombre}`), resumen, form);
+    dlg.append(cuerpo);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
+    document.body.append(dlg);
+    actualizar();
+    dlg.showModal();
+    monto.focus(); monto.select();
+  }
+  // Borra un pago completo (todas sus filas).
+  async function borrarPago(g) {
+    if (!confirm(`¿Borrar el pago de ${dinero(g.monto)} del ${fechaDia(g.fecha)}?`)) return false;
+    if (g.filas.every((f) => f.grupo)) await q(sb.from('pagos').delete().eq('grupo', g.grupo));
+    else await q(sb.from('pagos').delete().in('id', g.filas.map((f) => f.id)));
+    return true;
+  }
+
   async function admResumen(vigente) {
     pinta(paginaAdmin('resumen', h('p', { class: 'cargando' }, 'Cargando…')));
     const mes = mesActual();
@@ -669,57 +837,38 @@
     ]);
     if (!vigente()) return;
     const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
-    const pagoDelMes = Object.fromEntries(pagos.filter((p) => p.mes === mes).map((p) => [p.inquilino_id, p]));
-    const pagoDe = Object.fromEntries(Object.entries(pagoDelMes).map(([k, p]) => [k, p.id]));
-    const debeDe = Object.fromEntries(inqs.map((i) => [i.id, deudas(i, pagos)]));
+    const pagosDe = (id) => pagos.filter((p) => p.inquilino_id === id);
+    const pagadoMes = (id) => pagos.some((p) => p.inquilino_id === id && p.mes === mes && esLiquidado(p));
+    const debeDe = Object.fromEntries(inqs.map((i) => [i.id, deudas(i, pagosDe(i.id))]));
     const porCobrar = Object.values(debeDe).flat().reduce((a, d) => a + d.total, 0);
     const ultimoMsg = new Map();
     for (const m of msgs) if (!ultimoMsg.has(m.inquilino_id)) ultimoMsg.set(m.inquilino_id, m);
     const nombre = (id) => porId[id]?.nombre || '—';
     const porVencer = inqs.filter((i) => i.contrato_fin && diasHasta(i.contrato_fin) <= 60).sort((a, b) => a.contrato_fin.localeCompare(b.contrato_fin));
 
-    const mesCorto = (m) => new Date(m + 'T12:00:00').toLocaleDateString('es-MX', { month: 'short' }).replace('.', '');
-    // Guarda el pago de un mes. cargo: el cargo por atraso que se cobra (0 si se perdona).
-    async function guardarPago(i, d, cargo) {
-      const fila = { inquilino_id: i.id, mes: d.mes, monto: d.renta + cargo };
-      if (tieneCargos(i)) fila.cargo = cargo;
-      await q(sb.from('pagos').insert(fila));
-    }
     const filasPago = inqs.map((i) => {
-      const pid = pagoDe[i.id], debe = debeDe[i.id], d = debe[0];
-      const total = debe.reduce((a, x) => a + x.total, 0), cargos = debe.reduce((a, x) => a + x.cargo, 0);
-      const celda = h('td', {});
-      const accion = (fn, boton) => async () => {
-        celda.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-        try { await fn(); render(); }
-        catch (e) { console.error(e); celda.querySelectorAll('button').forEach((b) => { b.disabled = false; }); alert('No se pudo guardar. Inténtalo otra vez.'); }
-      };
-      const botones = () => {
-        if (!d) {
-          celda.replaceChildren(pid ? h('div', { class: 'row', style: 'gap:12px' }, h('button', { class: 'btn chico claro', onclick: accion(() => q(sb.from('pagos').delete().eq('id', pid))) }, 'Deshacer'), botonRecibo(pagoDelMes[i.id], i, 'Recibo PDF')) : '');
-          return;
-        }
-        const etq = 'Marcar pagado' + (d.mes !== mes || debe.length > 1 ? ` (${mesCorto(d.mes)})` : '');
-        celda.replaceChildren(h('button', { class: 'btn chico', onclick: d.cargo ? elegir : accion(() => guardarPago(i, d, 0)) }, etq));
-      };
-      const elegir = () => celda.replaceChildren(h('div', { class: 'stack', style: 'gap:6px;min-width:170px' },
-        h('button', { class: 'btn chico', onclick: accion(() => guardarPago(i, d, d.cargo)) }, `Con cargo · ${dinero(d.total)}`),
-        h('button', { class: 'btn chico claro', onclick: accion(() => guardarPago(i, d, 0)) }, `Sin cargo · ${dinero(d.renta)}`),
-        h('button', { class: 'link small', onclick: botones }, 'Cancelar')));
-      botones();
+      const debe = debeDe[i.id], d = debe[0], pagado = pagadoMes(i.id), mios = pagosDe(i.id);
+      const total = debe.reduce((a, x) => a + x.total, 0), cargos = debe.reduce((a, x) => a + Math.max(0, x.cargo - x.cargoPagado), 0);
+      const abonos = debe.reduce((a, x) => a + x.abonado, 0);
+      const ultimo = gruposPagos(mios).find((g) => g.filas.some((f) => f.mes === mes));
+      const celda = h('td', {}, d ? h('button', { class: 'btn chico', onclick: () => dialogoPago(i, mios) }, 'Registrar pago')
+        : ultimo ? h('div', { class: 'row', style: 'gap:12px' }, botonRecibo(ultimo, i, mios, 'Recibo PDF'),
+            h('button', { class: 'link small', onclick: async (e) => { e.target.disabled = true; try { if (await borrarPago(ultimo)) render(); } catch (err) { console.error(err); alert('No se pudo borrar.'); } e.target.disabled = false; } }, 'Deshacer')) : '');
       return h('tr', {},
         h('td', {}, h('a', { href: '#inquilino/' + i.id }, i.nombre)), h('td', {}, i.propiedad), h('td', { class: 'num' }, dinero(i.renta)), h('td', { class: 'num' }, i.dia_pago),
         h('td', { class: 'num' }, debe.length ? h('div', {}, h('div', { style: 'font-weight:600' }, dinero(total)),
-          cargos ? h('div', { class: 'small', style: 'color:var(--bad)' }, `+ ${dinero(cargos)} cargo`) : null,
+          cargos ? h('div', { class: 'small', style: 'color:var(--bad)' }, `incluye ${dinero(cargos)} cargo`) : null,
+          abonos ? h('div', { class: 'muted small' }, `ya abonó ${dinero(abonos)}`) : null,
           debe.length > 1 ? h('div', { class: 'muted small' }, `${debe.length} meses`) : null) : h('span', { class: 'muted' }, '—')),
-        h('td', {}, !d ? (pid ? h('span', { class: 'pill pagado' }, 'Pagado') : h('span', { class: 'pill terminado' }, 'Al corriente'))
-          : d.atrasada ? h('span', { class: 'pill urgente' }, 'Atrasada')
+        h('td', {}, !d ? (pagado ? h('span', { class: 'pill pagado' }, 'Pagado') : h('span', { class: 'pill terminado' }, 'Al corriente'))
+          : d.abonado && !d.atrasada ? h('span', { class: 'pill en_proceso' }, 'Abono')
+          : d.atrasada ? h('span', { class: 'pill urgente' }, d.abonado ? 'Atrasada · abono' : 'Atrasada')
           : h('span', { class: 'pill en_proceso' }, 'Pendiente')), celda);
     });
 
     pinta(paginaAdmin('resumen',
       h('div', { class: 'tiles' },
-        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, `Pagaron en ${nombreMes(mes)}`), h('div', { class: 'big' }, `${pagos.filter((p) => p.mes === mes && porId[p.inquilino_id]).length} de ${inqs.length}`)),
+        h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, `Pagaron en ${nombreMes(mes)}`), h('div', { class: 'big' }, `${inqs.filter((i) => pagadoMes(i.id)).length} de ${inqs.length}`)),
         h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Por cobrar (con cargos)'), h('div', { class: 'big' }, dinero(porCobrar))),
         h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Reportes abiertos'), h('div', { class: 'big' }, reps.length)),
         h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Mensajes nuevos'), h('div', { class: 'big' }, msgs.length))),
@@ -739,7 +888,7 @@
             : h('div', { class: 'muted' }, 'Ningún contrato termina en los próximos 60 días.')))),
       h('section', { class: 'card', style: 'padding:0' },
         h('h2', { style: 'padding:16px 16px 4px' }, `Pagos de ${nombreMes(mes)}`),
-        h('p', { class: 'muted small', style: 'margin:0;padding:0 16px 8px' }, 'Pendiente incluye rentas de meses anteriores sin pagar y el cargo por atraso de hoy. Al marcar pagado puedes cobrar el cargo o perdonarlo.'),
+        h('p', { class: 'muted small', style: 'margin:0;padding:0 16px 8px' }, 'Pendiente incluye rentas de meses anteriores sin pagar, el cargo por atraso de hoy y resta los abonos. Con Registrar pago anotas un pago completo o un abono, y puedes perdonar el cargo.'),
         inqs.length ? h('div', { class: 'tabla-box' }, h('table', {},
           h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Inquilino'), h('th', { scope: 'col' }, 'Propiedad'), h('th', { scope: 'col', class: 'num' }, 'Renta'), h('th', { scope: 'col', class: 'num' }, 'Día'), h('th', { scope: 'col', class: 'num' }, 'Pendiente'), h('th', { scope: 'col' }, 'Estado'), h('th', { scope: 'col' }, h('span', { class: 'muted' }, 'Acción')))),
           h('tbody', {}, filasPago)))
@@ -839,13 +988,12 @@
 
   function seccionPendiente(inq, pagos) {
     const debe = deudas(inq, pagos);
-    if (!debe.length) return null;
     const total = debe.reduce((a, d) => a + d.total, 0);
-    return h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Pendiente'), h('span', { style: 'font-weight:700;font-size:18px' }, dinero(total))),
-      h('div', { class: 'lista' }, debe.map((d) => h('div', { class: 'row between' },
-        h('div', {}, h('div', {}, `Renta de ${nombreMes(d.mes)}`), h('div', { class: 'muted small' }, `vence el ${fechaDia(d.vence)}` + (d.cargo ? ` · cargo por atraso ${dinero(d.cargo)}` : ''))),
-        h('span', { class: d.atrasada ? 'pill urgente' : 'pill en_proceso' }, dinero(d.total))))),
-      h('p', { class: 'muted small', style: 'margin:8px 0 0' }, 'Márcalo como pagado en Resumen.'));
+    return h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Pendiente'), h('span', { style: 'font-weight:700;font-size:18px' }, debe.length ? dinero(total) : 'Al corriente')),
+      debe.length ? h('div', { class: 'lista' }, debe.map((d) => h('div', { class: 'row between' },
+        h('div', {}, h('div', {}, `Renta de ${nombreMes(d.mes)}`), h('div', { class: 'muted small' }, `vence el ${fechaDia(d.vence)}` + (d.cargo ? ` · cargo por atraso ${dinero(d.cargo)}` : '') + (d.abonado ? ` · abonado ${dinero(d.abonado)}` : ''))),
+        h('span', { class: d.atrasada ? 'pill urgente' : 'pill en_proceso' }, dinero(d.total))))) : null,
+      debe.length ? h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn chico', onclick: () => dialogoPago(inq, pagos) }, 'Registrar pago')) : null);
   }
 
   async function admInquilino(id, vigente) {
@@ -870,8 +1018,12 @@
         h('span', { style: 'overflow-wrap:anywhere' }, r.urgente ? h('span', { class: 'urg' }, 'Urgente · ') : null, r.descripcion.slice(0, 60), h('span', { class: 'muted small' }, ' · ' + fecha(r.creado))),
         h('span', { class: 'pill ' + r.estado }, T.es.estados[r.estado]))) : h('div', { class: 'muted' }, 'Sin reportes.'))),
       seccionPendiente(inq, pagos),
-      h('section', { class: 'card' }, h('h2', {}, 'Pagos registrados'), h('div', { class: 'lista' }, pagos.length ? pagos.map((p) => h('div', { class: 'row between' },
-        h('div', {}, h('div', {}, nombreMes(p.mes)), +p.cargo ? h('div', { class: 'muted small' }, `incluye ${dinero(p.cargo)} de cargo por atraso`) : null, botonRecibo(p, inq, 'Recibo PDF')), h('span', {}, dinero(p.monto)))) : h('div', { class: 'muted' }, 'Sin pagos registrados.'))));
+      h('section', { class: 'card' }, h('h2', {}, 'Pagos registrados'), h('div', { class: 'lista' }, pagos.length ? gruposPagos(pagos).map((g) => h('div', { class: 'row between' },
+        h('div', {}, h('div', {}, mesesTexto(g, 'es-MX')),
+          h('div', { class: 'muted small' }, `Pago del ${fechaDia(g.fecha)}` + (g.filas.some((f) => f.liquidado === false) ? ' · abono' : '') + (g.cargo ? ` · incluye ${dinero(g.cargo)} de cargo por atraso` : '') + (g.nota ? ` · ${g.nota}` : '')),
+          h('div', { class: 'row', style: 'gap:14px' }, botonRecibo(g, inq, pagos, 'Recibo PDF'),
+            h('button', { class: 'link small', type: 'button', style: 'color:var(--bad)', onclick: async (e) => { e.target.disabled = true; try { if (await borrarPago(g)) render(); } catch (err) { console.error(err); alert('No se pudo borrar.'); } e.target.disabled = false; } }, 'Borrar'))),
+        h('span', {}, dinero(g.monto)))) : h('div', { class: 'muted' }, 'Sin pagos registrados.'))));
     await vistaChat({ inquilinoId: id, soyAdmin: true, vigente,
       cabecera: h('div', { class: 'stack', style: 'gap:4px;margin-bottom:12px' }, h('a', { href: '#inquilinos' }, '‹ Inquilinos'), h('h1', {}, inq.nombre), h('div', { class: 'muted' }, `${inq.propiedad} · ${inq.email}`),
         inq.contrato_fin ? h('div', { class: 'muted small' }, `Contrato hasta el ${fechaDia(inq.contrato_fin)} (${faltan(inq.contrato_fin)})`) : null, h('h2', { style: 'margin-top:16px' }, 'Conversación')),
