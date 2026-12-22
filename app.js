@@ -16,10 +16,16 @@
       ent: { lema: 'Tu renta, fácil y en un solo lugar.', sub: 'Entra para ver lo que debes, pagar y hablar con nosotros.',
         beneficios: ['Paga tu renta y servicios', 'Reporta problemas con fotos', 'Escríbenos cuando lo necesites', 'Tus recibos y tu contrato'],
         buscas: '¿Buscas casa para rentar?', buscasSub: 'Ve las casas disponibles y aplica gratis.', ayuda: '¿Necesitas ayuda?' },
-      otroIdioma: 'English', entrarTitulo: 'Portal de inquilinos', entrarTexto: 'Escribe tu correo y te enviaremos un enlace para entrar. No necesitas contraseña.',
-      correo: 'Correo electrónico', enviarEnlace: 'Enviarme el enlace', enlaceEnviado: 'Listo. Revisa tu correo y toca el enlace para entrar. Si no lo ves, busca en "Spam".',
+      cc: { titulo: 'Crea tu contraseña', cambiar: 'Cambiar mi contraseña', intro: (c) => `Desde ahora entrarás al portal con tu correo (${c}) y esta contraseña.`,
+        nueva: 'Contraseña nueva (mínimo 8 caracteres)', otra: 'Escríbela otra vez', guardar: 'Guardar y entrar', guardarCambio: 'Guardar contraseña',
+        corta: 'La contraseña debe tener al menos 8 caracteres.', distintas: 'Las dos contraseñas no son iguales.', misma: 'Esa ya es tu contraseña.',
+        debil: 'Esa contraseña es muy fácil. Usa una más larga, con letras y números.', vencio: 'Tu sesión venció. Toca Salir y pide un enlace nuevo para crear tu contraseña.',
+        noSe: 'No se pudo guardar la contraseña.', listo: 'Listo. Tu contraseña quedó guardada. La próxima vez entra con tu correo y esta contraseña.', menu: 'Contraseña' },
+      otroIdioma: 'English', entrarTitulo: 'Portal de inquilinos', entrarTexto: 'Escribe tu correo y tu contraseña.',
+      correo: 'Correo electrónico', enviarEnlace: 'Enviarme el enlace', enlaceEnviado: 'Listo. Abre el enlace que te mandamos por correo y crea tu contraseña. Si no lo ves, busca en "Spam".',
+      primeraVez: '¿Primera vez o se te olvidó tu contraseña?', crearClave: 'Crear o cambiar mi contraseña', crearTexto: 'Escribe tu correo. Te mandaremos un enlace, solo esta vez, para crear tu contraseña.', yaTengo: 'Ya tengo contraseña',
       enlaceVencido: 'Ese enlace ya no sirve. Pide uno nuevo.', conClave: 'Entrar con contraseña', entrarTextoClave: 'Escribe tu correo y tu contraseña.', conEnlace: 'Entrar con un enlace por correo',
-      clave: 'Contraseña', entrar: 'Entrar', claveMal: 'Correo o contraseña incorrectos. Si todavía no tienes contraseña, entra con el enlace por correo.', noRegistrado: 'Tu correo no está registrado en el portal. Pide a Arso Group que te agregue.',
+      clave: 'Contraseña', entrar: 'Entrar', claveMal: 'Correo o contraseña incorrectos. Si es tu primera vez o se te olvidó, toca «Crear o cambiar mi contraseña».', noRegistrado: 'Tu correo no está registrado en el portal. Pide a Arso Group que te agregue.',
       salir: 'Salir', hola: 'Hola', rentaDe: 'Renta de', venceDia: 'vence el día', pagarRenta: 'Pagar renta', pagada: 'pagada',
       sinLink: 'Paga como siempre lo haces. Arso Group marcará tu pago aquí cuando lo reciba.', reportar: 'Reportar un problema', mensaje: 'Enviar un mensaje',
       misReportes: 'Mis reportes', sinReportes: 'No tienes reportes.', pagosAnt: 'Pagos registrados', sinPagos: 'Todavía no hay pagos registrados.',
@@ -88,10 +94,16 @@
       ent: { lema: 'Your rent, simple and in one place.', sub: 'Sign in to see what you owe, pay, and talk with us.',
         beneficios: ['Pay your rent and utilities', 'Report problems with photos', 'Message us anytime', 'Your receipts and lease'],
         buscas: 'Looking for a home to rent?', buscasSub: 'See available homes and apply for free.', ayuda: 'Need help?' },
-      otroIdioma: 'Español', entrarTitulo: 'Tenant portal', entrarTexto: 'Enter your email and we will send you a link to sign in. No password needed.',
-      correo: 'Email', enviarEnlace: 'Send me the link', enlaceEnviado: 'Done. Check your email and tap the link to sign in. If you don\'t see it, check "Spam".',
+      cc: { titulo: 'Create your password', cambiar: 'Change my password', intro: (c) => `From now on you will sign in with your email (${c}) and this password.`,
+        nueva: 'New password (at least 8 characters)', otra: 'Type it again', guardar: 'Save and continue', guardarCambio: 'Save password',
+        corta: 'The password must have at least 8 characters.', distintas: 'The two passwords do not match.', misma: 'That is already your password.',
+        debil: 'That password is too easy. Use a longer one with letters and numbers.', vencio: 'Your session expired. Tap Sign out and request a new link to create your password.',
+        noSe: 'The password could not be saved.', listo: 'Done. Your password was saved. Next time sign in with your email and this password.', menu: 'Password' },
+      otroIdioma: 'Español', entrarTitulo: 'Tenant portal', entrarTexto: 'Enter your email and password.',
+      correo: 'Email', enviarEnlace: 'Send me the link', enlaceEnviado: 'Done. Open the link we emailed you and create your password. If you don\'t see it, check "Spam".',
+      primeraVez: 'First time, or forgot your password?', crearClave: 'Create or change my password', crearTexto: 'Enter your email. We will send you a link, just this once, to create your password.', yaTengo: 'I already have a password',
       enlaceVencido: 'That link no longer works. Request a new one.', conClave: 'Sign in with password', entrarTextoClave: 'Enter your email and password.', conEnlace: 'Sign in with an email link',
-      clave: 'Password', entrar: 'Sign in', claveMal: 'Wrong email or password. If you don\'t have a password yet, sign in with the email link.', noRegistrado: 'Your email is not registered in the portal. Ask Arso Group to add you.',
+      clave: 'Password', entrar: 'Sign in', claveMal: 'Wrong email or password. If this is your first time or you forgot it, tap “Create or change my password”.', noRegistrado: 'Your email is not registered in the portal. Ask Arso Group to add you.',
       salir: 'Sign out', hola: 'Hi', rentaDe: 'Rent for', venceDia: 'due on day', pagarRenta: 'Pay rent', pagada: 'paid',
       sinLink: 'Pay the way you usually do. Arso Group will mark your payment here once received.', reportar: 'Report a problem', mensaje: 'Send a message',
       misReportes: 'My reports', sinReportes: 'You have no reports.', pagosAnt: 'Recorded payments', sinPagos: 'No payments recorded yet.',
@@ -188,6 +200,7 @@
     tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', compartir: '<path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/>',
     casa: '<path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/>', huella: '<circle cx="12" cy="16" r="3.5"/><circle cx="6" cy="10.5" r="1.8"/><circle cx="18" cy="10.5" r="1.8"/><circle cx="9.5" cy="6" r="1.8"/><circle cx="14.5" cy="6" r="1.8"/>',
     dinero: '<path d="M12 3v18M16.5 7.5c-.8-1.2-2.4-2-4.5-2-2.5 0-4 1.3-4 3s1.5 2.6 4 3.2 4 1.5 4 3.3-1.6 3-4 3c-2.2 0-3.8-.9-4.6-2.2"/>',
+    candado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     check: '<path d="M5 12l5 5L20 7"/>', doc: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>', enviar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   };
@@ -492,6 +505,27 @@
     st.rol = st.yo ? 'inquilino' : 'ninguno';
   }
 
+  // Cómo entró esta sesión: 'password' o el enlace por correo ('otp' / 'magiclink').
+  function metodoEntrada() {
+    try {
+      const tok = st.session?.access_token; if (!tok) return null;
+      const datos = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      const amr = (datos.amr || []).slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      return amr[0]?.method || null;
+    } catch { return null; }
+  }
+  // Quien entró con el enlace y todavía no tiene contraseña (o la pidió cambiar) debe crearla antes de seguir.
+  function faltaClave() {
+    if (!st.session || (st.rol !== 'admin' && st.rol !== 'inquilino')) return false;
+    const meta = st.session.user?.user_metadata || {};
+    if (metodoEntrada() === 'password') {
+      localStorage.removeItem('arso-crear-clave');
+      if (!meta.clave && !st.marcandoClave) (st.marcandoClave = true, sb.auth.updateUser({ data: { clave: true } })).then(({ data }) => { if (data?.user && st.session) st.session.user = data.user; }).catch(() => {});
+      return false;
+    }
+    return !meta.clave || localStorage.getItem('arso-crear-clave') === '1';
+  }
+
   function render(errorEnlace) {
     clearInterval(st.timer); st.timer = null;
     const id = ++st.renderId;
@@ -501,6 +535,7 @@
     const rPub = ruta();
     if (rPub === 'solicitud' || /^solicitud\/(\d+|general)$/.test(rPub)) p = pantallaSolicitud(rPub.split('/')[1], vigente);
     else if (!st.session) p = pantallaEntrar(errorEnlace);
+    else if (faltaClave()) p = pantallaCrearClave();
     else if (st.rol === 'admin') p = rutaAdmin(vigente);
     else if (st.rol === 'inquilino') p = rutaInquilino(vigente);
     else p = pantallaNoRegistrado();
@@ -518,39 +553,43 @@
   function pantallaEntrar(errorEnlace) {
     const msg = h('div');
     if (errorEnlace) msg.append(aviso(t('enlaceVencido'), true));
-    let modoClave = localStorage.getItem('arso-entrar') === 'clave';
+    // Siempre se entra con contraseña. El enlace por correo solo sirve para crearla o cambiarla.
+    let modoCrear = false;
     const email = h('input', { type: 'email', id: 'email', required: true, autocomplete: 'username', inputmode: 'email', value: localStorage.getItem('arso-correo') || '' });
     const clave = h('input', { type: 'password', id: 'clave', autocomplete: 'current-password' });
     const campoClave = h('label', { class: 'campo', for: 'clave' }, t('clave'), clave);
     const intro = h('p', { class: 'muted', style: 'margin:0' });
     const boton = h('button', { class: 'btn', type: 'submit' });
-    const cambiar = h('button', { class: 'link', type: 'button', style: 'align-self:center', onclick: () => { modoClave = !modoClave; localStorage.setItem('arso-entrar', modoClave ? 'clave' : 'enlace'); msg.replaceChildren(); modo(); } });
+    const pregunta = h('p', { class: 'muted small', style: 'margin:6px 0 0;text-align:center' });
+    const cambiar = h('button', { class: 'btn claro', type: 'button', onclick: () => { modoCrear = !modoCrear; msg.replaceChildren(); modo(); (modoCrear ? email : clave).focus(); } });
     function modo() {
-      campoClave.style.display = modoClave ? '' : 'none';
-      clave.required = modoClave;
-      boton.textContent = modoClave ? t('entrar') : t('enviarEnlace');
-      cambiar.textContent = modoClave ? t('conEnlace') : t('conClave');
-      intro.textContent = modoClave ? t('entrarTextoClave') : t('entrarTexto');
+      campoClave.style.display = modoCrear ? 'none' : '';
+      clave.required = !modoCrear;
+      boton.textContent = modoCrear ? t('enviarEnlace') : t('entrar');
+      pregunta.textContent = modoCrear ? '' : t('primeraVez');
+      pregunta.hidden = modoCrear;
+      cambiar.textContent = modoCrear ? t('yaTengo') : t('crearClave');
+      intro.textContent = modoCrear ? t('crearTexto') : t('entrarTexto');
     }
     modo();
     const form = h('form', { class: 'stack', onsubmit: async (e) => {
       e.preventDefault();
       boton.disabled = true; msg.replaceChildren();
       const correo = email.value.trim().toLowerCase();
-      if (modoClave) {
+      if (!modoCrear) {
         const { error } = await sb.auth.signInWithPassword({ email: correo, password: clave.value });
         boton.disabled = false;
-        if (error) { console.error(error); msg.replaceChildren(aviso(error.status === 400 || error.code === 'invalid_credentials' ? t('claveMal') : error.status === 429 ? 'Espera un minuto e inténtalo otra vez.' : t('error'), true)); return; }
-        localStorage.setItem('arso-correo', correo);
+        if (error) { console.error(error); msg.replaceChildren(aviso(error.status === 400 || error.code === 'invalid_credentials' ? t('claveMal') : error.status === 429 ? (lang === 'en' ? 'Wait a minute and try again.' : 'Espera un minuto e inténtalo otra vez.') : t('error'), true)); return; }
+        localStorage.setItem('arso-correo', correo); localStorage.removeItem('arso-crear-clave');
         return;   // onAuthStateChange abre el portal
       }
       const { error } = await sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname } });
       boton.disabled = false;
       if (error) console.error(error);
-      else localStorage.setItem('arso-correo', correo);
-      msg.replaceChildren(...(error ? [aviso(error.status === 429 ? 'Espera un minuto antes de pedir otro enlace.' : t('error'), true), detalle(error)] : [aviso(t('enlaceEnviado'))]));
+      else { localStorage.setItem('arso-correo', correo); localStorage.setItem('arso-crear-clave', '1'); }
+      msg.replaceChildren(...(error ? [aviso(error.status === 429 ? (lang === 'en' ? 'Wait a minute before requesting another link.' : 'Espera un minuto antes de pedir otro enlace.') : t('error'), true), detalle(error)] : [aviso(t('enlaceEnviado'))]));
     } },
-      h('label', { class: 'campo', for: 'email' }, t('correo'), email), campoClave, boton, cambiar);
+      h('label', { class: 'campo', for: 'email' }, t('correo'), email), campoClave, boton, pregunta, cambiar);
     const E = t('ent');
     const tel = C.telefono ? h('a', { class: 'entrar-tel', href: 'tel:' + C.telefono.replace(/[^0-9+]/g, '') }, icono('tel', 'currentColor', 18), h('span', {}, C.telefono)) : null;
     pinta(h('div', { class: 'entrar' },
@@ -570,6 +609,67 @@
             icono('flecha', 'currentColor', 20)),
           C.telefono ? h('p', { class: 'entrar-ayuda-cel' }, E.ayuda + ' ', h('a', { href: 'tel:' + C.telefono.replace(/[^0-9+]/g, '') }, C.telefono)) : null,
           h('p', { class: 'entrar-pie' }, `© ${new Date().getFullYear()} ${C.empresa}`)))));
+  }
+
+  // Formulario para crear o cambiar la contraseña. forzada: al entrar con el enlace, antes de ver el portal.
+  function formClave(forzada) {
+    const CC = t('cc'), correo = st.session?.user?.email || '';
+    const nueva = h('input', { type: 'password', id: 'nueva', required: true, minlength: '8', autocomplete: 'new-password' });
+    const otra = h('input', { type: 'password', id: 'otra', required: true, minlength: '8', autocomplete: 'new-password' });
+    const msg = h('div');
+    const boton = h('button', { class: 'btn', type: 'submit' }, forzada ? CC.guardar : CC.guardarCambio);
+    const listo = () => { localStorage.removeItem('arso-crear-clave'); localStorage.setItem('arso-correo', correo); };
+    return h('form', { class: 'stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      if (nueva.value.length < 8) { msg.append(aviso(CC.corta, true)); return; }
+      if (nueva.value !== otra.value) { msg.append(aviso(CC.distintas, true)); return; }
+      boton.disabled = true;
+      const { data: ses } = await sb.auth.getSession();
+      if (!ses.session) {
+        if (st.session?.refresh_token) await sb.auth.setSession({ access_token: st.session.access_token, refresh_token: st.session.refresh_token }).catch(() => {});
+        else await sb.auth.refreshSession().catch(() => {});
+      }
+      const { data, error } = await sb.auth.updateUser({ password: nueva.value, data: { clave: true } });
+      boton.disabled = false;
+      if (error) {
+        const c = error.code || '';
+        if (c === 'same_password') {   // ya era su contraseña: solo se marca como creada
+          await sb.auth.updateUser({ data: { clave: true } }).then((r) => { if (r.data?.user) st.session.user = r.data.user; }).catch(() => {});
+          listo(); if (forzada) { render(); return; }
+          msg.append(aviso(CC.misma)); return;
+        }
+        console.error(error);
+        msg.append(aviso(c === 'weak_password' ? CC.debil
+          : c === 'reauthentication_needed' || error.name === 'AuthSessionMissingError' || c === 'session_not_found' ? CC.vencio : CC.noSe, true), detalle(error));
+        return;
+      }
+      if (data?.user && st.session) st.session.user = data.user;
+      nueva.value = ''; otra.value = ''; listo();
+      if (forzada) { render(); return; }
+      msg.append(aviso(CC.listo));
+    } },
+      h('input', { type: 'email', autocomplete: 'username', value: correo, readonly: true, style: 'display:none', 'aria-hidden': 'true', tabindex: '-1' }),
+      h('label', { class: 'campo', for: 'nueva' }, CC.nueva, nueva),
+      h('label', { class: 'campo', for: 'otra' }, CC.otra, otra),
+      boton, msg);
+  }
+  function pantallaCrearClave() {
+    const CC = t('cc'), correo = st.session?.user?.email || '';
+    pinta(h('div', { class: 'wrap' },
+      h('header', { class: 'top' }, marca(), h('div', { class: 'row' }, h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma')), h('button', { class: 'link', onclick: salir }, t('salir')))),
+      h('main', { class: 'stack', style: 'padding-top:8px;max-width:480px;margin:0 auto' },
+        h('div', { class: 'card stack entrar-card' },
+          h('div', { class: 'circ-ok', style: 'background:var(--verde-bg)' }, icono('candado', '#3B7A44', 24)),
+          h('h1', { style: 'margin:0' }, CC.titulo),
+          h('p', { class: 'muted', style: 'margin:0' }, CC.intro(correo)),
+          formClave(true)))));
+  }
+  function inqClave() {
+    const CC = t('cc');
+    pinta(h('div', { class: 'wrap' }, encabezadoVolver(CC.cambiar),
+      h('main', { class: 'stack', style: 'padding-top:8px;max-width:480px' },
+        h('p', { class: 'muted', style: 'margin:0' }, CC.intro(st.session?.user?.email || '')),
+        h('div', { class: 'card' }, formClave(false)))));
   }
 
   // ---------- Solicitudes de renta (página pública, sin cuenta) ----------
@@ -1101,6 +1201,7 @@
   function rutaInquilino(vigente) {
     const r = ruta();
     if (r === 'reportar') return inqReportar();
+    if (r === 'clave') return inqClave();
     if (r === 'mensajes') return inqMensajes(vigente);
     if (r.startsWith('contrato/')) return inqContrato(r.slice(9), vigente);
     if (r.startsWith('inspeccion/')) return inqInspeccion(r.slice(11), vigente);
@@ -1109,7 +1210,7 @@
 
   function encabezadoInq() {
     return h('header', { class: 'top' }, marca(),
-      h('div', { class: 'row' }, h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma')), h('button', { class: 'link', onclick: salir }, t('salir'))));
+      h('div', { class: 'row' }, h('button', { class: 'link', onclick: cambiarIdioma }, t('otroIdioma')), h('a', { class: 'link', href: '#clave' }, t('cc').menu), h('button', { class: 'link', onclick: salir }, t('salir'))));
   }
   function encabezadoVolver(titulo) {
     return h('header', { class: 'top', style: 'justify-content:flex-start' },
@@ -1465,19 +1566,20 @@
         if (st.session?.refresh_token) await sb.auth.setSession({ access_token: st.session.access_token, refresh_token: st.session.refresh_token }).catch(() => {});
         else await sb.auth.refreshSession().catch(() => {});
       }
-      const { error } = await sb.auth.updateUser({ password: nueva.value });
+      const { data: hecho, error } = await sb.auth.updateUser({ password: nueva.value, data: { clave: true } });
       boton.disabled = false;
+      if (!error && hecho?.user && st.session) st.session.user = hecho.user;
       if (error) {
         console.error(error);
         const c = error.code || '';
         msg.append(aviso(c === 'same_password' ? 'Esa ya es tu contraseña.'
           : c === 'weak_password' ? 'Esa contraseña es muy fácil. Usa una más larga, con letras y números.'
-          : c === 'reauthentication_needed' || error.name === 'AuthSessionMissingError' || c === 'session_not_found' ? 'Tu sesión venció. Toca Salir, entra otra vez con un enlace nuevo por correo y crea la contraseña enseguida.'
+          : c === 'reauthentication_needed' || error.name === 'AuthSessionMissingError' || c === 'session_not_found' ? 'Tu sesión venció. Toca Salir, pide un enlace nuevo con «Crear o cambiar mi contraseña» y créala enseguida.'
           : 'No se pudo guardar la contraseña.', true), detalle(error));
         return;
       }
       nueva.value = ''; otra.value = '';
-      localStorage.setItem('arso-entrar', 'clave'); localStorage.setItem('arso-correo', correo);
+      localStorage.removeItem('arso-crear-clave'); localStorage.setItem('arso-correo', correo);
       msg.append(aviso('Listo. La próxima vez entra con tu correo y esta contraseña. Si tu teléfono o navegador te ofrece guardarla, acepta.'));
     } },
       h('input', { type: 'email', autocomplete: 'username', value: correo, readonly: true, style: 'display:none', 'aria-hidden': 'true', tabindex: '-1' }),
@@ -1485,7 +1587,7 @@
       h('label', { class: 'campo', for: 'otra' }, 'Escríbela otra vez', otra),
       h('div', { class: 'row' }, boton), msg);
     pinta(paginaAdmin('', h('h1', {}, 'Mi contraseña'),
-      h('p', { class: 'muted', style: 'margin:0' }, `Crea una contraseña para ${correo}. Con ella entras directo, sin esperar el enlace por correo. El enlace por correo sigue funcionando por si la olvidas.`),
+      h('p', { class: 'muted', style: 'margin:0' }, `Cambia la contraseña de ${correo}. Con ella entras al portal. Si un día la olvidas, en la pantalla de entrada toca «Crear o cambiar mi contraseña».`),
       form));
   }
 

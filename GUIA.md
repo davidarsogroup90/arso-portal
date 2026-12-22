@@ -7,7 +7,7 @@ Todo es gratis para empezar.
 
 - **Inquilinos (celular):** ven cuánto deben y tocan "Pagar renta", reportan problemas con foto y te mandan mensajes. Está en español y en inglés.
 - **Arso Group (computadora o celular):** ve quién pagó este mes y marca los pagos, atiende los reportes y contesta mensajes. También agrega inquilinos.
-- **Entrada sin contraseña:** cada persona escribe su correo y le llega un enlace para entrar. Solo pueden entrar los correos que tú registres.
+- **Entrada con contraseña:** cada persona entra con su correo y su contraseña. La primera vez (o si la olvida) le llega un enlace por correo para crearla. Solo pueden entrar los correos que tú registres.
 
 ---
 
@@ -48,7 +48,7 @@ El correo que trae Supabase de fábrica solo manda unos pocos mensajes por hora 
    - **Password:** la clave de 16 letras del punto 2
 4. Toca **Save**.
 
-Opcional: en **Authentication › Emails › Templates › Magic Link** puedes traducir el correo, por ejemplo con el asunto "Tu enlace para entrar al portal de Arso Group".
+Opcional: en **Authentication › Emails › Templates › Magic Link** puedes traducir el correo, por ejemplo con el asunto "Crea tu contraseña del portal de Arso Group".
 
 ## Paso 4. Mándame dos datos
 
@@ -104,7 +104,13 @@ Los números amarillos avisan lo pendiente: en **Resumen**, mensajes sin leer y 
 
 ## Entrar con contraseña
 
-Para no pedir un enlace cada vez: entra una vez con el enlace, toca **Contraseña** arriba a la derecha y crea una (mínimo 8 caracteres). Desde ahí, en la pantalla de entrada toca **Entrar con contraseña**. El portal recuerda tu correo y que prefieres contraseña. El enlace por correo sigue sirviendo si la olvidas.
+Todos (inquilinos, tú y Martin) entran siempre con correo y contraseña.
+
+- **Primera vez:** en la pantalla de entrada toca **Crear o cambiar mi contraseña**, escribe tu correo y toca **Enviarme el enlace**. Abre el enlace que llega por correo: el portal te pide crear tu contraseña (mínimo 8 caracteres) antes de dejarte pasar.
+- **Si la olvidas:** haz lo mismo. Al abrir el enlace creas una nueva.
+- **Para cambiarla:** dentro del portal toca **Contraseña** (arriba a la derecha).
+
+El enlace por correo solo sirve para comprobar que el correo es de esa persona; así nadie puede crear una contraseña con el correo de otro. Dile a cada inquilino nuevo: "Entra a arsotenant.com, toca *Crear o cambiar mi contraseña* y sigue los pasos".
 
 Para no tener que entrar seguido: usa siempre el mismo navegador (Safari o Chrome), no la ventana de incógnito ni el navegador que abre la app de Gmail.
 
