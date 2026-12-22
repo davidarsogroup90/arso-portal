@@ -257,6 +257,55 @@ El inquilino ve en su portal lo que debe, lo que ya abonó y lo que falta.
 
 Para activarlo corre una vez `supabase/pagos.sql` y después otra vez `supabase/recordatorios.sql`.
 
+## Pagos en línea (tarjeta o cuenta bancaria) y sin cargo (Zelle o transferencia)
+
+En su inicio el inquilino ve tres maneras de pagar lo que debe (renta, cargos por atraso y servicios):
+
+- **Pagar con tarjeta**: se le suma un cargo (3% si no lo cambias).
+- **Pagar con cuenta bancaria** (ACH): se le suma un cargo (0.8%, máximo $5).
+- **Pagar sin cargo: Zelle o transferencia**: ve tus datos para pagar y un botón **"Avisar que ya pagué"**.
+
+Así funciona cada uno:
+
+- **Tarjeta o cuenta:** el portal calcula en el servidor lo que debe, le suma el cargo y abre la página de pago de Stripe por ese monto exacto. Cuando el pago llega, el portal lo anota solo, con su recibo. El cargo no cuenta como renta.
+  - Con cuenta bancaria el pago tarda de 3 a 5 días hábiles; mientras tanto el inquilino ve "en proceso".
+- **Zelle o transferencia:** cuando el inquilino avisa que pagó, te llega un correo y aparece en **Resumen** y en **Dinero › Cobros**. Revisa tu banco; si llegó, toca **Registrar pago** (ya viene lleno). Si no llegó, toca **Descartar**.
+
+En **Dinero › Cobros** también ves los pagos en línea y cambias tus datos de Zelle y del banco y los cargos.
+
+### Cómo activarlo (una sola vez, unos 20 minutos)
+
+Tus claves de Stripe van **directo en Supabase**: no me las mandes a mí ni a nadie.
+
+1. En **Supabase › SQL Editor** corre `supabase/pagos_online.sql`. Debe decir *Success*.
+2. En **Stripe › Settings › Payment methods** revisa que estén encendidos **Cards** y **ACH Direct Debit**.
+3. En **Stripe › Developers › API keys** copia la **Secret key** (empieza con `sk_live_`).
+   - Para probar primero usa la de modo de prueba (`sk_test_`).
+4. En **Supabase › Edge Functions › Secrets** agrega `STRIPE_SECRET_KEY` y pega esa clave.
+5. En **Supabase › Edge Functions** toca **Deploy a new function › Via Editor**:
+   - Nombre: `pagar`.
+   - Borra lo que trae y pega todo el archivo `supabase/functions/pagar/index.ts`.
+   - Toca **Deploy**.
+6. Repite el paso 5 con el nombre `stripe-webhook` y el archivo `supabase/functions/stripe-webhook/index.ts`.
+   - Después, en los **Settings** de esa función, **apaga "Verify JWT"** (Stripe no tiene sesión del portal; la función revisa la firma de Stripe).
+7. En **Stripe › Developers › Webhooks** toca **Add endpoint**:
+   - URL: `https://TU-PROYECTO.supabase.co/functions/v1/stripe-webhook` (la misma dirección de tu proyecto Supabase).
+   - Eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` y `checkout.session.expired`.
+   - Guarda y copia el **Signing secret** (empieza con `whsec_`).
+8. En **Supabase › Edge Functions › Secrets** agrega `STRIPE_WEBHOOK_SECRET` con ese valor.
+9. En el portal, **Dinero › Cobros**:
+   - Escribe tus datos de Zelle y, si quieres, los de tu cuenta para transferencias.
+   - Marca **Mostrar "Pagar con tarjeta"…** y toca **Guardar**.
+
+**Para probar en modo de prueba:** usa la clave `sk_test_` y el webhook de modo de prueba. Paga con la tarjeta `4242 4242 4242 4242`, cualquier fecha futura y cualquier CVC. El pago debe aparecer solo en el portal. Luego cambia a las claves `sk_live_` y `whsec_` de modo real.
+
+**Antes de cobrar el cargo con tarjeta, confírmalo con Stripe.** Yo no soy abogado.
+- Las reglas de Visa y Mastercard dicen que el recargo no pase de 3%, que se avise antes de pagar (el portal lo muestra en el botón) y que no se cobre en **tarjetas de débito**.
+- Algunos estados tienen reglas propias; Arizona lo permite.
+- Si prefieres no arriesgar, baja el cargo de tarjeta a 0 y deja solo el de cuenta bancaria.
+
+Mientras el pago en línea esté apagado, el inquilino sigue viendo el enlace de Stripe que le pusiste (si tiene uno) y la opción sin cargo.
+
 ## Recibos de pago en PDF
 
 Cada pago marcado tiene su recibo en PDF, en español e inglés, con tu logo, número de recibo, la renta, el cargo por atraso (si hubo) y el total.
@@ -372,7 +421,6 @@ Para corregir un recibo mal escrito, bórralo en **Recibos divididos** (también
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).
-- Cobrar y registrar el pago solo. Por ahora tú marcas el pago, o usas el enlace de Stripe.
 - Usar tu propio dominio, como `portal.arsogroup.com`. GitHub Pages lo permite cuando compres el dominio.
 
 ## Seguridad

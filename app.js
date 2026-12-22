@@ -16,6 +16,18 @@
       ent: { lema: 'Tu renta, fácil y en un solo lugar.', sub: 'Entra para ver lo que debes, pagar y hablar con nosotros.',
         beneficios: ['Paga tu renta y servicios', 'Reporta problemas con fotos', 'Escríbenos cuando lo necesites', 'Tus recibos y tu contrato'],
         buscas: '¿Buscas casa para rentar?', buscasSub: 'Ve las casas disponibles y aplica gratis.', ayuda: '¿Necesitas ayuda?' },
+      pay: { tarjeta: 'Pagar con tarjeta', banco: 'Pagar con cuenta bancaria', incluye: (m, f) => `${m} · incluye ${f} de cargo`,
+        sinFee: 'Pagar sin cargo: Zelle o transferencia', abriendo: 'Abriendo el pago seguro…',
+        err: { en_proceso: 'Ya tienes un pago con cuenta bancaria en proceso.', nada: 'No tienes nada pendiente por pagar.', apagado: 'El pago en línea no está disponible por ahora. Puedes pagar por Zelle o transferencia.', otro: 'No se pudo abrir el pago. Inténtalo otra vez o paga por Zelle o transferencia.' },
+        procesando: (m) => `Tu pago de ${m} con cuenta bancaria está en proceso. Tarda de 3 a 5 días hábiles; se verá aquí cuando llegue.`,
+        fallido: (m) => `Tu pago de ${m} con cuenta bancaria no se completó. Inténtalo otra vez o usa otro método.`,
+        avisado: (m, met, f) => `Avisaste que pagaste ${m} por ${met} el ${f}. Arso Group lo confirmará pronto.`,
+        listo: '¡Gracias! Recibimos tu pago. En unos segundos se verá aquí.', listoBanco: '¡Gracias! Tu pago con cuenta bancaria está en proceso. Tarda de 3 a 5 días hábiles.',
+        dlg: 'Pagar sin cargo', zelle: 'Zelle', enviaA: 'Envía a', aNombre: 'A nombre de', transf: 'Transferencia bancaria', bancoN: 'Banco', titular: 'Titular de la cuenta',
+        ruta: 'Número de ruta (routing)', cuenta: 'Número de cuenta', copiar: 'Copiar', copiado: 'Copiado ✓', aPagar: 'Total a pagar', nota: (n) => `En la nota o memo del pago escribe: ${n}`,
+        yaPague: '¿Ya pagaste? Avísanos', yaPagueTxt: 'Así lo registramos más rápido.', metodo: 'Cómo pagaste', metodos: { zelle: 'Zelle', transferencia: 'Transferencia', otro: 'Otro' },
+        monto: 'Monto ($)', fechaPago: 'Fecha del pago', notaOpc: 'Nota (opcional)', enviar: 'Avisar que ya pagué',
+        gracias: '¡Gracias! Le avisamos a Arso Group. Tu pago aparecerá aquí cuando lo confirmen, normalmente en 1 o 2 días hábiles.', cerrar: 'Cerrar', sinDatos: 'Pregúntale a Arso Group cómo pagar por Zelle o transferencia.' },
       cc: { titulo: 'Crea tu contraseña', cambiar: 'Cambiar mi contraseña', intro: (c) => `Desde ahora entrarás al portal con tu correo (${c}) y esta contraseña.`,
         nueva: 'Contraseña nueva (mínimo 8 caracteres)', otra: 'Escríbela otra vez', guardar: 'Guardar y entrar', guardarCambio: 'Guardar contraseña',
         corta: 'La contraseña debe tener al menos 8 caracteres.', distintas: 'Las dos contraseñas no son iguales.', misma: 'Esa ya es tu contraseña.',
@@ -94,6 +106,18 @@
       ent: { lema: 'Your rent, simple and in one place.', sub: 'Sign in to see what you owe, pay, and talk with us.',
         beneficios: ['Pay your rent and utilities', 'Report problems with photos', 'Message us anytime', 'Your receipts and lease'],
         buscas: 'Looking for a home to rent?', buscasSub: 'See available homes and apply for free.', ayuda: 'Need help?' },
+      pay: { tarjeta: 'Pay with card', banco: 'Pay from bank account', incluye: (m, f) => `${m} · includes ${f} fee`,
+        sinFee: 'Pay with no fee: Zelle or bank transfer', abriendo: 'Opening secure payment…',
+        err: { en_proceso: 'You already have a bank payment in process.', nada: 'You have nothing pending to pay.', apagado: 'Online payment is not available right now. You can pay by Zelle or bank transfer.', otro: 'The payment could not be opened. Try again or pay by Zelle or bank transfer.' },
+        procesando: (m) => `Your ${m} bank payment is in process. It takes 3 to 5 business days; it will show here when it arrives.`,
+        fallido: (m) => `Your ${m} bank payment did not go through. Try again or use another method.`,
+        avisado: (m, met, f) => `You told us you paid ${m} by ${met} on ${f}. Arso Group will confirm it soon.`,
+        listo: 'Thank you! We received your payment. It will show here in a few seconds.', listoBanco: 'Thank you! Your bank payment is in process. It takes 3 to 5 business days.',
+        dlg: 'Pay with no fee', zelle: 'Zelle', enviaA: 'Send to', aNombre: 'Name', transf: 'Bank transfer', bancoN: 'Bank', titular: 'Account holder',
+        ruta: 'Routing number', cuenta: 'Account number', copiar: 'Copy', copiado: 'Copied ✓', aPagar: 'Total due', nota: (n) => `In the payment note or memo write: ${n}`,
+        yaPague: 'Already paid? Let us know', yaPagueTxt: 'This helps us record it faster.', metodo: 'How you paid', metodos: { zelle: 'Zelle', transferencia: 'Bank transfer', otro: 'Other' },
+        monto: 'Amount ($)', fechaPago: 'Payment date', notaOpc: 'Note (optional)', enviar: 'Tell them I paid',
+        gracias: 'Thank you! We let Arso Group know. Your payment will show here once they confirm it, usually in 1 or 2 business days.', cerrar: 'Close', sinDatos: 'Ask Arso Group how to pay by Zelle or bank transfer.' },
       cc: { titulo: 'Create your password', cambiar: 'Change my password', intro: (c) => `From now on you will sign in with your email (${c}) and this password.`,
         nueva: 'New password (at least 8 characters)', otra: 'Type it again', guardar: 'Save and continue', guardarCambio: 'Save password',
         corta: 'The password must have at least 8 characters.', distintas: 'The two passwords do not match.', misma: 'That is already your password.',
@@ -1202,6 +1226,7 @@
     const r = ruta();
     if (r === 'reportar') return inqReportar();
     if (r === 'clave') return inqClave();
+    if (r === 'pago/listo') { st.pagoListo = 1; history.replaceState(null, '', location.pathname + location.search); return inqInicio(vigente); }
     if (r === 'mensajes') return inqMensajes(vigente);
     if (r.startsWith('contrato/')) return inqContrato(r.slice(9), vigente);
     if (r.startsWith('inspeccion/')) return inqInspeccion(r.slice(11), vigente);
@@ -1216,6 +1241,81 @@
     return h('header', { class: 'top', style: 'justify-content:flex-start' },
       h('a', { href: '#', 'aria-label': t('volver'), style: 'width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:inherit' }, icono('atras')),
       h('h1', { style: 'font-size:21px' }, titulo));
+  }
+
+  // ---------- Pagar: en línea (Stripe, con cargo) o sin cargo (Zelle / transferencia) ----------
+  const feeOnline = (metodo, deuda, cfg) => metodo === 'tarjeta' ? r2(deuda * (+cfg.pct_tarjeta || 0) / 100)
+    : r2(Math.min(deuda * (+cfg.pct_banco || 0) / 100, +cfg.tope_banco || 0));
+  function zonaPago(yo, total, cfg, misOnline, botonViejo) {
+    const P = t('pay');
+    const msg = h('div');
+    const enProceso = misOnline.some((x) => x.estado === 'procesando');
+    const hayZelle = cfg && (cfg.zelle_dato || cfg.banco_cuenta);
+    const botones = [];
+    if (cfg && cfg.online && !enProceso) {
+      for (const metodo of ['tarjeta', 'banco']) {
+        const fee = feeOnline(metodo, total, cfg), tot = r2(total + fee);
+        const b = h('button', { class: 'btn ' + (metodo === 'tarjeta' ? 'oro' : 'claro'), type: 'button', onclick: async () => {
+          for (const x of botones) x.disabled = true;
+          msg.replaceChildren(h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, P.abriendo));
+          try {
+            const { data, error } = await sb.functions.invoke('pagar', { body: { metodo, idioma: lang } });
+            let cod = null;
+            if (error) { try { cod = (await error.context.json()).error; } catch { cod = null; } }
+            if (!error && data && /^https:\/\/checkout\.stripe\.com\//.test(data.url || '')) { location.href = data.url; return; }
+            console.error(error || data);
+            msg.replaceChildren(aviso(P.err[cod] || P.err.otro, true));
+          } catch (e) { console.error(e); msg.replaceChildren(aviso(P.err.otro, true)); }
+          for (const x of botones) x.disabled = false;
+        } }, h('span', { style: 'display:flex;flex-direction:column;align-items:center;line-height:1.25' }, h('span', {}, P[metodo]),
+          h('span', { style: 'font-size:13px;font-weight:500;opacity:.85' }, fee ? P.incluye(dinero(tot), dinero(fee)) : dinero(tot))));
+        botones.push(b);
+      }
+    }
+    const nodos = botones.length ? botones : (botonViejo && !enProceso ? [botonViejo()] : []);
+    if (hayZelle || !nodos.length) nodos.push(h('button', { class: 'link', type: 'button', style: 'color:#F2B45A;align-self:center;min-height:44px', onclick: () => dialogoSinFee(yo, total, cfg) }, P.sinFee));
+    return [h('div', { class: 'stack', style: 'gap:10px' }, ...nodos), msg];
+  }
+  function dialogoSinFee(yo, total, cfg) {
+    const P = t('pay');
+    const dlg = h('dialog', { class: 'modal', 'aria-label': P.dlg });
+    const cerrar = () => { dlg.close(); dlg.remove(); };
+    const copiable = (etq, valor) => { const b = h('button', { class: 'link small', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(valor); b.textContent = P.copiado; setTimeout(() => { b.textContent = P.copiar; }, 1500); } catch { /* sin portapapeles */ } } }, P.copiar);
+      return h('div', { class: 'row between', style: 'gap:10px;padding:8px 0;border-top:1px solid var(--line2)' }, h('div', { style: 'min-width:0' }, h('div', { class: 'muted small' }, etq), h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, valor)), b); };
+    const bloques = [];
+    if (cfg && cfg.zelle_dato) bloques.push(h('section', { class: 'stack', style: 'gap:0' }, h('h3', { style: 'margin:0 0 4px' }, P.zelle), copiable(P.enviaA, cfg.zelle_dato), cfg.zelle_nombre ? copiable(P.aNombre, cfg.zelle_nombre) : null));
+    if (cfg && cfg.banco_cuenta) bloques.push(h('section', { class: 'stack', style: 'gap:0' }, h('h3', { style: 'margin:0 0 4px' }, P.transf),
+      cfg.banco_nombre ? copiable(P.bancoN, cfg.banco_nombre) : null, cfg.banco_titular ? copiable(P.titular, cfg.banco_titular) : null,
+      cfg.banco_ruta ? copiable(P.ruta, cfg.banco_ruta) : null, copiable(P.cuenta, cfg.banco_cuenta)));
+    const ref = [yo.nombre, yo.propiedad].filter(Boolean).join(' · ');
+    const metodo = h('select', {}, ['zelle', 'transferencia', 'otro'].map((m) => h('option', { value: m }, P.metodos[m])));
+    if (!(cfg && cfg.zelle_dato) && cfg && cfg.banco_cuenta) metodo.value = 'transferencia';
+    const monto = h('input', { type: 'number', min: '0.01', step: '0.01', inputmode: 'decimal', required: true, value: total ? String(total) : '' });
+    const hoy = hoyISO();
+    const fechaI = h('input', { type: 'date', required: true, value: hoy, max: hoy, min: sumaDias(hoy, -59) });
+    const nota = h('input', { type: 'text', maxlength: '200' });
+    const msg = h('div');
+    const boton = h('button', { class: 'btn', type: 'submit' }, P.enviar);
+    const form = h('form', { class: 'stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren(); boton.disabled = true;
+      const { error } = await sb.from('avisos_pago').insert({ inquilino_id: yo.id, metodo: metodo.value, monto: r2(+monto.value), fecha: fechaI.value || hoy, nota: nota.value.trim() });
+      boton.disabled = false;
+      if (error) { console.error(error); msg.append(aviso(/Demasiados/.test(error.message || '') ? (lang === 'en' ? 'Too many notices today. Try tomorrow.' : 'Demasiados avisos hoy. Intenta mañana.') : t('error'), true)); return; }
+      cuerpo.replaceChildren(h('h2', { style: 'margin:0' }, '✓'), h('p', { style: 'margin:0' }, P.gracias),
+        h('button', { class: 'btn', type: 'button', onclick: () => { cerrar(); render(); } }, P.cerrar));
+    } },
+      h('label', { class: 'campo' }, P.metodo, metodo), h('label', { class: 'campo' }, P.monto, monto),
+      h('label', { class: 'campo' }, P.fechaPago, fechaI), h('label', { class: 'campo' }, P.notaOpc, nota), msg, boton);
+    const cuerpo = h('div', { class: 'stack' },
+      h('div', { class: 'row between' }, h('h2', { style: 'margin:0' }, P.dlg), h('button', { class: 'link', type: 'button', onclick: cerrar, 'aria-label': P.cerrar }, '✕')),
+      total ? h('div', { class: 'row between', style: 'background:var(--bg);border-radius:10px;padding:12px 14px' }, h('span', {}, P.aPagar), h('strong', { class: 'num', style: 'font-size:20px' }, dinero(total))) : null,
+      bloques.length ? bloques : h('p', { class: 'muted', style: 'margin:0' }, P.sinDatos),
+      bloques.length ? h('p', { class: 'muted small', style: 'margin:0' }, P.nota(ref)) : null,
+      cfg && cfg.instrucciones ? h('p', { class: 'small', style: 'margin:0;white-space:pre-line' }, cfg.instrucciones) : null,
+      h('div', { style: 'border-top:1px solid var(--line);padding-top:14px' }, h('h3', { style: 'margin:0' }, P.yaPague), h('p', { class: 'muted small', style: 'margin:2px 0 10px' }, P.yaPagueTxt), form));
+    dlg.append(cuerpo);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
+    document.body.append(dlg); dlg.showModal();
   }
 
   async function inqInicio(vigente) {
@@ -1237,6 +1337,10 @@
       opcional(sb.from('servicio_cobros').select('*').eq('inquilino_id', yo.id).order('vence', { ascending: false }).limit(60)),
       opcional(sb.from('servicio_pagos').select('*').eq('inquilino_id', yo.id))]);
     const urlsServ = await enlacesServ(deudasServicios(cobrosServ, pagosServ));
+    const [cfgPagoL, misOnline, misAvisosPago] = await Promise.all([
+      opcional(sb.from('pago_config').select('*').eq('id', 1)),
+      opcional(sb.from('pagos_online').select('id,metodo,total,estado,creado').eq('inquilino_id', yo.id).order('creado', { ascending: false }).limit(5)),
+      opcional(sb.from('avisos_pago').select('*').eq('inquilino_id', yo.id).eq('estado', 'nuevo').order('creado', { ascending: false }).limit(3))]);
     if (!vigente()) return;
     const porFirmar = contratos.filter((c) => c.estado === 'enviado');
     const firmados = contratos.filter((c) => c.estado === 'firmado');
@@ -1279,7 +1383,18 @@
             urlsServ[c.recibo] ? [' · ', h('a', { href: urlsServ[c.recibo], target: '_blank', rel: 'noopener noreferrer' }, I.verRecibo)] : null]))),
         avisar ? h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, t('avisoCargo')(fechaCorta(sumaDias(inicioCargo(yo, debe[0].vence), -1)), dinero(yo.cargo_tardio), +yo.cargo_diario ? dinero(yo.cargo_diario) : '')) : null,
         debe.some((d) => d.cargo > 0) && +yo.cargo_diario ? h('p', { class: 'muted', style: 'margin:0;font-size:14px' }, t('subeDiario')(dinero(yo.cargo_diario))) : null,
-        botonPagar(I.pagar(dinero(total))));
+        zonaPago(yo, total, cfgPagoL[0] || null, misOnline, link ? () => botonPagar(I.pagar(dinero(total))) : null));
+    }
+    const avisosEnCurso = [
+      ...misAvisosPago.map((a) => h('div', { class: 'aviso' }, t('pay').avisado(dinero(a.monto), t('pay').metodos[a.metodo] || a.metodo, fechaDia(a.fecha)))),
+      ...(() => { const u = misOnline[0]; if (!u) return [];
+        if (u.estado === 'procesando') return [h('div', { class: 'aviso' }, t('pay').procesando(dinero(u.total)))];
+        if (u.estado === 'fallido' && Date.now() - Date.parse(u.creado) < 14 * 864e5) return [h('div', { class: 'aviso error' }, t('pay').fallido(dinero(u.total)))];
+        return []; })()];
+    if (st.pagoListo) {
+      const u = misOnline[0];
+      avisosEnCurso.unshift(h('div', { class: 'aviso', role: 'status' }, u && u.metodo === 'banco' ? t('pay').listoBanco : t('pay').listo));
+      if (u && u.estado === 'abierto' && (st.pagoListo++) < 6) setTimeout(() => { if (ruta() === '') render(); }, 3000); else st.pagoListo = 0;
     }
 
     // ---- Accesos rápidos ----
@@ -1320,6 +1435,7 @@
           h('div', { class: 'row', style: 'gap:10px' }, icono('camara', '#3B7A44'), h('div', { style: 'font-weight:600;font-size:17px' }, t('insp').porRevisar(x.tipo))),
           h('div', { class: 'muted' }, t('insp').porRevisarTexto),
           h('a', { class: 'btn', href: '#inspeccion/' + x.id }, t('insp').revisar))),
+        avisosEnCurso,
         tarjeta,
         atajos,
         reportes.length ? h('section', {}, h('h2', {}, t('misReportes')),
@@ -1489,6 +1605,7 @@
     if (r === 'avisos') return admAvisos(vigente);
     if (r === 'mantenimiento') return admMantenimiento(vigente);
     if (r === 'servicios') return admServicios(vigente);
+    if (r === 'cobro') return admCobro(vigente);
     if (r.startsWith('plantilla/')) return admPlantilla(r.slice(10), vigente);
     if (r.startsWith('contrato-nuevo/')) return admContratoNuevo(r.slice(15), vigente);
     if (r.startsWith('contrato/')) return admContrato(r.slice(9), vigente);
@@ -1502,18 +1619,19 @@
   // Menú de administración: 4 grupos arriba y las páginas del grupo abajo. En el celular, botón Menú.
   const MENU = [
     { clave: 'resumen', txt: 'Resumen', href: '#', paginas: [] },
-    { clave: 'dinero', txt: 'Dinero', paginas: [['#servicios', 'Servicios', 'servicios'], ['#gastos', 'Gastos', 'gastos'], ['#impuestos', 'Impuestos', 'impuestos']] },
+    { clave: 'dinero', txt: 'Dinero', paginas: [['#cobro', 'Cobros', 'cobro'], ['#servicios', 'Servicios', 'servicios'], ['#gastos', 'Gastos', 'gastos'], ['#impuestos', 'Impuestos', 'impuestos']] },
     { clave: 'gente', txt: 'Inquilinos', paginas: [['#inquilinos', 'Inquilinos', 'inquilinos'], ['#contratos', 'Contratos', 'contratos'], ['#avisos', 'Avisos', 'avisos']] },
     { clave: 'casas', txt: 'Propiedades', paginas: [['#propiedades', 'Propiedades', 'propiedades'], ['#mantenimiento', 'Mantenimiento', 'mantenimiento'], ['#solicitudes', 'Solicitudes', 'solicitudes']] },
   ];
   // Números en el menú: mensajes sin leer y reportes nuevos (Resumen), solicitudes nuevas. Se guardan 20 segundos.
   async function contarPendientes() {
     if (st.cuentas && Date.now() - st.cuentas.t < 20000) return st.cuentas;
-    const [m, r, sl] = await Promise.all([
+    const [m, r, sl, ap] = await Promise.all([
       opcional(sb.from('mensajes').select('id').eq('de_admin', false).eq('leido', false).limit(100)),
       opcional(sb.from('reportes').select('id').eq('estado', 'nuevo').limit(100)),
-      opcional(sb.from('solicitudes').select('id').eq('estado', 'nueva').limit(100))]);
-    st.cuentas = { t: Date.now(), resumen: m.length + r.length, solicitudes: sl.length, casas: sl.length };
+      opcional(sb.from('solicitudes').select('id').eq('estado', 'nueva').limit(100)),
+      opcional(sb.from('avisos_pago').select('id').eq('estado', 'nuevo').limit(100))]);
+    st.cuentas = { t: Date.now(), resumen: m.length + r.length, solicitudes: sl.length, casas: sl.length, cobro: ap.length, dinero: ap.length };
     return st.cuentas;
   }
   function barraAdmin(activa) {
@@ -1536,7 +1654,7 @@
     const sub = grupo && grupo.paginas.length ? h('nav', { class: 'subtabs', 'aria-label': grupo.txt },
       h('div', { class: 'subtabs-in' }, grupo.paginas.map(([href, txt, clave]) => h('a', { href, 'aria-current': activa === clave ? 'page' : null }, txt, insignia(clave))))) : null;
     contarPendientes().then((c) => {
-      const total = (c.resumen || 0) + (c.solicitudes || 0);
+      const total = (c.resumen || 0) + (c.solicitudes || 0) + (c.cobro || 0);
       for (const b of insignias) { const n = b.dataset.clave === 'total' ? total : c[b.dataset.clave] || 0; b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; }
     }).catch(console.error);
     return h('div', { class: 'barra-admin' },
@@ -1592,22 +1710,22 @@
   }
 
   // Ventana para registrar un pago completo o un abono. pagos: los pagos de ese inquilino.
-  function dialogoPago(inq, pagos) {
+  function dialogoPago(inq, pagos, pre = {}) {
     const dlg = h('dialog', { class: 'modal', 'aria-label': 'Registrar pago' });
     const cerrar = () => { dlg.close(); dlg.remove(); };
     const mesL = (m) => nombreMes(m);
     const hoy = hoyISO();
     const debeA = (f, perd) => r2(repartirPago(inq, pagos, 1e9, f, perd).filas.reduce((a, x) => a + x.monto, 0));
     const hayCargo = deudas(inq, pagos).some((d) => d.cargo > d.cargoPagado);
-    const monto = h('input', { type: 'number', min: '0', step: '0.01', inputmode: 'decimal', required: true, value: String(debeA(hoy, false)) });
-    const fechaI = h('input', { type: 'date', required: true, value: hoy, max: hoy });
-    const nota = h('input', { type: 'text', maxlength: '120', placeholder: 'Ej.: Zelle, efectivo, cheque #123 (opcional)' });
+    const monto = h('input', { type: 'number', min: '0', step: '0.01', inputmode: 'decimal', required: true, value: String(pre.monto != null ? r2(Math.min(pre.monto, debeA(pre.fecha || hoy, false))) : debeA(hoy, false)) });
+    const fechaI = h('input', { type: 'date', required: true, value: pre.fecha && pre.fecha <= hoy ? pre.fecha : hoy, max: hoy });
+    const nota = h('input', { type: 'text', maxlength: '120', placeholder: 'Ej.: Zelle, efectivo, cheque #123 (opcional)', value: pre.nota || '' });
     const perdonar = h('input', { type: 'checkbox', style: 'width:22px;height:22px' });
     const resumen = h('div', { class: 'stack', style: 'gap:4px' });
     const vista = h('div', { class: 'stack', style: 'gap:4px' });
     const msg = h('div');
     const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar pago');
-    let ultimoDefault = +monto.value;
+    let ultimoDefault = pre.monto != null ? NaN : +monto.value;
     function actualizar() {
       const f = fechaI.value || hoy, perd = perdonar.checked;
       const total = debeA(f, perd);
@@ -1645,6 +1763,7 @@
         return;
       }
       const todos = [...pagos, ...(data || [])];
+      if (pre.alGuardar) await Promise.resolve(pre.alGuardar()).catch(console.error);
       const g = gruposPagos(data || []).find((x) => x.grupo === grupo) || gruposPagos(data || [])[0];
       cuerpo.replaceChildren(h('h2', {}, 'Pago registrado ✓'),
         h('p', { style: 'margin:0' }, `${inq.nombre} · ${dinero(+monto.value || 0)} · ${fechaDia(f)}`),
@@ -2721,6 +2840,101 @@
           botonBorrar, msg))));
   }
 
+  // ---------- Cobros: datos de Zelle y banco, avisos de "Ya pagué" y pagos en línea ----------
+  const METODO_AVISO = { zelle: 'Zelle', transferencia: 'transferencia', otro: 'otro medio' };
+  const registrarAviso = (a, inq, pagos) => dialogoPago(inq, pagos, { monto: +a.monto, fecha: a.fecha, nota: (METODO_AVISO[a.metodo] === 'otro medio' ? '' : (a.metodo === 'zelle' ? 'Zelle' : 'Transferencia')) + (a.nota ? ' · ' + a.nota : ''),
+    alGuardar: () => sb.from('avisos_pago').update({ estado: 'registrado' }).eq('id', a.id).then(() => { st.cuentas = null; }) });
+  async function admCobro(vigente) {
+    pinta(paginaAdmin('cobro', h('p', { class: 'cargando' }, 'Cargando…')));
+    const [cfgL, avisos, online, inqs, pagos] = await Promise.all([
+      opcional(sb.from('pago_config').select('*').eq('id', 1)),
+      opcional(sb.from('avisos_pago').select('*').order('creado', { ascending: false }).limit(40)),
+      opcional(sb.from('pagos_online').select('*').neq('estado', 'abierto').order('creado', { ascending: false }).limit(40)),
+      q(sb.from('inquilinos').select('*').order('nombre')),
+      q(sb.from('pagos').select('*').gte('mes', hace12()))]);
+    if (!vigente()) return;
+    const cfg = cfgL[0];
+    if (!cfg) { pinta(paginaAdmin('cobro', h('h1', {}, 'Cobros'), aviso('Falta un paso: corre el archivo supabase/pagos_online.sql en Supabase (ver GUIA.md, "Pagos en línea").', true))); return; }
+    const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
+    const nom = (id) => porId[id]?.nombre || '—';
+    const pagosDe = (id) => pagos.filter((p) => p.inquilino_id === id);
+
+    // Avisos "Ya pagué"
+    const nuevos = avisos.filter((a) => a.estado === 'nuevo'), viejos = avisos.filter((a) => a.estado !== 'nuevo').slice(0, 10);
+    const filaAviso = (a) => h('div', { class: 'row between', style: 'gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line2)' },
+      h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600' }, `${nom(a.inquilino_id)} · ${dinero(a.monto)} por ${METODO_AVISO[a.metodo] || a.metodo}`),
+        h('div', { class: 'muted small' }, `Pagó el ${fechaDia(a.fecha)} · avisó ${fecha(a.creado)}${a.nota ? ' · ' + a.nota : ''}`)),
+      a.estado === 'nuevo' ? h('div', { class: 'row', style: 'gap:12px' },
+        porId[a.inquilino_id] ? h('button', { class: 'btn chico', type: 'button', onclick: () => registrarAviso(a, porId[a.inquilino_id], pagosDe(a.inquilino_id)) }, 'Registrar pago') : null,
+        h('button', { class: 'link small', type: 'button', onclick: async (e) => {
+          if (!confirm('¿Descartar este aviso? Úsalo si el dinero no llegó o ya lo registraste.')) return;
+          e.target.disabled = true; const { error } = await sb.from('avisos_pago').update({ estado: 'descartado' }).eq('id', a.id);
+          if (error) { console.error(error); alert('No se pudo.'); e.target.disabled = false; return; } st.cuentas = null; render(); } }, 'Descartar'))
+        : h('span', { class: 'pill ' + (a.estado === 'registrado' ? 'terminado' : 'nuevo') }, a.estado === 'registrado' ? 'Registrado' : 'Descartado'));
+    const secAvisos = h('section', { class: 'card stack', style: 'gap:6px' },
+      h('h2', { style: 'margin:0' }, 'Avisos de "Ya pagué"'),
+      h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'Cuando un inquilino paga por Zelle o transferencia y te avisa, aparece aquí y te llega un correo. Revisa tu banco y, si el dinero llegó, regístralo.'),
+      nuevos.length ? nuevos.map(filaAviso) : h('p', { class: 'muted', style: 'margin:0' }, 'No hay avisos nuevos.'),
+      viejos.length ? h('details', {}, h('summary', { style: 'cursor:pointer;font-weight:600;color:var(--verde);min-height:44px;display:flex;align-items:center' }, 'Ver avisos anteriores'), viejos.map(filaAviso)) : null);
+
+    // Pagos en línea
+    const ESTADO_ONL = { procesando: ['en_proceso', 'En proceso (3–5 días)'], pagado: ['terminado', 'Pagado'], fallido: ['urgente', 'Falló'], vencido: ['nuevo', 'No lo terminó'] };
+    const secOnline = h('section', { class: 'card stack', style: 'gap:6px' },
+      h('h2', { style: 'margin:0' }, 'Pagos en línea'),
+      h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'Los pagos con tarjeta o cuenta bancaria se anotan solos cuando llegan. El cargo (fee) lo paga el inquilino; Stripe te deposita la renta y se queda con su comisión.'),
+      online.length ? h('div', { class: 'tabla-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['Fecha', 'Inquilino', 'Método', 'Renta y cargos', 'Fee', 'Total', 'Estado'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, online.map((o) => h('tr', {}, h('td', {}, fecha(o.creado)), h('td', {}, nom(o.inquilino_id)), h('td', {}, o.metodo === 'tarjeta' ? 'Tarjeta' : 'Cuenta bancaria'),
+          h('td', { class: 'num' }, dinero(o.deuda)), h('td', { class: 'num' }, dinero(o.fee)), h('td', { class: 'num' }, dinero(o.total)),
+          h('td', {}, h('span', { class: 'pill ' + (ESTADO_ONL[o.estado] || ['nuevo'])[0] }, (ESTADO_ONL[o.estado] || [0, o.estado])[1])))))))
+        : h('p', { class: 'muted', style: 'margin:0' }, cfg.online ? 'Todavía no hay pagos en línea.' : 'El pago en línea está apagado. Actívalo abajo cuando termines los pasos de la GUIA.'));
+
+    // Configuración
+    const campo = (etq, input, ayuda) => h('label', { class: 'campo' }, etq, input, ayuda ? h('span', { class: 'muted small', style: 'font-weight:400' }, ayuda) : null);
+    const txt = (k, max, extra = {}) => h('input', { type: 'text', maxlength: String(max), value: cfg[k] || '', ...extra });
+    const num = (k, max) => h('input', { type: 'number', min: '0', max: String(max), step: '0.01', inputmode: 'decimal', value: String(+cfg[k]) });
+    const f = { online: h('input', { type: 'checkbox', style: 'width:22px;height:22px', checked: !!cfg.online }),
+      pct_tarjeta: num('pct_tarjeta', 3), pct_banco: num('pct_banco', 3), tope_banco: num('tope_banco', 100),
+      zelle_dato: txt('zelle_dato', 120, { placeholder: 'Correo o teléfono de Zelle' }), zelle_nombre: txt('zelle_nombre', 120, { placeholder: 'Ej.: Arso Group LLC' }),
+      banco_nombre: txt('banco_nombre', 120), banco_titular: txt('banco_titular', 120),
+      banco_ruta: txt('banco_ruta', 9, { inputmode: 'numeric', pattern: '[0-9]{9}', autocomplete: 'off' }), banco_cuenta: txt('banco_cuenta', 17, { inputmode: 'numeric', pattern: '[0-9]{4,17}', autocomplete: 'off' }),
+      instrucciones: h('textarea', { maxlength: '500', rows: '3' }, cfg.instrucciones || '') };
+    const ejemplo = h('p', { class: 'muted small', style: 'margin:0' });
+    const pinEj = () => { const d = 1800, c = { pct_tarjeta: +f.pct_tarjeta.value, pct_banco: +f.pct_banco.value, tope_banco: +f.tope_banco.value };
+      ejemplo.textContent = `Ejemplo con renta de ${dinero(d)}: con tarjeta paga ${dinero(d + feeOnline('tarjeta', d, c))}; con cuenta bancaria ${dinero(d + feeOnline('banco', d, c))}; por Zelle o transferencia ${dinero(d)}.`; };
+    for (const k of ['pct_tarjeta', 'pct_banco', 'tope_banco']) f[k].addEventListener('input', pinEj);
+    pinEj();
+    const msg = h('div'), boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto;align-self:flex-start;padding-inline:40px' }, 'Guardar');
+    const form = h('form', { class: 'card stack', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      const v = { online: f.online.checked, pct_tarjeta: r2(+f.pct_tarjeta.value), pct_banco: r2(+f.pct_banco.value), tope_banco: r2(+f.tope_banco.value),
+        actualizado: new Date().toISOString() };
+      for (const k of ['zelle_dato', 'zelle_nombre', 'banco_nombre', 'banco_titular', 'banco_ruta', 'banco_cuenta', 'instrucciones']) v[k] = f[k].value.trim();
+      if (v.pct_tarjeta > 3 || v.pct_banco > 3) { msg.append(aviso('El cargo no puede pasar de 3%.', true)); return; }
+      if (v.banco_ruta && !/^\d{9}$/.test(v.banco_ruta)) { msg.append(aviso('El número de ruta (routing) tiene 9 dígitos.', true)); return; }
+      boton.disabled = true;
+      const { error } = await sb.from('pago_config').update(v).eq('id', 1);
+      boton.disabled = false;
+      if (error) { console.error(error); msg.append(aviso('No se pudo guardar.', true), detalle(error)); return; }
+      msg.append(aviso('Guardado ✓'));
+    } },
+      h('h2', { style: 'margin:0' }, 'Cómo te pagan'),
+      h('h3', { style: 'margin:8px 0 0;font-size:16px' }, 'Pago en línea (con cargo para el inquilino)'),
+      h('label', { class: 'row', style: 'font-weight:600;gap:10px' }, f.online, 'Mostrar "Pagar con tarjeta" y "Pagar con cuenta bancaria"'),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'Antes de activarlo sigue los pasos de la GUIA ("Pagos en línea"): tú pones tus claves de Stripe directo en Supabase.'),
+      h('div', { class: 'grid2' }, campo('Cargo por tarjeta (%)', f.pct_tarjeta, 'Máximo 3%. Stripe cobra cerca de 2.9% + 30¢.'), campo('Cargo por cuenta bancaria (%)', f.pct_banco, 'Stripe cobra 0.8%.')),
+      campo('Tope del cargo por cuenta bancaria ($)', f.tope_banco, 'Stripe no cobra más de $5 por pago con cuenta.'),
+      ejemplo,
+      h('h3', { style: 'margin:8px 0 0;font-size:16px' }, 'Sin cargo: Zelle'),
+      h('div', { class: 'grid2' }, campo('Correo o teléfono de Zelle', f.zelle_dato), campo('A nombre de', f.zelle_nombre)),
+      h('h3', { style: 'margin:8px 0 0;font-size:16px' }, 'Sin cargo: transferencia bancaria'),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'Solo los ven tus inquilinos activos, ya dentro del portal. Déjalo vacío si prefieres no darlos.'),
+      h('div', { class: 'grid2' }, campo('Banco', f.banco_nombre), campo('Titular de la cuenta', f.banco_titular)),
+      h('div', { class: 'grid2' }, campo('Número de ruta (routing)', f.banco_ruta), campo('Número de cuenta', f.banco_cuenta)),
+      campo('Instrucciones extra (opcional)', f.instrucciones, 'Ej.: "Pon tu dirección en la nota del pago."'),
+      msg, boton);
+    pinta(paginaAdmin('cobro', h('h1', {}, 'Cobros'), secAvisos, secOnline, form));
+  }
+
   async function admResumen(vigente) {
     pinta(paginaAdmin('resumen', h('p', { class: 'cargando' }, 'Cargando…')));
     const mes = mesActual();
@@ -2737,6 +2951,7 @@
     const [cobrosServ, pagosServ, solsNuevas, gastos] = await Promise.all([opcional(sb.from('servicio_cobros').select('*')), opcional(sb.from('servicio_pagos').select('*')),
       opcional(sb.from('solicitudes').select('id,nombre,unidad_texto,creado').eq('estado', 'nueva').order('creado', { ascending: false }).limit(30)),
       opcional(sb.from('gastos').select('fecha,monto').gte('fecha', sumaMeses(mes, -5)))]);
+    const avisosPago = await opcional(sb.from('avisos_pago').select('*').eq('estado', 'nuevo').order('creado'));
     if (!vigente()) return;
     const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
     const servDe = Object.fromEntries(inqs.map((i) => { const c = cobrosServ.filter((x) => x.inquilino_id === i.id), p = pagosServ.filter((x) => x.inquilino_id === i.id); return [i.id, { c, p, pend: deudasServicios(c, p) }]; }));
@@ -2794,6 +3009,8 @@
           accion: h('button', { class: 'btn chico claro', type: 'button', onclick: () => dialogoPagoServicios(i, sv.c, sv.p) }, 'Registrar pago') });
       }
     }
+    for (const a of avisosPago) items.push({ p: 1, tono: 'aviso', ico: 'dinero', titulo: `${nombre(a.inquilino_id)} dice que pagó ${dinero(a.monto)} por ${METODO_AVISO[a.metodo] || a.metodo}`, sub: `${prop(a.inquilino_id)} · el ${fechaDia(a.fecha)}${a.nota ? ' · ' + a.nota.slice(0, 60) : ''}`, pill: ['nuevo', 'Revisar banco'],
+      accion: porId[a.inquilino_id] ? h('button', { class: 'btn chico claro', type: 'button', onclick: () => registrarAviso(a, porId[a.inquilino_id], pagosDe(a.inquilino_id)) }, 'Registrar') : ir('#cobro', 'Ver') });
     for (const m of ultimoMsg.values()) items.push({ p: 2, tono: 'info', ico: 'chat', titulo: 'Mensaje de ' + nombre(m.inquilino_id), sub: m.texto.slice(0, 90), accion: ir('#inquilino/' + m.inquilino_id, 'Responder') });
     for (const s of solsNuevas) items.push({ p: 2, tono: 'info', ico: 'persona', titulo: 'Solicitud nueva: ' + s.nombre, sub: `${s.unidad_texto || 'Sin unidad específica'} · ${fecha(s.creado)}`, pill: ['nuevo', 'Nueva'], accion: ir('#solicitud-ver/' + s.id, 'Revisar') });
     for (const r of reps.filter((x) => !x.urgente)) items.push({ p: r.estado === 'nuevo' ? 3 : 5, tono: r.estado === 'nuevo' ? 'aviso' : 'info', ico: 'llave', titulo: r.descripcion.slice(0, 70), sub: `${nombre(r.inquilino_id)} · ${prop(r.inquilino_id)} · ${fecha(r.creado)}`, pill: [r.estado, T.es.estados[r.estado]], accion: ir('#reporte/' + r.id, 'Ver reporte') });
