@@ -3493,8 +3493,9 @@
   };
   // Lee contratos con sus firmantes; si todavía no se corrió contratos_varios.sql, sin ellos.
   async function leerContratos(armar) {
-    const r = await armar('id,titulo,estado,creado,firmado,inquilino_id,inquilinos(nombre),contrato_firmantes(inquilino_id,nombre,email,orden,firmado)');
+    const r = await armar('id,titulo,estado,creado,firmado,inquilino_id,inquilinos!contratos_inquilino_id_fkey(nombre),contrato_firmantes(inquilino_id,nombre,email,orden,firmado)');
     if (!r.error) return r.data || [];
+    // Sin contratos_varios.sql no existe la tabla de firmantes ni la segunda relación: el nombre simple funciona.
     return opcional(armar('id,titulo,estado,creado,firmado,inquilino_id,inquilinos(nombre)'));
   }
 
@@ -3852,7 +3853,7 @@
     pinta(paginaAdmin('contratos', h('p', { class: 'cargando' }, 'Cargando…')));
     const num = Number(id);
     const [c, firmantesR, inqs] = Number.isInteger(num) ? await Promise.all([
-      q(sb.from('contratos').select('*, inquilinos(id,nombre,email)').eq('id', num).maybeSingle()),
+      q(sb.from('contratos').select('*, inquilinos!contratos_inquilino_id_fkey(id,nombre,email)').eq('id', num).maybeSingle()),
       sb.from('contrato_firmantes').select('*').eq('contrato_id', num),
       opcional(sb.from('inquilinos').select('id,nombre,email,activo,propiedad').order('nombre'))]) : [null, {}, []];
     if (!vigente()) return;
