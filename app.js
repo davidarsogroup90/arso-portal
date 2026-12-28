@@ -3491,12 +3491,13 @@
           c.estado === 'enviado' && f.length > 1 ? `${listos} de ${f.length} firmaron` : null].filter(Boolean).join(' · '))),
       pillContrato(c.estado));
   };
-  // Lee contratos con sus firmantes; si todavía no se corrió contratos_varios.sql, sin ellos.
+  // Lee contratos y, aparte, quién los firma (si ya se corrió contratos_varios.sql).
+  // El nombre de la relación va escrito porque contratos e inquilinos tienen dos relaciones.
   async function leerContratos(armar) {
-    const r = await armar('id,titulo,estado,creado,firmado,inquilino_id,inquilinos!contratos_inquilino_id_fkey(nombre),contrato_firmantes(inquilino_id,nombre,email,orden,firmado)');
-    if (!r.error) return r.data || [];
-    // Sin contratos_varios.sql no existe la tabla de firmantes ni la segunda relación: el nombre simple funciona.
-    return opcional(armar('id,titulo,estado,creado,firmado,inquilino_id,inquilinos(nombre)'));
+    const lista = await opcional(armar('id,titulo,estado,creado,firmado,inquilino_id,inquilinos!contratos_inquilino_id_fkey(nombre)'));
+    if (!lista.length) return lista;
+    const firm = await opcional(sb.from('contrato_firmantes').select('contrato_id,inquilino_id,nombre,email,orden,firmado').in('contrato_id', lista.map((c) => c.id)));
+    return lista.map((c) => ({ ...c, contrato_firmantes: firm.filter((f) => f.contrato_id === c.id) }));
   }
 
   // Campos que se llenan solos en una plantilla: [clave, etiqueta, tipo]
