@@ -467,6 +467,24 @@ Es un sitio aparte, solo para Arso Group: **arsotenant.com/flips/**. Los inquili
 6. **Vender:** escribe el precio y la fecha de venta y la casa pasa a Vendida con su **resultado final** (ganancia real, días y rendimiento).
 7. **Resultados:** el total del año y un **CSV para tu contador** con cada casa vendida y los gastos por categoría.
 
+### Flips, parte 2: estimador, contratistas, comps, socios y rentas
+
+**Instalar (una sola vez):** Supabase › SQL Editor › New query › pega todo el archivo `supabase/flips2.sql` › Run. Debe decir "Success". Hasta que lo corras, el sitio de flips sigue funcionando y te avisa que falta este paso.
+
+Cada casa ahora tiene pestañas: **Resumen, Estimado de remodelación, Obra y contratistas, Gastos, Comps, Pendientes, Fotos y documentos y Socios.**
+
+1. **Precios (menú de arriba):** tu lista de precios por material y trabajo instalado: aire por tonelada, techo por square, gabinetes por pie lineal, cubierta y azulejo por pie², piso, pintura, ventanas, puertas, contactos, lámparas, panel, calentador, etc. Vienen con **precios de ejemplo**: cámbialos por los tuyos y dale "Guardar precios". Puedes agregar cosas nuevas (por ejemplo, la alberca).
+2. **Estimado de remodelación:** escribe pies², recámaras, baños, pisos, año y tipo de techo. El sistema calcula solo cuántas toneladas de aire, squares de techo, pies lineales de cocina, piezas de baño, pies² de piso y azulejo, ventanas, puertas, contactos y lámparas lleva la casa, y lo multiplica por tus precios. En cada renglón dice cómo lo calculó y qué tan exacto es. Marca lo que vas a cambiar; si ya mediste, escribe tu cantidad. Le suma un % de imprevistos (10% de inicio) y te dice la **oferta máxima** con ese total.
+   - "Pasar al presupuesto de la obra" llena el presupuesto por categoría con el estimado.
+   - Es para decidir cuánto ofrecer. Antes de comprar material, mide en la casa.
+3. **Contratistas (menú de arriba):** nombre, empresa, teléfono, licencia ROC, fecha en que vence su seguro y su W-9. Te avisa por correo 30 días antes de que se le venza el seguro. Muestra cuánto le pagaste en el año y quién **necesita 1099** (desde 2026, $2,000 o más; confírmalo con tu contador). Botón para bajar el CSV para el 1099.
+4. **Obra y contratistas (en cada casa):** agrega cada trabajo (contratista, categoría, lo acordado y fechas). Anota cada **pago por avance (draw)** con su lien waiver. Cada pago se suma solo a los gastos de la casa. Te avisa si pagaste más de lo que va de avance o si el trabajo va atrasado.
+5. **Comps:** agrega casas remodeladas vendidas cerca (precio y pies²). Calcula el precio por pie² y te sugiere el **ARV**; con un clic lo usas.
+6. **Pendientes:** lista sugerida para comprar, durante la obra y para vender (inspección, permisos, W-9, staging, fotos…). Palomea lo que hagas.
+7. **Socios:** si alguien pone dinero, anota cuánto puso y qué % de la ganancia le toca. Te dice cuánto recibe cada quien. "Imprimir reporte" sirve para mandárselo.
+8. **El préstamo vence:** en Resumen anota la fecha. Te avisamos 30 y 7 días antes.
+9. **Quedármela para rentar:** en Resumen. La crea en el portal de rentas con su ficha (compra, valor, préstamo) y aquí queda como "Me la quedé para rentar". Los gastos de la remodelación se quedan en flips para tu contador.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).

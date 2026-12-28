@@ -25,3 +25,37 @@ select, input[type=date], input[type=file] { min-height: 44px; }
 .galeria img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: var(--line2); }
 .galeria-doc { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; border: 1px dashed var(--line); border-radius: 10px; }
 tfoot th { border-top: 2px solid var(--line); border-bottom: 0; }
+
+/* Pestañas de cada casa */
+.flip-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); padding-bottom: 0; scrollbar-width: thin; }
+.flip-tabs a { white-space: nowrap; padding: 10px 14px; min-height: 44px; display: flex; align-items: center; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.flip-tabs a:hover { color: var(--ink); }
+.flip-tabs a[aria-current=page] { color: var(--ink); border-bottom-color: var(--gold); }
+
+/* Estimador */
+.est-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 290px; align-items: start; }
+.est-res { position: sticky; top: 12px; }
+.est-total { display: flex; flex-direction: column; gap: 8px; }
+.est-tabla td { vertical-align: top; }
+.est-tabla td:nth-child(2) { min-width: 300px; }
+.est-tabla input[type=number] { width: 96px; max-width: none !important; }
+.est-tabla .pill { white-space: nowrap; }
+.est-tabla td:first-child { width: 34px; padding-right: 0; }
+tr.est-off td:not(:first-child) { opacity: .45; }
+@media (max-width: 1100px) { .est-grid { grid-template-columns: minmax(0, 1fr); } .est-res { position: static; } }
+
+/* Avance contra pagado */
+.barra-doble { position: relative; height: 12px; border-radius: 999px; background: var(--line2); overflow: hidden; }
+.barra-doble span { position: absolute; left: 0; top: 0; height: 100%; border-radius: 999px; }
+.barra-doble .av { background: #B9B5AA; }
+.barra-doble .pg { background: var(--verde); height: 50%; top: 25%; }
+
+.precios-tabla input { min-height: 40px; }
+.precios-tabla td:nth-child(1) { min-width: 220px; }
+.precios-tabla td:nth-child(4) { min-width: 200px; }
+
+@media print {
+  .no-print, .flips-top, .flip-tabs { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; break-inside: avoid; }
+}
