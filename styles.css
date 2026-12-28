@@ -55,7 +55,7 @@ button.link { background: none; border: 0; padding: 8px 0; color: var(--verde); 
 
 /* Formularios */
 label.campo { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px; }
-input[type=text], input[type=email], input[type=number], input[type=url], input[type=date], input[type=month], input[type=tel], input[type=password], textarea, select {
+input[type=text], input[type=email], input[type=number], input[type=url], input[type=date], input[type=month], input[type=tel], input[type=password], input[type=search], textarea, select {
   width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #CFCCC3; border-radius: 10px; background: #fff; font-size: 16px; font-weight: 400;
 }
 textarea { resize: vertical; min-height: 120px; }
@@ -344,3 +344,9 @@ label.ocupado { opacity: .6; pointer-events: none; }
   .entrar-main { padding: 0 16px 28px; margin-top: -44px; align-items: flex-start; }
   .entrar-card { padding: 22px; }
 }
+
+/* Contratos con varios inquilinos */
+.inq-elegido { background: var(--bg); border-radius: 10px; padding: 10px 14px; }
+.elegir-inq { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; }
+.elegir-inq > .row { padding: 8px 2px; border-top: 1px solid var(--line2); gap: 12px; }
+.elegir-inq > .row:first-child { border-top: 0; }

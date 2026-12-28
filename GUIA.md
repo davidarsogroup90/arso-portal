@@ -184,15 +184,23 @@ Plantillas de contrato que tú editas, y contratos que el inquilino firma en el 
 2. En el panel toca **Contratos** › **Cargar plantilla desde archivo** y elige tu archivo de plantilla (.txt). También puedes tocar **Nueva plantilla** y pegar el texto.
 3. En la plantilla revisa los **Datos fijos** (arrendador, dirección, teléfono, correo para avisos de salida, cargos) y toca **Guardar plantilla**.
    - Para tener un contrato distinto por propiedad: toca **Hacer una copia**, cambia **Se usa para** a esa propiedad y edita el texto.
-4. Para hacer un contrato: abre al inquilino › **Crear contrato**. Los datos ya vienen llenos; revisa y toca **Crear borrador**.
-5. Revisa el texto (lo puedes cambiar todo), escribe tu nombre como arrendador y toca **Enviar … para firmar**.
-6. El inquilino recibe un correo para entrar al portal. Ahí ve **Leer y firmar**, escribe su nombre, firma con el dedo y acepta.
-7. Te llega un correo cuando firma. El contrato firmado queda guardado y **ya no se puede cambiar ni borrar**. Los dos pueden imprimirlo o guardarlo en PDF.
+4. Para hacer un contrato toca **Contratos › + Nuevo contrato**. También puedes abrir al inquilino y tocar **Crear contrato**.
+   - En **Inquilinos del contrato** busca y toca **+ Agregar** en cada inquilino que firma. Pueden ser uno o varios, hasta 10.
+   - Elige la plantilla. Los datos vienen llenos con los del primer inquilino, y el nombre lleva a todos ("Juan Ruiz and Mia Ruiz").
+   - Revisa y toca **Crear borrador**.
+5. Revisa el texto (lo puedes cambiar todo). Mientras sea borrador puedes agregar o quitar inquilinos. Escribe tu nombre como arrendador y toca **Enviar … para firmar**.
+6. **Cada inquilino recibe su propio correo** con el botón **Leer y firmar**. Cada uno entra a su portal, escribe su nombre, firma con el dedo y acepta.
+   - Si uno no lo recibió, abre el contrato y toca **Reenviar correo** junto a su nombre.
+7. Te llega un correo cada vez que alguien firma ("1 de 2"). En el contrato ves quién ya firmó y quién falta.
+8. Cuando firman todos, el contrato queda **firmado** y **ya no se puede cambiar ni borrar**. A cada inquilino le llega un correo de que su contrato está completo. Todos pueden verlo con todas las firmas, imprimirlo o guardarlo en PDF.
+   - Si regresas a borrador un contrato que ya firmó alguien, esas firmas se borran y todos tienen que volver a firmar.
+
+Para usar varios inquilinos en un contrato, corre una vez `supabase/contratos_varios.sql` en el SQL Editor. Tus contratos de antes no cambian y conservan su firma.
 
 Qué se guarda de cada firma: nombre, dibujo de la firma, fecha y hora, correo, IP, navegador y la huella (SHA-256) del texto exacto que firmó.
 
 Importante:
-- Para que el correo le llegue al inquilino, Supabase debe tener tu Gmail configurado (Paso 3 de esta guía).
+- Los correos de los contratos salen con Resend (ver **Avisos por correo**).
 - Tu plantilla no está en este código (que es público). Solo se guarda en tu base de datos privada.
 - Pide a un abogado que revise tu plantilla una vez.
 
