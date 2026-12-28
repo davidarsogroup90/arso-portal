@@ -95,7 +95,7 @@
     return h('header', { class: 'top oscuro flips-top' },
       h('div', { class: 'row', style: 'gap:18px;min-width:0;flex-wrap:wrap' },
         h('a', { href: '#', class: 'row', style: 'gap:10px', 'aria-label': 'Tablero de flips' }, marca(), h('span', { class: 'flips-sello' }, 'FLIPS')),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Tablero', 'tablero'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#nuevo', '+ Nuevo trato', 'nuevo'), tab('#gasto', '+ Gasto', 'gasto'), tab('#contratistas', 'Contratistas', 'contratistas'), tab('#resultados', 'Resultados', 'resultados'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Tablero', 'tablero'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#nuevo', '+ Nuevo trato', 'nuevo'), tab('#gasto', '+ Gasto', 'gasto'), tab('#contratistas', 'Contratistas', 'contratistas'), tab('#costos', 'Mis costos', 'costos'), tab('#resultados', 'Resultados', 'resultados'))),
       h('div', { class: 'row', style: 'gap:16px' },
         h('a', { href: '../', class: 'link', style: 'white-space:nowrap' }, 'Portal de rentas ›'),
         h('button', { class: 'link', type: 'button', onclick: async () => { await sb.auth.signOut(); location.hash = ''; render(); } }, 'Salir')));
@@ -139,6 +139,7 @@
       if (r.startsWith('flip/')) { const [fid, pes] = r.slice(5).split('/'); return await pFlip(fid, vigente, pes || 'resumen'); }
       if (r === 'contratistas' || r.startsWith('contratistas/')) return await pContratistas(r.slice(13), vigente);
       if (r === 'propiedades' || r.startsWith('propiedades/')) return await pPropiedades(r.slice(12), vigente);
+      if (r === 'costos') return await pCostos(vigente);
       if (r === 'gasto') return await pGasto(vigente);
       if (r === 'importar') return await pImportar(vigente);
       if (r === 'resultados' || r.startsWith('resultados/')) return await pResultados(r.slice(11), vigente);
@@ -337,6 +338,7 @@
       opcional(sb.from('flip_pendientes').select('*').eq('flip_id', n0).order('orden').order('id')),
       opcional(sb.from('flip_socios').select('*').eq('flip_id', n0).order('id')),
       opcional(sb.from('contratistas').select('*').order('nombre'))]);
+    const CR = await leerCostos(f.id).catch((e) => { console.error(e); return null; });
     if (!vigente()) return;
     const urls = await enlaces([...archivos.map((a) => a.archivo), ...gastos.filter((g) => g.recibo).map((g) => g.recibo), ...draws.filter((d) => d.lien_waiver).map((d) => d.lien_waiver)]);
     if (!vigente()) return;
@@ -566,7 +568,7 @@
     const nav = h('nav', { class: 'flip-tabs no-print', 'aria-label': 'Partes de la casa' }, PESTANAS.map(([k, t]) => h('a', { href: `#flip/${f.id}/${k}`, 'aria-current': pes === k ? 'page' : null }, t)));
     const faltaSql = st.faltaSql2 ? aviso('Para usar contratistas, comps, pendientes y socios, corre el archivo supabase/flips2.sql en Supabase (ver GUIA.md).', true) : null;
     const contenido = {
-      resumen: () => [resumen, secRes, secRenta(ctx),
+      resumen: () => [resumen, secRes, secRenta(ctx), secCostosReales(ctx, CR),
         h('section', { class: 'card stack' }, h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Análisis del trato'),
           bAnalisis), calc.nodo),
         secCV, h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Notas'), notas, h('div', {}, bNotas)), h('div', { class: 'no-print' }, borrarCasa)],
@@ -1376,6 +1378,149 @@
           h('div', { class: 'barra-prog', style: 'margin:0' }, h('span', { style: `width:${Math.max(2, v / total * 100)}%;${p && v > p ? 'background:var(--bad)' : ''}` })),
           h('span', { class: 'num small', style: 'font-weight:600;text-align:right' }, dinero2(v))); }))),
       h('div', { class: 'row between', style: 'border-top:1px solid var(--line);padding-top:10px;font-weight:700;font-size:18px' }, h('span', {}, 'Total gastado'), h('span', { class: 'num' }, dinero2(total))));
+  }
+
+  // =====================================================================
+  // Tus costos reales: lo que de verdad te costó cada cosa, por pie², en tus casas terminadas
+  // =====================================================================
+  const TERMINADAS = ['venta', 'vendida', 'rentada'];
+  const mediana = (xs) => { const s = [...xs].sort((a, b) => a - b); if (!s.length) return null; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const redondea = (v, paso = 50) => Math.round(v / paso) * paso;
+  const sinCostos = (f) => !!(f.estimado && typeof f.estimado === 'object' && f.estimado.sin_costos);
+  function costosReales(flips, gastos, excluir) {
+    const candidatas = flips.filter((f) => TERMINADAS.includes(f.etapa) && f.id !== excluir);
+    const casas = [], faltan = [];
+    for (const f of candidatas) {
+      const gs = gastos.filter((g) => g.flip_id === f.id);
+      const remo = gs.filter((g) => g.tipo === 'remodelacion');
+      const total = remo.reduce((a, g) => a + +g.monto, 0);
+      if (!(+f.ft2 > 0) || !total) { faltan.push({ f, motivo: !(+f.ft2 > 0) ? 'Le faltan los pies²' : 'No tiene gastos de remodelación' }); continue; }
+      const porCat = {}; for (const g of remo) { const c = g.categoria || 'Otro'; porCat[c] = (porCat[c] || 0) + +g.monto; }
+      const mant = gs.filter((g) => g.tipo === 'mantener').reduce((a, g) => a + +g.monto, 0);
+      const meses = f.fecha_compra && f.etapa !== 'rentada' ? Math.max(1, dias(f.fecha_compra, f.fecha_venta) / 30.4) : null;
+      const venta = gs.filter((g) => g.tipo === 'venta').reduce((a, g) => a + +g.monto, 0);
+      const compra = gs.filter((g) => g.tipo === 'compra').reduce((a, g) => a + +g.monto, 0);
+      casas.push({ f, total, porCat, ppf: total / +f.ft2, usar: !sinCostos(f),
+        mantMes: meses && mant ? mant / meses : null, meses,
+        ventaPct: f.etapa === 'vendida' && +f.precio_venta > 0 && venta ? venta / +f.precio_venta * 100 : null,
+        compraPct: +f.precio_compra > 0 && compra ? compra / +f.precio_compra * 100 : null });
+    }
+    const us = casas.filter((c) => c.usar), n = us.length;
+    const porCat = {};
+    for (const cat of CATS.remodelacion) {
+      const vals = us.map((c) => (c.porCat[cat] || 0) / +c.f.ft2).filter((v) => v > 0);
+      if (vals.length) porCat[cat] = { med: mediana(vals), min: Math.min(...vals), max: Math.max(...vals), k: vals.length, freq: vals.length / n };
+    }
+    const m = (k) => mediana(us.map((c) => c[k]).filter((v) => v != null));
+    return { casas, faltan, n, porCat, ppf: m('ppf'), mantMes: m('mantMes'), ventaPct: m('ventaPct'), compraPct: m('compraPct'), meses: m('meses') };
+  }
+  const leerCostos = async (excluir) => {
+    const [flips, gastos] = await Promise.all([
+      q(sb.from('flips').select('*').in('etapa', TERMINADAS)),
+      q(sb.from('flip_gastos').select('flip_id,tipo,categoria,monto'))]);
+    return costosReales(flips, gastos, excluir);
+  };
+
+  async function pCostos(vigente) {
+    pinta(pagina('costos', h('p', { class: 'cargando' }, 'Cargando…')));
+    const CR = await leerCostos(null);
+    if (!vigente()) return;
+    const tile = (titulo, valor, sub) => h('div', { class: 'card tile' }, h('div', { class: 'muted small', style: 'font-weight:600' }, titulo), h('div', { class: 'big num' }, valor), sub ? h('div', { class: 'tile-sub small' }, sub) : null);
+    const ft2In = h('input', { type: 'number', min: '100', max: '30000', step: '1', inputmode: 'numeric', value: localStorage.getItem('flips-ft2-ejemplo') || '1500', style: 'width:110px;min-height:40px', 'aria-label': 'Pies² para calcular' });
+    const cuerpo = h('tbody'), pieTot = h('tfoot');
+    const cats = Object.entries(CR.porCat).sort((a, b) => b[1].med * b[1].freq - a[1].med * a[1].freq);
+    const pintar = () => {
+      const ft2 = Math.max(0, +ft2In.value || 0); localStorage.setItem('flips-ft2-ejemplo', String(ft2));
+      rc(cuerpo, cats.map(([c, x]) => h('tr', {}, h('td', { style: 'font-weight:600' }, c),
+        h('td', {}, `${x.k} de ${CR.n}`, h('div', { class: 'barra-prog', style: 'margin:4px 0 0;max-width:120px' }, h('span', { style: `width:${x.freq * 100}%` }))),
+        h('td', { class: 'num', style: 'font-weight:700' }, dinero2(x.med)), h('td', { class: 'num muted small' }, x.k > 1 ? `${dinero2(x.min)} – ${dinero2(x.max)}` : '—'),
+        h('td', { class: 'num', style: 'font-weight:600' }, dinero(redondea(x.med * ft2))))));
+      const tipico = cats.filter(([, x]) => x.freq >= 0.5).reduce((a, [, x]) => a + x.med * ft2, 0);
+      rc(pieTot, h('tr', {}, h('th', {}, 'Remodelación típica'), h('th', { class: 'small' }, 'lo que más de la mitad de tus casas necesitó'), h('th', { class: 'num' }, dinero2(cats.filter(([, x]) => x.freq >= 0.5).reduce((a, [, x]) => a + x.med, 0))), h('th'), h('th', { class: 'num' }, dinero(redondea(tipico, 100)))));
+    };
+    ft2In.addEventListener('input', pintar);
+    if (CR.n) pintar();
+    const guardarUsar = async (c, chk) => {
+      chk.disabled = true;
+      try { await q(sb.from('flips').update({ estimado: { ...(c.f.estimado && typeof c.f.estimado === 'object' ? c.f.estimado : {}), sin_costos: !chk.checked } }).eq('id', c.f.id)); render(); }
+      catch (err) { console.error(err); chk.disabled = false; chk.checked = !chk.checked; alert('No se pudo guardar.'); }
+    };
+    const casasUI = CR.casas.length ? h('section', { class: 'card', style: 'padding:0' }, h('div', { style: 'padding:16px 16px 4px' }, h('h2', { style: 'margin:0' }, 'Casas que se usan para el cálculo'),
+      h('p', { class: 'muted small', style: 'margin:4px 0 0' }, 'Quita la palomita a una casa que fue muy diferente (por ejemplo, una que solo pintaste) para que no mueva los números.')),
+      h('div', { class: 'tabla-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['Usar', 'Casa', 'Pies²', 'Remodelación', 'Por pie²', 'Lo más caro'].map((x, i) => h('th', { class: i >= 2 && i <= 4 ? 'num' : null }, x)))),
+        h('tbody', {}, CR.casas.map((c) => { const chk = h('input', { type: 'checkbox', checked: c.usar, style: 'width:22px;height:22px', 'aria-label': 'Usar ' + c.f.direccion }); chk.addEventListener('change', () => guardarUsar(c, chk));
+          const top = Object.entries(c.porCat).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${dinero(v)}`).join(', ');
+          return h('tr', { class: c.usar ? null : 'est-off' }, h('td', {}, chk), h('td', {}, h('a', { href: `#flip/${c.f.id}/gastos`, style: 'font-weight:600' }, c.f.direccion), h('div', { class: 'small' }, pillEtapa(c.f.etapa))),
+            h('td', { class: 'num' }, Number(c.f.ft2).toLocaleString('en-US')), h('td', { class: 'num' }, dinero(c.total)), h('td', { class: 'num', style: 'font-weight:700' }, dinero2(c.ppf)), h('td', { class: 'small muted' }, top)); }))))) : null;
+    const faltanUI = CR.faltan.length ? h('section', { class: 'card stack', style: 'gap:6px' }, h('h2', { style: 'margin:0' }, 'Casas terminadas que no se pueden usar todavía'),
+      h('div', { class: 'lista' }, CR.faltan.map(({ f, motivo }) => h('div', { class: 'row between', style: 'gap:8px' }, h('a', { href: `#flip/${f.id}/${motivo.includes('pies') ? 'resumen' : 'gastos'}`, style: 'font-weight:600' }, f.direccion), h('span', { class: 'small', style: 'color:var(--warn-ink)' }, motivo + ' ›'))))) : null;
+    pinta(pagina('costos', h('h1', {}, 'Tus costos reales'),
+      h('p', { class: 'muted', style: 'margin:0' }, 'Lo que de verdad te costó cada parte de la remodelación, por pie², en tus casas terminadas (A la venta, Vendida o Para rentar). Sale solo de los gastos que anotas. Cuando analizas una casa nueva, en su Resumen te sugiere cuánto vas a gastar con estos números.'),
+      !CR.n ? h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Todavía no hay casas para aprender'),
+        h('p', { style: 'margin:0' }, 'Para empezar necesitas al menos una casa terminada con sus pies² y sus gastos de remodelación anotados.'),
+        h('ol', { class: 'stack', style: 'gap:4px;margin:0;padding-left:22px' }, h('li', {}, 'En ', h('a', { href: '#propiedades' }, 'Propiedades'), ' agrega las casas que ya remodelaste (ponles etapa Vendida o A la venta).'),
+          h('li', {}, 'Escribe sus pies² en el Resumen de cada casa.'), h('li', {}, 'Anota sus gastos de remodelación con su categoría (cocina, baños, pisos…).'))) : null,
+      CR.n ? h('div', { class: 'tiles' },
+        tile('Casas usadas', String(CR.n), CR.n < 3 ? 'Con pocas casas, tómalo como guía' : 'Entre más casas, más exacto'),
+        tile('Remodelación por pie²', dinero2(CR.ppf), 'mediana de tus casas'),
+        tile('Mantener por mes', CR.mantMes ? dinero(CR.mantMes) : '—', CR.meses ? `intereses, seguro, servicios · ${Math.round(CR.meses * 10) / 10} meses en promedio` : 'intereses, seguro, servicios'),
+        tile('Venta: comisiones y cierre', CR.ventaPct ? `${Math.round(CR.ventaPct * 10) / 10}%` : '—', CR.compraPct ? `Cierre de compra ${Math.round(CR.compraPct * 10) / 10}%` : 'del precio de venta')) : null,
+      CR.n ? h('section', { class: 'card', style: 'padding:0' },
+        h('div', { class: 'row between', style: 'padding:16px 16px 4px;flex-wrap:wrap;gap:8px' }, h('h2', { style: 'margin:0' }, 'Por categoría'),
+          h('label', { class: 'row small', style: 'gap:8px;font-weight:600' }, 'Calcular para', ft2In, 'pie²')),
+        h('div', { class: 'tabla-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['Categoría', 'Casas que lo necesitaron', 'Por pie² (típico)', 'Rango', 'Para esa casa'].map((x, i) => h('th', { class: i >= 2 ? 'num' : null }, x)))), cuerpo, pieTot))) : null,
+      casasUI, faltanUI));
+  }
+
+  // Tarjeta en el Resumen de una casa: remodelación sugerida con tus costos reales.
+  function secCostosReales(ctx, CR) {
+    const { f, partidas, msg } = ctx;
+    if (!CR || !CR.n) return null;
+    if (!['prospecto', 'oferta', 'contrato', 'comprada', 'remodelacion'].includes(f.etapa)) return null;
+    const cab = h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:8px' }, h('h2', { style: 'margin:0' }, 'Remodelación según tus costos reales'),
+      h('a', { href: '#costos', class: 'small' }, `Con ${CR.n} ${CR.n === 1 ? 'casa tuya' : 'casas tuyas'} ›`));
+    if (!(+f.ft2 > 0)) return h('section', { class: 'card stack', style: 'gap:8px' }, cab, h('p', { class: 'muted', style: 'margin:0' }, 'Escribe los pies² de esta casa (abajo, en "La casa, la compra y la venta") y aquí te digo cuánto te costaría remodelarla según tus casas anteriores.'));
+    const ft2 = +f.ft2;
+    const cats = Object.entries(CR.porCat).sort((a, b) => b[1].med * b[1].freq - a[1].med * a[1].freq);
+    const yaPart = new Set(partidas.map((p) => p.categoria));
+    const filas = cats.map(([c, x]) => {
+      const chk = h('input', { type: 'checkbox', checked: yaPart.size ? yaPart.has(c) : x.freq >= 0.5, style: 'width:22px;height:22px', 'aria-label': c });
+      const monto = h('input', { type: 'number', min: '0', step: '50', inputmode: 'numeric', value: String(redondea(x.med * ft2)), style: 'width:110px;min-height:38px', 'aria-label': 'Monto de ' + c });
+      return { c, x, chk, monto, tr: h('div', { class: 'cr-fila' }, h('label', { class: 'row', style: 'gap:10px;min-width:0' }, chk, h('span', {}, h('span', { style: 'font-weight:600' }, c),
+        h('span', { class: 'muted small' }, ` · ${dinero2(x.med)}/pie² · ${x.k} de ${CR.n} casas`))), monto) };
+    });
+    const contIn = h('input', { type: 'number', min: '0', max: '50', step: '1', value: '10', style: 'width:70px;min-height:38px', 'aria-label': 'Imprevistos (%)' });
+    const totalEl = h('div', { class: 'stack', style: 'gap:4px' });
+    const calcula = () => { const sub = filas.filter((x) => x.chk.checked).reduce((a, x) => a + (+x.monto.value || 0), 0); const imp = Math.round(sub * (+contIn.value || 0) / 100); return { sub, imp, total: sub + imp }; };
+    const pintar = () => { const { sub, imp, total } = calcula();
+      rc(totalEl, h('div', { class: 'row between small' }, h('span', {}, 'Lo marcado'), h('span', { class: 'num' }, dinero(sub))),
+        h('div', { class: 'row between small' }, h('label', { class: 'row', style: 'gap:6px' }, 'Imprevistos', contIn, '%'), h('span', { class: 'num' }, dinero(imp))),
+        h('div', { class: 'row between', style: 'font-weight:700;font-size:20px' }, h('span', {}, 'Remodelación'), h('span', { class: 'num' }, dinero(total))),
+        f.arv ? h('div', { class: 'muted small' }, `Con esto, la oferta máxima (regla del ${+(f.regla_pct || 70)}%) sería ${dinero(+f.arv * +(f.regla_pct || 70) / 100 - total)}.`) : null); };
+    filas.forEach((x) => { x.chk.addEventListener('change', pintar); x.monto.addEventListener('input', pintar); }); contIn.addEventListener('input', pintar); pintar();
+    const bUsar = h('button', { class: 'btn chico', type: 'button', style: 'width:auto', onclick: async () => {
+      const { imp, total } = calcula(); const marcadas = filas.filter((x) => x.chk.checked && +x.monto.value > 0);
+      if (!marcadas.length) { rc(msg, aviso('Marca al menos una categoría.', true)); window.scrollTo(0, 0); return; }
+      if (partidas.some((p) => +p.estimado > 0) && !confirm(`Esto cambia el presupuesto de remodelación de la casa por ${dinero(total)}. ¿Seguir?`)) return;
+      bUsar.disabled = true; rc(msg);
+      try {
+        const nuevas = marcadas.map((x) => ({ flip_id: f.id, categoria: x.c, estimado: +x.monto.value }));
+        if (imp) nuevas.push({ flip_id: f.id, categoria: 'Imprevistos', estimado: imp });
+        await q(sb.from('flip_partidas').upsert(nuevas, { onConflict: 'flip_id,categoria' }));
+        const quitar = partidas.filter((p) => !nuevas.some((n) => n.categoria === p.categoria)).map((p) => p.categoria);
+        if (quitar.length) await q(sb.from('flip_partidas').delete().eq('flip_id', f.id).in('categoria', quitar));
+        const cambios = { rehab_estimado: total };
+        if (!(+f.mantener_mensual > 0) && CR.mantMes) cambios.mantener_mensual = Math.round(CR.mantMes);
+        await q(sb.from('flips').update(cambios).eq('id', f.id));
+        render();
+      } catch (err) { console.error(err); bUsar.disabled = false; rc(msg, aviso('No se pudo guardar.', true), detalle(err)); window.scrollTo(0, 0); }
+    } }, 'Usar como presupuesto de la obra');
+    return h('section', { class: 'card stack' }, cab,
+      h('p', { class: 'muted small', style: 'margin:0' }, `Para ${ft2.toLocaleString('en-US')} pie². Ya vienen marcadas las cosas que más de la mitad de tus casas necesitaron; marca o quita según lo que veas en esta casa, y cambia el monto si ya tienes cotización.`),
+      h('div', { class: 'stack', style: 'gap:6px' }, filas.map((x) => x.tr)), totalEl,
+      h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, bUsar),
+      CR.mantMes && !(+f.mantener_mensual > 0) ? h('p', { class: 'muted small', style: 'margin:0' }, `También se llena "Mantener la casa por mes" con ${dinero(CR.mantMes)}, lo que te cuestan tus casas en promedio.`) : null,
+      CR.n < 3 ? h('p', { class: 'small', style: 'margin:0;color:var(--warn-ink)' }, 'Todavía son pocas casas: tómalo como guía. Se va haciendo más exacto con cada casa que termines.') : null);
   }
 
   // ---------- Resultados del año ----------

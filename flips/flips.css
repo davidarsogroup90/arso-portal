@@ -63,3 +63,7 @@ tr.est-off td:not(:first-child) { opacity: .45; }
 
 .props-cards { display: none; }
 @media (max-width: 760px) { .props-tablacard { display: none; } .props-cards { display: flex; } }
+
+/* Costos reales */
+.cr-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line2); }
+.cr-fila:first-child { border-top: 0; }
