@@ -95,7 +95,7 @@
     return h('header', { class: 'top oscuro flips-top' },
       h('div', { class: 'row', style: 'gap:18px;min-width:0;flex-wrap:wrap' },
         h('a', { href: '#', class: 'row', style: 'gap:10px', 'aria-label': 'Tablero de flips' }, marca(), h('span', { class: 'flips-sello' }, 'FLIPS')),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Tablero', 'tablero'), tab('#nuevo', '+ Nuevo trato', 'nuevo'), tab('#contratistas', 'Contratistas', 'contratistas'), tab('#precios', 'Precios', 'precios'), tab('#resultados', 'Resultados', 'resultados'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Tablero', 'tablero'), tab('#nuevo', '+ Nuevo trato', 'nuevo'), tab('#gasto', '+ Gasto', 'gasto'), tab('#contratistas', 'Contratistas', 'contratistas'), tab('#resultados', 'Resultados', 'resultados'))),
       h('div', { class: 'row', style: 'gap:16px' },
         h('a', { href: '../', class: 'link', style: 'white-space:nowrap' }, 'Portal de rentas ›'),
         h('button', { class: 'link', type: 'button', onclick: async () => { await sb.auth.signOut(); location.hash = ''; render(); } }, 'Salir')));
@@ -138,7 +138,8 @@
       if (r === 'nuevo') return await pNuevo(vigente);
       if (r.startsWith('flip/')) { const [fid, pes] = r.slice(5).split('/'); return await pFlip(fid, vigente, pes || 'resumen'); }
       if (r === 'contratistas' || r.startsWith('contratistas/')) return await pContratistas(r.slice(13), vigente);
-      if (r === 'precios') return await pPrecios(vigente);
+      if (r === 'gasto') return await pGasto(vigente);
+      if (r === 'importar') return await pImportar(vigente);
       if (r === 'resultados' || r.startsWith('resultados/')) return await pResultados(r.slice(11), vigente);
       return await pTablero(vigente);
     } catch (e) {
@@ -275,7 +276,7 @@
       recamaras: h('input', { type: 'number', min: '0', max: '20', step: '1', inputmode: 'numeric', placeholder: 'Ej.: 3' }),
       banos: h('input', { type: 'number', min: '0', max: '20', step: '0.5', inputmode: 'decimal', placeholder: 'Ej.: 2' }),
       anio: h('input', { type: 'number', min: '1850', max: '2100', step: '1', inputmode: 'numeric', placeholder: 'Ej.: 1978' }) };
-    const msg = h('div'), boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar y calcular la remodelación');
+    const msg = h('div'), boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar trato');
     pinta(pagina('nuevo', h('a', { href: '#' }, '‹ Tablero'), h('h1', {}, 'Nuevo trato'),
       h('form', { class: 'stack', onsubmit: async (e) => {
         e.preventDefault(); msg.replaceChildren();
@@ -288,7 +289,7 @@
           let fila;
           try { fila = await q(sb.from('flips').insert({ ...base0, ...datosCasa }).select('id').single()); }
           catch (e1) { if (!/PGRST204|42703/.test(e1.code || '')) throw e1; fila = await q(sb.from('flips').insert(base0).select('id').single()); }
-          location.hash = '#flip/' + fila.id + (Object.keys(datosCasa).length ? '/estimado' : '');
+          location.hash = '#flip/' + fila.id;
         } catch (err) { console.error(err); boton.disabled = false; msg.append(aviso('No se pudo guardar.', true), detalle(err)); }
       } },
         h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'La casa'),
@@ -296,7 +297,7 @@
             h('label', { class: 'campo' }, 'De dónde salió', fuente), h('label', { class: 'campo' }, 'Etapa', etapaSel)),
           h('div', { class: 'grid2' }, h('label', { class: 'campo' }, 'Pies cuadrados', casa.ft2), h('label', { class: 'campo' }, 'Recámaras', casa.recamaras),
             h('label', { class: 'campo' }, 'Baños', casa.banos, h('span', { class: 'muted small', style: 'font-weight:400' }, '1.5 = uno completo y medio baño')), h('label', { class: 'campo' }, 'Año de construcción', casa.anio)),
-          h('p', { class: 'muted small', style: 'margin:0' }, 'Con los pies² y los cuartos, el estimador calcula el material y el costo de la remodelación con tu lista de precios.')),
+          h('p', { class: 'muted small', style: 'margin:0' }, 'Los pies² sirven para comparar con los comps y sacar el ARV.')),
         h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Calculadora del trato'),
           h('p', { class: 'muted small', style: 'margin:0' }, 'Llena lo que sepas; los números se calculan solos. Puedes cambiarlos después.'), calc.nodo),
         h('div', {}, boton), msg)));
@@ -328,13 +329,12 @@
       q(sb.from('flip_archivos').select('*').eq('flip_id', n0).order('creado'))]) : [null, [], [], []];
     if (!vigente()) return;
     if (!f) { pinta(pagina('tablero', h('a', { href: '#' }, '‹ Tablero'), aviso('No se encontró esa casa.', true))); return; }
-    const [trabajos, draws, comps, pendientes, socios, precios, contratistas] = await Promise.all([
+    const [trabajos, draws, comps, pendientes, socios, contratistas] = await Promise.all([
       opcional(sb.from('flip_trabajos').select('*').eq('flip_id', n0).order('id')),
       opcional(sb.from('flip_draws').select('*').eq('flip_id', n0).order('fecha')),
       opcional(sb.from('flip_comps').select('*').eq('flip_id', n0).order('id')),
       opcional(sb.from('flip_pendientes').select('*').eq('flip_id', n0).order('orden').order('id')),
       opcional(sb.from('flip_socios').select('*').eq('flip_id', n0).order('id')),
-      opcional(sb.from('flip_precios').select('*').order('orden').order('nombre')),
       opcional(sb.from('contratistas').select('*').order('nombre'))]);
     if (!vigente()) return;
     const urls = await enlaces([...archivos.map((a) => a.archivo), ...gastos.filter((g) => g.recibo).map((g) => g.recibo), ...draws.filter((d) => d.lien_waiver).map((d) => d.lien_waiver)]);
@@ -387,6 +387,10 @@
       ciudad: h('input', { type: 'text', maxlength: '120', value: f.ciudad || '' }),
       fuente: h('input', { type: 'text', maxlength: '120', value: f.fuente || '' }),
       prestamo_vence: h('input', { type: 'date', value: f.prestamo_vence || '' }),
+      ft2: h('input', { type: 'number', min: '100', max: '30000', step: '1', inputmode: 'numeric', value: f.ft2 ?? '' }),
+      recamaras: h('input', { type: 'number', min: '0', max: '20', step: '1', inputmode: 'numeric', value: f.recamaras ?? '' }),
+      banos: h('input', { type: 'number', min: '0', max: '20', step: '0.5', inputmode: 'decimal', value: f.banos ?? '' }),
+      anio: h('input', { type: 'number', min: '1850', max: '2100', step: '1', inputmode: 'numeric', value: f.anio ?? '' }),
     };
     const bCV = h('button', { class: 'btn chico', type: 'button', onclick: async () => {
       if (!cv.direccion.value.trim()) { msg.replaceChildren(aviso('Escribe la dirección.', true)); return; }
@@ -395,12 +399,14 @@
         precio_compra: num(cv.precio_compra.value), fecha_compra: cv.fecha_compra.value || null, precio_lista_venta: num(cv.precio_lista_venta.value),
         precio_venta: num(cv.precio_venta.value), fecha_venta: cv.fecha_venta.value || null };
       if ('prestamo_vence' in f) cambios.prestamo_vence = cv.prestamo_vence.value || null;
+      if ('ft2' in f) for (const k of ['ft2', 'recamaras', 'banos', 'anio']) cambios[k] = cv[k].value === '' ? null : +cv[k].value;
       if (cambios.precio_venta && cambios.fecha_venta && f.etapa !== 'vendida' && confirm('¿Marcar la casa como Vendida?')) cambios.etapa = 'vendida';
       await guardarFlip(cambios, bCV);
     } }, 'Guardar');
     const lbl = (t, i) => h('label', { class: 'campo' }, t, i);
     const secCV = h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'La casa, la compra y la venta'),
       h('div', { class: 'grid2' }, lbl('Dirección', cv.direccion), lbl('Ciudad', cv.ciudad), lbl('De dónde salió', cv.fuente), lbl('Prestamista', cv.prestamista)),
+      'ft2' in f ? h('div', { class: 'grid2' }, lbl('Pies cuadrados', cv.ft2), lbl('Recámaras', cv.recamaras), lbl('Baños', cv.banos), lbl('Año de construcción', cv.anio)) : null,
       h('div', { class: 'grid2' }, lbl('Precio de compra ($)', cv.precio_compra), lbl('Fecha de compra', cv.fecha_compra),
         'prestamo_vence' in f ? h('label', { class: 'campo' }, 'El préstamo vence', cv.prestamo_vence, h('span', { class: 'muted small', style: 'font-weight:400' }, 'Te avisamos 30 y 7 días antes.')) : null),
       h('div', { class: 'grid2' }, lbl('Precio de lista para vender ($)', cv.precio_lista_venta), lbl('Precio de venta ($)', cv.precio_venta), lbl('Fecha de venta', cv.fecha_venta)),
@@ -539,7 +545,7 @@
     const notas = h('textarea', { maxlength: '5000', style: 'min-height:90px', value: f.notas || '' });
     const bNotas = h('button', { class: 'btn chico claro', type: 'button', onclick: () => guardarFlip({ notas: notas.value }, bNotas) }, 'Guardar notas');
 
-    const ctx = { f, gastos, partidas, trabajos, draws, comps, pendientes, socios, precios, contratistas, urls, N, msg, guardarFlip, vigente };
+    const ctx = { f, gastos, partidas, trabajos, draws, comps, pendientes, socios, contratistas, urls, N, msg, guardarFlip, vigente };
     const borrarCasa = h('button', { class: 'link small', type: 'button', style: 'color:var(--bad)', onclick: async (e) => {
       if (!confirm(`¿Borrar "${f.direccion}" con todos sus gastos, fotos y documentos? Esto no se puede deshacer.\n\nSi solo ya no te interesa, mejor cambia la etapa a "Descartada".`)) return;
       e.target.disabled = true;
@@ -551,19 +557,18 @@
       } catch (err) { console.error(err); e.target.disabled = false; alert('No se pudo borrar.'); }
     } }, 'Borrar esta casa');
     const PESTANAS = [
-      ['resumen', 'Resumen'], ['estimado', 'Estimado de remodelación'], ['obra', `Obra y contratistas${trabajos.length ? ` (${trabajos.length})` : ''}`],
+      ['resumen', 'Resumen'], ['obra', `Obra y contratistas${trabajos.length ? ` (${trabajos.length})` : ''}`],
       ['gastos', `Gastos${gastos.length ? ` (${gastos.length})` : ''}`], ['comps', `Comps${comps.length ? ` (${comps.length})` : ''}`],
       ['pendientes', `Pendientes${pendientes.length ? ` (${pendientes.filter((x) => x.hecho).length}/${pendientes.length})` : ''}`],
       ['fotos', `Fotos y documentos${archivos.length ? ` (${archivos.length})` : ''}`], ['socios', `Socios${socios.length ? ` (${socios.length})` : ''}`]];
     if (!PESTANAS.some((x) => x[0] === pes)) pes = 'resumen';
     const nav = h('nav', { class: 'flip-tabs no-print', 'aria-label': 'Partes de la casa' }, PESTANAS.map(([k, t]) => h('a', { href: `#flip/${f.id}/${k}`, 'aria-current': pes === k ? 'page' : null }, t)));
-    const faltaSql = st.faltaSql2 ? aviso('Para usar el estimador, contratistas, comps, pendientes y socios, corre el archivo supabase/flips2.sql en Supabase (ver GUIA.md).', true) : null;
+    const faltaSql = st.faltaSql2 ? aviso('Para usar contratistas, comps, pendientes y socios, corre el archivo supabase/flips2.sql en Supabase (ver GUIA.md).', true) : null;
     const contenido = {
       resumen: () => [resumen, secRes, secRenta(ctx),
         h('section', { class: 'card stack' }, h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Análisis del trato'),
-          h('div', { class: 'row', style: 'gap:10px' }, h('a', { href: `#flip/${f.id}/estimado`, class: 'small' }, 'Calcular remodelación ›'), bAnalisis)), calc.nodo),
+          bAnalisis), calc.nodo),
         secCV, h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Notas'), notas, h('div', {}, bNotas)), h('div', { class: 'no-print' }, borrarCasa)],
-      estimado: () => [secEstimado(ctx)],
       obra: () => [secPres, secObra(ctx)],
       gastos: () => [secGastos],
       comps: () => [secComps(ctx)],
@@ -582,189 +587,7 @@
     const act = nav.querySelector('[aria-current]'); if (act) nav.scrollLeft = Math.max(0, act.offsetLeft - nav.offsetLeft - 24);
   }
 
-  // =====================================================================
   const rc = (el, ...k) => el.replaceChildren(...k.flat(Infinity).filter((x) => x != null && x !== false));
-  // Estimador de remodelación: cantidades de material según la casa × tu lista de precios
-  // =====================================================================
-  const CAT_PRECIO = { ac: 'Aire acondicionado', techo: 'Techo', cocina: 'Cocina', banos: 'Baños', pisos: 'Pisos', pintura: 'Pintura', ventanas: 'Ventanas',
-    puertas: 'Puertas', electrico: 'Electricidad', plomeria: 'Plomería', exterior: 'Exterior', limpieza: 'Limpieza y basura', permisos: 'Permisos', otro: 'Otro' };
-  // Categoría del presupuesto (pestaña Obra) donde cae cada categoría de precios.
-  const A_PARTIDA = { ac: 'Aire acondicionado (HVAC)', techo: 'Techo', cocina: 'Cocina', banos: 'Baños', pisos: 'Pisos', pintura: 'Pintura', ventanas: 'Ventanas y puertas',
-    puertas: 'Ventanas y puertas', electrico: 'Electricidad', plomeria: 'Plomería', exterior: 'Jardín y exterior', limpieza: 'Demolición y basura', permisos: 'Permisos' };
-  const TECHOS = { shingle: ['Shingle', 1.15], teja: ['Teja', 1.2], plano: ['Plano (foam o roll)', 1.05] };
-  // Valores que se calculan solos a partir de la casa (se pueden cambiar).
-  function autoCasa(d) {
-    const ft2 = +d.ft2 || 0, rec = +d.recamaras || 0, b = +d.banos || 0;
-    const completos = Math.floor(b), medios = Math.round((b - completos) * 2);
-    return {
-      completos, medios,
-      cocina_pl: ft2 < 1100 ? 16 : ft2 < 1600 ? 22 : ft2 < 2400 ? 28 : 34,
-      ventanas: rec * 2 + 4 + (ft2 > 2000 ? 2 : 0),
-      outlets: Math.round(ft2 / 23),
-      puertas: rec * 2 + completos + medios + 2,
-      lamparas: rec + completos + medios + 4,
-    };
-  }
-  // Cada renglón: qué precio usa, cómo se calcula la cantidad y qué tan exacto es.
-  const RENGLONES = [
-    { k: 'ac', p: 'ac_ton', cant: (d) => Math.min(5, Math.max(1.5, Math.ceil((d.ft2 / 450) * 2) / 2)), como: (d) => `${d.ft2} pie² ÷ 450 pie² por tonelada (calor de Arizona)`, exacto: '±½ tonelada. El técnico lo confirma con un cálculo Manual J.' },
-    { k: 'ductos', p: 'ductos', cant: (d) => d.ft2, como: () => 'Pies² de la casa', exacto: 'Bueno. Revisa si los ductos están rotos o aplastados.' },
-    { k: 'techo', p: (d) => 'techo_' + (d.techo || 'shingle'), cant: (d) => Math.ceil((d.ft2 / (d.pisos || 1)) * TECHOS[d.techo || 'shingle'][1] * 1.1 / 10) / 10, como: (d) => `Planta de ${Math.round(d.ft2 / (d.pisos || 1))} pie² × ${TECHOS[d.techo || 'shingle'][1]} (inclinación y aleros) + 10% desperdicio`, exacto: '±10–15%. Mídelo en Google Earth o pídeselo al roofer.' },
-    { k: 'gabinetes', p: 'gabinetes_pl', cant: (d) => d.cocina_pl, como: (d) => `${d.cocina_pl} pies lineales de cocina`, exacto: '±20–30% si sale de las fotos. Para comprar, mide con cinta.' },
-    { k: 'cubierta', p: 'cubierta_ft2', cant: (d) => Math.round(d.cocina_pl * 2.15), como: (d) => `${d.cocina_pl} pies lineales × 2.15 pie² (25½" de fondo)`, exacto: 'Igual que los gabinetes. Una isla se agrega aparte.' },
-    { k: 'backsplash', p: 'backsplash_ft2', cant: (d) => Math.round(d.cocina_pl * 1.5), como: (d) => `${d.cocina_pl} pies lineales × 18" de alto`, exacto: '±20%.' },
-    { k: 'electro', p: 'electro_paq', cant: () => 1, como: () => '1 paquete', exacto: 'Exacto.' },
-    { k: 'fregadero', p: 'fregadero', cant: () => 1, como: () => '1 fregadero', exacto: 'Exacto.' },
-    { k: 'vanity', p: 'vanity', cant: (d) => d.completos + d.medios, como: (d) => `${d.completos} baños completos + ${d.medios} medios`, exacto: 'Exacto en piezas. El tamaño del vanity puede variar.' },
-    { k: 'taza', p: 'taza', cant: (d) => d.completos + d.medios, como: (d) => `${d.completos + d.medios} baños`, exacto: 'Exacto.' },
-    { k: 'tina', p: 'tina_regadera', cant: (d) => d.completos, como: (d) => `${d.completos} baños completos`, exacto: 'Exacto.' },
-    { k: 'azulejo', p: 'azulejo_ft2', cant: (d) => d.completos * 110 + d.medios * 30, como: (d) => `${d.completos} × 110 pie² (regadera y piso) + ${d.medios} × 30 pie²`, exacto: '±25%. Depende del tamaño de cada baño.' },
-    { k: 'piso', p: 'piso_ft2', cant: (d) => Math.round(Math.max(0, d.ft2 - d.completos * 45 - d.medios * 20) * 1.1), como: () => 'Pies² de la casa menos baños + 10% desperdicio', exacto: '±10%.' },
-    { k: 'pintura_int', p: 'pintura_int', cant: (d) => d.ft2, como: () => 'Pies² de la casa', exacto: 'Bueno (±10%).' },
-    { k: 'pintura_ext', p: 'pintura_ext', cant: (d) => d.ft2, como: () => 'Pies² de la casa', exacto: 'Bueno (±15%).' },
-    { k: 'ventanas', p: 'ventana', cant: (d) => d.ventanas, como: (d) => `${d.recamaras || 0} recámaras × 2 + 4`, exacto: '±1–2 ventanas. Cuéntalas en las fotos; el tamaño cambia el precio.' },
-    { k: 'puerta_int', p: 'puerta_int', cant: (d) => d.puertas, como: () => 'Recámaras y closets + baños + 2', exacto: '±2 puertas.' },
-    { k: 'puerta_ext', p: 'puerta_ext', cant: () => 1, como: () => 'Puerta de entrada', exacto: 'Exacto.' },
-    { k: 'outlets', p: 'outlet', cant: (d) => d.outlets, como: (d) => `${d.ft2} pie² ÷ 23 (el código pide un contacto cada 12 pies de pared)`, exacto: '±25%.' },
-    { k: 'lamparas', p: 'lampara', cant: (d) => d.lamparas, como: () => 'Una por cuarto y baño + 4 (cocina, sala, comedor, entrada)', exacto: '±3 piezas.' },
-    { k: 'panel', p: 'panel', cant: () => 1, como: () => '1 panel', exacto: 'Exacto. Cámbialo si es Federal Pacific, Zinsco o de 100 A.' },
-    { k: 'calentador', p: 'calentador', cant: () => 1, como: () => '1 calentador', exacto: 'Exacto.' },
-    { k: 'repipe', p: 'repipe', cant: (d) => d.ft2, como: () => 'Pies² de la casa', exacto: '±15%. Solo si tiene tubería galvanizada o polibutileno.' },
-    { k: 'jardin', p: 'jardin', cant: () => 1, como: () => '1 casa', exacto: 'Aproximado.' },
-    { k: 'dumpster', p: 'dumpster', cant: (d) => Math.max(1, Math.round(d.ft2 / 1200)), como: () => 'Un contenedor por cada 1,200 pie²', exacto: '±1 contenedor.' },
-    { k: 'limpieza', p: 'limpieza_final', cant: () => 1, como: () => '1 casa', exacto: 'Exacto.' },
-    { k: 'permisos', p: 'permisos', cant: () => 1, como: () => 'Según la ciudad', exacto: 'Aproximado.' },
-  ];
-  const DEFAULT_SEL = ['pintura_int', 'piso', 'dumpster', 'limpieza'];
-
-  function secEstimado(ctx) {
-    const { f, precios, partidas, msg } = ctx;
-    const E = f.estimado && typeof f.estimado === 'object' ? f.estimado : {};
-    const datos = { techo: 'shingle', pisos: f.pisos || 1, ...(E.datos || {}), ft2: f.ft2 ?? E.datos?.ft2 ?? null, recamaras: f.recamaras ?? E.datos?.recamaras ?? null, banos: f.banos ?? E.datos?.banos ?? null, anio: f.anio ?? E.datos?.anio ?? null };
-    const sel = new Set(E.sel || DEFAULT_SEL.concat(+datos.anio && +datos.anio < 1975 ? ['panel', 'repipe'] : []));
-    const cantManual = { ...(E.cant || {}) };
-    const autoManual = { ...(E.auto || {}) };      // cambios a los valores automáticos (pies de cocina, ventanas…)
-    let conting = E.contingencia ?? 10;
-    const P = Object.fromEntries(precios.map((x) => [x.clave, x]));
-    if (!precios.length) return h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Estimado de remodelación'),
-      aviso('Falta la lista de precios: corre el archivo supabase/flips2.sql en Supabase.', true));
-    const extras = precios.filter((x) => !RENGLONES.some((r) => (typeof r.p === 'string' ? r.p === x.clave : x.clave.startsWith('techo_'))));
-
-    // ---- Entradas de la casa ----
-    const I = {
-      ft2: h('input', { type: 'number', min: '100', max: '30000', step: '1', inputmode: 'numeric', value: datos.ft2 ?? '' }),
-      recamaras: h('input', { type: 'number', min: '0', max: '20', step: '1', inputmode: 'numeric', value: datos.recamaras ?? '' }),
-      banos: h('input', { type: 'number', min: '0', max: '20', step: '0.5', inputmode: 'decimal', value: datos.banos ?? '' }),
-      pisos: h('select', {}, [1, 2, 3].map((n) => h('option', { value: String(n), selected: +datos.pisos === n }, n === 1 ? '1 piso' : `${n} pisos`))),
-      anio: h('input', { type: 'number', min: '1850', max: '2100', step: '1', inputmode: 'numeric', value: datos.anio ?? '' }),
-      techo: h('select', {}, Object.entries(TECHOS).map(([k, [t]]) => h('option', { value: k, selected: datos.techo === k }, t))),
-    };
-    const AUTO = [['cocina_pl', 'Cocina (pies lineales)'], ['ventanas', 'Ventanas'], ['outlets', 'Contactos y apagadores'], ['puertas', 'Puertas interiores'], ['lamparas', 'Lámparas']];
-    const IA = Object.fromEntries(AUTO.map(([k]) => [k, h('input', { type: 'number', min: '0', step: '1', inputmode: 'numeric' })]));
-    for (const [k] of AUTO) if (autoManual[k] != null) IA[k].value = String(autoManual[k]);
-    const leer = () => {
-      const d = { ft2: +I.ft2.value || 0, recamaras: +I.recamaras.value || 0, banos: +I.banos.value || 0, pisos: +I.pisos.value || 1, anio: +I.anio.value || null, techo: I.techo.value };
-      const a = autoCasa(d);
-      for (const [k] of AUTO) IA[k].placeholder = String(a[k]);
-      for (const [k] of AUTO) a[k] = IA[k].value === '' ? a[k] : +IA[k].value;
-      return { ...d, ...a };
-    };
-
-    // ---- Renglones ----
-    const cuerpo = h('tbody'), pie = h('div', { class: 'est-total' });
-    const filas = [];
-    const claveDe = (r, d) => (typeof r.p === 'function' ? r.p(d) : r.p);
-    for (const r of RENGLONES) {
-      const chk = h('input', { type: 'checkbox', checked: sel.has(r.k), 'aria-label': 'Cambiar', style: 'width:22px;height:22px' });
-      const cant = h('input', { type: 'number', min: '0', step: 'any', inputmode: 'decimal', style: 'max-width:96px;min-height:38px', 'aria-label': 'Cantidad', value: cantManual[r.k] ?? '' });
-      const tds = { nombre: h('div'), unidad: h('td', { class: 'muted small' }), precio: h('td', { class: 'num' }), sub: h('td', { class: 'num', style: 'font-weight:600' }), info: h('div', { class: 'muted small' }) };
-      const tr = h('tr', {}, h('td', {}, chk), h('td', {}, tds.nombre, tds.info), h('td', { class: 'num' }, cant), tds.unidad, tds.precio, tds.sub);
-      chk.addEventListener('change', pintar); cant.addEventListener('input', pintar);
-      filas.push({ r, chk, cant, tds, tr }); cuerpo.append(tr);
-    }
-    for (const x of extras) {
-      const chk = h('input', { type: 'checkbox', checked: sel.has('x:' + x.clave), style: 'width:22px;height:22px', 'aria-label': 'Cambiar' });
-      const cant = h('input', { type: 'number', min: '0', step: 'any', inputmode: 'decimal', style: 'max-width:96px;min-height:38px', 'aria-label': 'Cantidad', value: cantManual['x:' + x.clave] ?? '1' });
-      const tds = { nombre: h('div'), unidad: h('td', { class: 'muted small' }), precio: h('td', { class: 'num' }), sub: h('td', { class: 'num', style: 'font-weight:600' }), info: h('div', { class: 'muted small' }, 'De tu lista de precios') };
-      const tr = h('tr', {}, h('td', {}, chk), h('td', {}, tds.nombre, tds.info), h('td', { class: 'num' }, cant), tds.unidad, tds.precio, tds.sub);
-      chk.addEventListener('change', pintar); cant.addEventListener('input', pintar);
-      filas.push({ r: { k: 'x:' + x.clave, p: x.clave, extra: true, cant: () => 1 }, chk, cant, tds, tr }); cuerpo.append(tr);
-    }
-    const contIn = h('input', { type: 'number', min: '0', max: '50', step: '1', value: String(conting), style: 'max-width:80px;min-height:38px', 'aria-label': 'Imprevistos (%)' });
-    contIn.addEventListener('input', pintar);
-    let ultimo = null;
-    function pintar() {
-      const d = leer(); const sinCasa = !d.ft2;
-      const porCat = {}; let total = 0;
-      for (const x of filas) {
-        const pr = P[claveDe(x.r, d)];
-        const auto = x.r.extra ? 1 : sinCasa ? 0 : x.r.cant(d);
-        if (!x.r.extra) x.cant.placeholder = String(auto);
-        const q0 = x.cant.value === '' ? auto : +x.cant.value;
-        const sub = pr ? Math.round(q0 * +pr.precio * 100) / 100 : 0;
-        rc(x.tds.nombre, h('span', { style: 'font-weight:600' }, pr ? pr.nombre : x.r.k), pr && pr.ejemplo ? h('span', { class: 'pill nuevo', style: 'margin-left:6px;font-size:11px' }, 'precio de ejemplo') : null);
-        if (!x.r.extra) rc(x.tds.info, sinCasa ? 'Escribe los pies² de la casa' : `${x.r.como(d)} · ${x.r.exacto}`);
-        x.tds.unidad.textContent = pr ? pr.unidad : '—'; x.tds.precio.textContent = pr ? dinero2(pr.precio) : 'falta precio';
-        x.tds.sub.textContent = x.chk.checked ? dinero(sub) : '—';
-        x.tr.classList.toggle('est-off', !x.chk.checked);
-        if (x.chk.checked && pr) { const c = pr.categoria; porCat[c] = (porCat[c] || 0) + sub; total += sub; }
-      }
-      conting = Math.max(0, Math.min(50, +contIn.value || 0));
-      const imprev = Math.round(total * conting / 100), gran = total + imprev;
-      rc(pie, 
-        h('div', { class: 'stack', style: 'gap:4px' }, Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => h('div', { class: 'row between small' }, h('span', {}, CAT_PRECIO[c] || c), h('span', { class: 'num' }, dinero(v))))),
-        h('div', { class: 'row between', style: 'border-top:1px solid var(--line);padding-top:8px' }, h('span', {}, 'Materiales y trabajo'), h('strong', { class: 'num' }, dinero(total))),
-        h('div', { class: 'row between' }, h('label', { class: 'row', style: 'gap:8px' }, 'Imprevistos', contIn, '%'), h('strong', { class: 'num' }, dinero(imprev))),
-        h('div', { class: 'row between', style: 'font-size:20px;font-weight:700' }, h('span', {}, 'Total de la remodelación'), h('span', { class: 'num' }, dinero(gran))),
-        f.arv ? h('div', { class: 'muted small' }, `Con este total, la oferta máxima (regla del ${+(f.regla_pct || 70)}%) sería ${dinero(+f.arv * (+(f.regla_pct || 70)) / 100 - gran)}.`) : h('div', { class: 'muted small' }, 'Escribe el ARV en Resumen para ver la oferta máxima.'));
-      ultimo = { d, porCat, total, imprev, gran };
-    }
-    for (const i of [...Object.values(I), ...Object.values(IA)]) { i.addEventListener('input', pintar); i.addEventListener('change', pintar); }
-    pintar();
-
-    const estimadoAGuardar = () => {
-      const d = ultimo.d;
-      return { flip: { ft2: d.ft2 || null, recamaras: I.recamaras.value === '' ? null : d.recamaras, banos: I.banos.value === '' ? null : d.banos, pisos: d.pisos, anio: d.anio,
-        estimado: { datos: { techo: d.techo, pisos: d.pisos }, sel: filas.filter((x) => x.chk.checked).map((x) => x.r.k),
-          cant: Object.fromEntries(filas.filter((x) => x.cant.value !== '' && !(x.r.extra && x.cant.value === '1')).map((x) => [x.r.k, +x.cant.value])),
-          auto: Object.fromEntries(AUTO.filter(([k]) => IA[k].value !== '').map(([k]) => [k, +IA[k].value])), contingencia: conting, total: Math.round(ultimo.gran), fecha: hoyISO() } } };
-    };
-    const bGuardar = h('button', { class: 'btn chico claro', type: 'button', onclick: async () => { await ctx.guardarFlip(estimadoAGuardar().flip, bGuardar); } }, 'Guardar estimado');
-    const bPasar = h('button', { class: 'btn chico', type: 'button', onclick: async () => {
-      const { porCat, imprev, gran } = ultimo;
-      const nuevas = {};
-      for (const [c, v] of Object.entries(porCat)) { const cat = A_PARTIDA[c] || 'Otro'; nuevas[cat] = (nuevas[cat] || 0) + v; }
-      if (imprev) nuevas.Imprevistos = imprev;
-      const ya = partidas.filter((p) => +p.estimado > 0);
-      if (ya.length && !confirm(`Esto cambia el presupuesto de remodelación de la casa por el del estimado (${dinero(gran)}).\n\nLas categorías que no estén en el estimado se quitan del presupuesto. ¿Seguir?`)) return;
-      msg.replaceChildren(); bPasar.disabled = true;
-      try {
-        await q(sb.from('flips').update(estimadoAGuardar().flip).eq('id', f.id));
-        const filasP = Object.entries(nuevas).map(([categoria, v]) => ({ flip_id: f.id, categoria, estimado: Math.round(v * 100) / 100 }));
-        if (filasP.length) await q(sb.from('flip_partidas').upsert(filasP, { onConflict: 'flip_id,categoria' }));
-        const quitar = partidas.filter((p) => !(p.categoria in nuevas)).map((p) => p.categoria);
-        if (quitar.length) await q(sb.from('flip_partidas').delete().eq('flip_id', f.id).in('categoria', quitar));
-        await q(sb.from('flips').update({ rehab_estimado: Math.round(gran * 100) / 100 }).eq('id', f.id));
-        location.hash = `#flip/${f.id}/obra`;
-      } catch (err) { console.error(err); bPasar.disabled = false; msg.append(aviso('No se pudo pasar al presupuesto.', true), detalle(err)); window.scrollTo(0, 0); }
-    } }, 'Pasar al presupuesto de la obra');
-    const L = (t, i, ayuda) => h('label', { class: 'campo' }, t, i, ayuda ? h('span', { class: 'muted small', style: 'font-weight:400' }, ayuda) : null);
-    const hayEjemplo = precios.some((x) => x.ejemplo);
-    return h('div', { class: 'stack' },
-      hayEjemplo ? h('div', { class: 'aviso', style: 'background:var(--warn-bg);color:var(--warn-ink)' }, 'Algunos precios todavía son de ejemplo. Cámbialos por los tuyos en ', h('a', { href: '#precios' }, 'Precios'), ' para que el estimado salga con tus números.') : null,
-      h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'La casa'),
-        h('div', { class: 'grid2' }, L('Pies cuadrados', I.ft2), L('Recámaras', I.recamaras), L('Baños', I.banos, '1.5 = uno completo y medio'), L('Pisos', I.pisos), L('Año', I.anio), L('Techo', I.techo)),
-        h('details', {}, h('summary', { style: 'cursor:pointer;font-weight:600;color:var(--verde);min-height:44px;display:flex;align-items:center' }, 'Medidas que se calculan solas (cámbialas si mediste)'),
-          h('div', { class: 'grid2' }, AUTO.map(([k, t]) => L(t, IA[k], 'Vacío = cálculo automático'))))),
-      h('div', { class: 'est-grid' },
-        h('section', { class: 'card', style: 'padding:0' },
-          h('div', { style: 'padding:16px 16px 4px' }, h('h2', { style: 'margin:0' }, 'Qué se cambia'), h('p', { class: 'muted small', style: 'margin:4px 0 0' }, 'Marca lo que vas a cambiar. La cantidad se calcula sola; escribe otra si ya mediste.')),
-          h('div', { class: 'tabla-wrap' }, h('table', { class: 'est-tabla' }, h('thead', {}, h('tr', {}, ['', 'Material o trabajo', 'Cantidad', 'Unidad', 'Precio', 'Subtotal'].map((x, i) => h('th', { class: i >= 2 && i !== 3 ? 'num' : null }, x)))), cuerpo))),
-        h('section', { class: 'card stack est-res' }, h('h2', { style: 'margin:0' }, 'Total'), pie,
-          h('div', { class: 'stack', style: 'gap:8px' }, bPasar, bGuardar),
-          E.fecha ? h('div', { class: 'muted small' }, `Guardado el ${fechaDia(E.fecha)}`) : null,
-          h('p', { class: 'muted small', style: 'margin:0' }, 'Sirve para decidir cuánto ofrecer. Antes de comprar material, mide en la casa.'))));
-  }
 
   // =====================================================================
   // Obra: trabajos contratados y pagos por avance (draws)
@@ -898,7 +721,7 @@
         h('div', { class: 'tiles' },
           h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'Precio por pie² (mediana)'), h('div', { class: 'big num' }, mediana ? dinero2(mediana) : '—'), h('div', { class: 'tile-sub small' }, `${usados.length} comps usados`)),
           h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, 'ARV sugerido'), h('div', { class: 'big num' }, sugerido ? dinero(sugerido) : '—'),
-            h('div', { class: 'tile-sub small' }, f.ft2 ? `${dinero2(mediana || 0)} × ${Number(f.ft2).toLocaleString('en-US')} pie²` : 'Escribe los pies² en "Estimado de remodelación"'))),
+            h('div', { class: 'tile-sub small' }, f.ft2 ? `${dinero2(mediana || 0)} × ${Number(f.ft2).toLocaleString('en-US')} pie²` : 'Escribe los pies² en Resumen'))),
         sugerido && Math.round(+f.arv || 0) !== sugerido ? h('div', {}, h('button', { class: 'btn chico', type: 'button', onclick: (e) => ctx.guardarFlip({ arv: sugerido }, e.target) }, `Usar ${dinero(sugerido)} como ARV`)) : null,
         h('p', { class: 'muted small', style: 'margin:0' }, 'Busca 3 a 5 casas remodeladas, vendidas en los últimos 6 meses, a menos de 1 milla y con ±20% de pies². Quita la palomita "Usar" a las que no se parezcan.')),
       comps.length ? h('section', { class: 'card', style: 'padding:0' }, h('div', { class: 'tabla-wrap' }, h('table', {},
@@ -1098,62 +921,340 @@
   }
 
   // =====================================================================
-  // Tu lista de precios
+  // Gasto rápido: flips y rentas en una sola lista, con nota de voz y factura
   // =====================================================================
-  async function pPrecios(vigente) {
-    pinta(pagina('precios', h('p', { class: 'cargando' }, 'Cargando…')));
-    const precios = await opcional(sb.from('flip_precios').select('*').order('orden').order('nombre'));
+  const CAT_RENTA = {
+    reparaciones: 'Reparaciones y mantenimiento', servicios: 'Servicios (agua, luz, gas)', impuestos: 'Impuestos de propiedad',
+    seguro: 'Seguro', hipoteca: 'Hipoteca / intereses', hoa: 'HOA', jardineria: 'Jardinería', limpieza: 'Limpieza', plagas: 'Control de plagas',
+    administracion: 'Administración', legal: 'Legal y contabilidad', publicidad: 'Publicidad', electrodomesticos: 'Electrodomésticos y muebles', otro: 'Otro',
+  };
+  const TIENDAS = [[/home\s*depot|homedepot|depot/, 'Home Depot'], [/lowe'?s|lowes|\blows\b|\blowe\b/, "Lowe's"], [/ferguson/, 'Ferguson'], [/floor\s*(and|&|y)\s*decor/, 'Floor & Decor'],
+    [/sherwin/, 'Sherwin-Williams'], [/harbor\s*freight/, 'Harbor Freight'], [/amazon/, 'Amazon'], [/walmart/, 'Walmart'], [/costco/, 'Costco'], [/\bace\b/, 'Ace Hardware'], [/menards/, 'Menards']];
+  // Palabras que dicen qué categoría es. [regex, tipo de flip, categoría de flip, categoría de renta]
+  const PALABRAS = [
+    [/interes/, 'mantener', 'Intereses del préstamo', 'hipoteca'], [/seguro|insurance/, 'mantener', 'Seguro', 'seguro'],
+    [/\bhoa\b/, 'mantener', 'HOA', 'hoa'], [/impuesto|tax/, 'mantener', 'Impuesto de la propiedad', 'impuestos'],
+    [/recibo de (agua|luz|gas)|pago de (agua|luz|gas)|\b(srp|aps|tep|southwest gas)\b/, 'mantener', 'Servicios (agua, luz, gas)', 'servicios'],
+    [/comision|agente|realtor/, 'venta', 'Comisión de agentes', 'administracion'], [/staging|fotos? profesional/, 'venta', 'Staging y fotos', 'publicidad'],
+    [/inspeccion/, 'compra', 'Inspección', 'otro'], [/avaluo|appraisal/, 'compra', 'Avalúo', 'otro'], [/titulo|escrow/, 'compra', 'Título y escrow', 'legal'],
+    [/pintura|pintar|paint|primer|behr|valspar|eggshell|satin|semi.?gloss|roller|rodillo|brocha|brush|caulk|masking|spackle/, 'remodelacion', 'Pintura', 'reparaciones'], [/piso|lvp|laminado|alfombra|carpet|floor|vinyl plank|underlayment|baseboard|zoclo/, 'remodelacion', 'Pisos', 'reparaciones'],
+    [/techo|roof|shingle|teja/, 'remodelacion', 'Techo', 'reparaciones'], [/aire|a\/c|\bac\b|hvac|mini ?split|evaporativo|cooler|ducto/, 'remodelacion', 'Aire acondicionado (HVAC)', 'reparaciones'],
+    [/gabinete|cubierta|countertop|cocina|fregadero|backsplash|cabinet|kitchen sink/, 'remodelacion', 'Cocina', 'reparaciones'],
+    [/bano|vanity|taza|toilet|regadera|tina|bathtub|shower|azulejo|tile|grout|thinset/, 'remodelacion', 'Baños', 'reparaciones'],
+    [/plomer|tubo|tuberia|llave de agua|calentador|water heater|pex|drenaje|faucet|valve|pipe|fitting|p.?trap|supply line|moen|delta|pfister/, 'remodelacion', 'Plomería', 'reparaciones'],
+    [/electric|cable|contacto|outlet|apagador|breaker|panel|lampara|foco|switch|gfci|romex|wire|light fixture|bulb|led|ceiling fan/, 'remodelacion', 'Electricidad', 'reparaciones'],
+    [/ventana|window|puerta|door|chapa|cerradura|deadbolt|lockset|hinge|kwikset|schlage/, 'remodelacion', 'Ventanas y puertas', 'reparaciones'],
+    [/jardin|grava|plantas|pasto|arbol|riego|landscap/, 'remodelacion', 'Jardín y exterior', 'jardineria'], [/alberca|pool/, 'remodelacion', 'Alberca', 'reparaciones'],
+    [/permiso|permit/, 'remodelacion', 'Permisos', 'legal'], [/limpieza|limpiar|cleaning/, 'remodelacion', 'Limpieza', 'limpieza'],
+    [/basura|dumpster|contenedor|demolicion/, 'remodelacion', 'Demolición y basura', 'reparaciones'],
+    [/refri|estufa|lavadora|secadora|lavaplatos|microondas|electrodomestico/, 'remodelacion', 'Cocina', 'electrodomesticos'],
+    [/fumiga|plaga|pest|termita/, 'remodelacion', 'Otro', 'plagas'],
+  ];
+  const sinAcentos = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const COMUNES = new Set(['north', 'south', 'east', 'west', 'street', 'drive', 'avenue', 'lane', 'road', 'calle', 'place', 'court', 'circle', 'tucson', 'phoenix', 'mesa', 'tempe', 'chandler', 'gilbert', 'arizona', 'casa', 'unidad']);
+  const fichas = (txt) => sinAcentos(txt).split(/[^a-z0-9]+/).filter((w) => (/^\d{2,6}$/.test(w)) || (w.length >= 4 && !COMUNES.has(w)));
+  // Busca la casa por número o nombre de la calle que aparezca en el texto.
+  function buscarCasa(texto, opciones) {
+    const s = ' ' + sinAcentos(texto).replace(/[^a-z0-9]+/g, ' ') + ' ';
+    let mejor = null, punt = 0, empate = false;
+    for (const o of opciones) {
+      const pts = fichas(o.nombre).reduce((a, w) => a + (s.includes(' ' + w + ' ') ? (/^\d/.test(w) ? 2 : 1) : 0), 0);
+      if (pts > punt) { mejor = o; punt = pts; empate = false; } else if (pts && pts === punt) empate = true;
+    }
+    return punt && !empate ? mejor : null;
+  }
+  function categoriaDe(texto) { const s = sinAcentos(texto); return PALABRAS.find(([re]) => re.test(s)) || null; }
+  function tiendaDe(texto) { const s = sinAcentos(texto); const t = TIENDAS.find(([re]) => re.test(s)); return t ? t[1] : ''; }
+  // Entiende una nota como "gasté 245 con 30 en Home Depot en pintura para la Saguaro, ayer".
+  function entenderNota(texto, opciones) {
+    const s = sinAcentos(texto).replace(/(\d),(\d{3})/g, '$1$2');
+    let monto = null, m;
+    if ((m = s.match(/\$\s*(\d+(?:\.\d{1,2})?)/))) monto = +m[1];
+    else if ((m = s.match(/(\d+)\s*(?:dolares|dls|dlls|usd|bucks)?\s*con\s*(\d{1,2})\b/))) monto = +(m[1] + '.' + m[2].padStart(2, '0'));
+    else if ((m = s.match(/(\d+(?:\.\d{1,2})?)\s*(?:dolares|dls|dlls|usd|bucks)/))) monto = +m[1];
+    else {
+      const casa = buscarCasa(texto, opciones), nums = [...s.matchAll(/\b\d+(?:\.\d{1,2})?\b/g)].map((x) => x[0]).filter((x) => !(casa && fichas(casa.nombre).includes(x)));
+      if (nums.length === 1) monto = +nums[0];
+    }
+    const d = new Date(); if (/\banteayer|antier\b/.test(s)) d.setDate(d.getDate() - 2); else if (/\bayer\b/.test(s)) d.setDate(d.getDate() - 1);
+    const fecha = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return { monto: monto && monto > 0 ? monto : null, tienda: tiendaDe(texto), casa: buscarCasa(texto, opciones), cat: categoriaDe(texto), fecha };
+  }
+  async function opcionesCasas() {
+    const [flips, props] = await Promise.all([q(sb.from('flips').select('id,direccion,ciudad,etapa').order('direccion')), opcional(sb.from('propiedades').select('id,nombre').order('nombre'))]);
+    const orden = (e) => (EN_CURSO.includes(e) ? 0 : TRATOS.includes(e) ? 1 : 2);
+    return [
+      ...flips.filter((f) => f.etapa !== 'descartada' && f.etapa !== 'rentada').sort((a, b) => orden(a.etapa) - orden(b.etapa)).map((f) => ({ v: 'f:' + f.id, tipo: 'flip', id: f.id, nombre: f.direccion, sub: etapa(f.etapa)[1], etapa: f.etapa })),
+      ...props.map((p) => ({ v: 'r:' + p.id, tipo: 'renta', id: p.id, nombre: p.nombre, sub: 'Renta' })),
+    ];
+  }
+  const selectCasas = (opts, valor) => h('select', { 'aria-label': 'Propiedad' }, h('option', { value: '' }, '— ¿De qué propiedad? —'),
+    h('optgroup', { label: 'Flips' }, opts.filter((o) => o.tipo === 'flip').map((o) => h('option', { value: o.v, selected: o.v === valor }, `${o.nombre} (${o.sub})`))),
+    opts.some((o) => o.tipo === 'renta') ? h('optgroup', { label: 'Rentas' }, opts.filter((o) => o.tipo === 'renta').map((o) => h('option', { value: o.v, selected: o.v === valor }, o.nombre))) : null);
+  async function subirRecibo(casa, archivo, fecha) {
+    if (casa.tipo === 'flip') return subir(casa.id, archivo, 'recibos');
+    if (archivo.size > 20 * 1024 * 1024) throw new Error('El archivo pesa más de 20 MB.');
+    const ext = (archivo.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+    const ruta = `${fecha.slice(0, 4)}/${crypto.randomUUID()}.${ext}`;
+    await q(sb.storage.from('recibos').upload(ruta, archivo, { contentType: archivo.type || 'application/octet-stream' }));
+    return ruta;
+  }
+  // Guarda un gasto en la tabla que le toca (flip_gastos o gastos de rentas).
+  async function guardarGasto(casa, g) {
+    if (casa.tipo === 'flip') return q(sb.from('flip_gastos').insert({ flip_id: casa.id, fecha: g.fecha, tipo: g.tipo, categoria: g.categoria, descripcion: g.descripcion.slice(0, 300), proveedor: g.proveedor.slice(0, 120), monto: g.monto, recibo: g.recibo || null }));
+    return q(sb.from('gastos').insert({ propiedad_id: casa.id, fecha: g.fecha, categoria: g.categoria, monto: g.monto, descripcion: [g.proveedor, g.descripcion].filter(Boolean).join(' · ').slice(0, 500), recibo: g.recibo || null }));
+  }
+  async function totalDe(casa) {
+    if (casa.tipo === 'flip') return (await q(sb.from('flip_gastos').select('monto').eq('flip_id', casa.id))).reduce((a, x) => a + +x.monto, 0);
+    const y = new Date().getFullYear();
+    return (await q(sb.from('gastos').select('monto').eq('propiedad_id', casa.id).gte('fecha', `${y}-01-01`))).reduce((a, x) => a + +x.monto, 0);
+  }
+
+  async function pGasto(vigente) {
+    pinta(pagina('gasto', h('p', { class: 'cargando' }, 'Cargando…')));
+    const opts = await opcionesCasas();
+    const [ultF, ultR] = await Promise.all([q(sb.from('flip_gastos').select('*').order('creado', { ascending: false }).limit(8)), opcional(sb.from('gastos').select('*').order('creado', { ascending: false }).limit(8))]);
     if (!vigente()) return;
-    if (st.faltaSql2) { pinta(pagina('precios', h('h1', {}, 'Precios'), aviso('Falta un paso: corre el archivo supabase/flips2.sql en Supabase (ver GUIA.md).', true))); return; }
-    const usados = new Set(RENGLONES.map((r) => (typeof r.p === 'string' ? r.p : null)).filter(Boolean).concat(Object.keys(TECHOS).map((k) => 'techo_' + k)));
-    const I = {};
-    const msg = h('div');
-    const filas = precios.map((x) => {
-      I[x.clave] = { nombre: h('input', { type: 'text', maxlength: '120', value: x.nombre, 'aria-label': 'Nombre' }), unidad: h('input', { type: 'text', maxlength: '30', value: x.unidad, 'aria-label': 'Unidad', style: 'max-width:150px' }),
-        precio: h('input', { type: 'number', min: '0', step: 'any', inputmode: 'decimal', value: String(+x.precio), 'aria-label': 'Precio', style: 'max-width:120px' }),
-        nota: h('input', { type: 'text', maxlength: '300', value: x.nota || '', 'aria-label': 'Nota' }) };
-      return { x, tr: h('tr', {}, h('td', {}, I[x.clave].nombre, x.ejemplo ? h('span', { class: 'pill nuevo', style: 'font-size:11px;margin-top:4px' }, 'precio de ejemplo') : null),
-        h('td', {}, I[x.clave].unidad), h('td', { class: 'num' }, I[x.clave].precio), h('td', {}, I[x.clave].nota),
-        h('td', {}, usados.has(x.clave) ? null : h('button', { class: 'link small', type: 'button', onclick: async (e) => {
-          if (!confirm(`¿Borrar "${x.nombre}" de tu lista?`)) return; e.target.disabled = true;
-          try { await q(sb.from('flip_precios').delete().eq('clave', x.clave)); render(); } catch (err) { console.error(err); e.target.disabled = false; alert('No se pudo borrar.'); }
-        } }, 'Borrar'))) };
+    const nombreDe = (v) => opts.find((o) => o.v === v)?.nombre || '—';
+    const ultimos = [...ultF.map((g) => ({ ...g, v: 'f:' + g.flip_id, cat: g.categoria })), ...ultR.map((g) => ({ ...g, v: 'r:' + g.propiedad_id, cat: CAT_RENTA[g.categoria] || g.categoria }))]
+      .sort((a, b) => (a.creado < b.creado ? 1 : -1)).slice(0, 8);
+
+    const I = {
+      casa: selectCasas(opts, localStorage.getItem('flips-ultima-casa') || ''),
+      fecha: h('input', { type: 'date', value: hoyISO(), max: hoyISO() }),
+      monto: h('input', { type: 'number', min: '0.01', step: '0.01', inputmode: 'decimal', placeholder: '0.00', style: 'font-size:22px;font-weight:700' }),
+      proveedor: h('input', { type: 'text', maxlength: '120', list: 'tiendas', placeholder: 'Ej.: Home Depot, Juan (plomero)' }),
+      tipo: h('select', { 'aria-label': 'Tipo de gasto' }), categoria: h('select', { 'aria-label': 'Categoría' }),
+      descripcion: h('input', { type: 'text', maxlength: '300', placeholder: 'Ej.: Pintura y rodillos' }),
+      factura: h('input', { type: 'file', accept: 'image/*,application/pdf' }),
+    };
+    const datalist = h('datalist', { id: 'tiendas' }, TIENDAS.map(([, t]) => h('option', { value: t })));
+    const casaSel = () => opts.find((o) => o.v === I.casa.value) || null;
+    const lblTipo = h('label', { class: 'campo' }, 'Tipo', I.tipo);
+    const pintarCats = (prefer) => {
+      const c = casaSel();
+      if (!c || c.tipo === 'flip') {
+        lblTipo.hidden = false;
+        if (!I.tipo.options.length) I.tipo.replaceChildren(...Object.entries(TIPOS).map(([k, t]) => h('option', { value: k }, t)));
+        if (prefer?.tipo) I.tipo.value = prefer.tipo;
+        else if (c && !prefer) I.tipo.value = c.etapa === 'venta' || c.etapa === 'vendida' ? 'venta' : TRATOS.includes(c.etapa) ? 'compra' : 'remodelacion';
+        I.categoria.replaceChildren(...CATS[I.tipo.value].map((x) => h('option', { value: x, selected: x === prefer?.cat }, x)));
+      } else {
+        lblTipo.hidden = true;
+        I.categoria.replaceChildren(...Object.entries(CAT_RENTA).map(([k, t]) => h('option', { value: k, selected: k === (prefer?.renta || 'reparaciones') }, t)));
+      }
+    };
+    I.casa.addEventListener('change', () => { pintarCats(); localStorage.setItem('flips-ultima-casa', I.casa.value); pintarTotal(); });
+    I.tipo.addEventListener('change', () => pintarCats({ tipo: I.tipo.value }));
+    pintarCats();
+    const total = h('div', { class: 'muted small' });
+    async function pintarTotal() { const c = casaSel(); if (!c) { total.textContent = ''; return; } try { const t = await totalDe(c); total.textContent = c.tipo === 'flip' ? `Esta casa lleva ${dinero2(t)} en gastos.` : `Esta propiedad lleva ${dinero2(t)} en gastos este año.`; } catch { total.textContent = ''; } }
+    pintarTotal();
+
+    // ---- Nota de voz ----
+    const nota = h('textarea', { maxlength: '1000', rows: '3', placeholder: 'Ej.: Gasté 245 dólares en Home Depot en pintura para la Saguaro', style: 'min-height:84px' });
+    const msgV = h('div', { class: 'small' });
+    const llenar = () => {
+      const t = nota.value.trim(); if (!t) { rc(msgV, aviso('Primero di o escribe el gasto.', true)); return; }
+      const r = entenderNota(t, opts), faltan = [];
+      if (r.casa) { I.casa.value = r.casa.v; localStorage.setItem('flips-ultima-casa', r.casa.v); } else if (!I.casa.value) faltan.push('la propiedad');
+      const c = casaSel();
+      pintarCats(r.cat ? { tipo: c && c.tipo === 'flip' ? r.cat[1] : undefined, cat: r.cat[2], renta: r.cat[3] } : undefined);
+      if (r.monto) I.monto.value = String(r.monto); else faltan.push('el monto');
+      if (r.tienda) I.proveedor.value = r.tienda;
+      I.fecha.value = r.fecha; I.descripcion.value = t.slice(0, 300);
+      pintarTotal();
+      rc(msgV, faltan.length ? aviso(`Llené lo que entendí. Falta ${faltan.join(' y ')}: escríbelo abajo.`, true)
+        : h('div', { class: 'aviso' }, `Entendí ${dinero2(r.monto)}${r.tienda ? ' en ' + r.tienda : ''} para ${c ? c.nombre : '—'}. Revisa abajo y dale Guardar.`));
+      I.monto.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    const bMic = h('button', { class: 'btn mic', type: 'button', 'aria-label': 'Hablar' }, '🎤  Toca y di el gasto');
+    if (SR) bMic.addEventListener('click', () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false;
+      const antes = nota.value.trim();
+      rec.onresult = (e) => { nota.value = [antes, [...e.results].map((x) => x[0].transcript).join(' ')].filter(Boolean).join(' '); };
+      rec.onerror = (e) => { rc(msgV, aviso(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Tu teléfono no dio permiso para usar el micrófono. Permítelo en la configuración del navegador, o usa el micrófono del teclado.' : 'No se escuchó bien. Inténtalo otra vez.', true)); };
+      rec.onend = () => { rec = null; bMic.classList.remove('grabando'); bMic.textContent = '🎤  Toca y di el gasto'; if (nota.value.trim() && nota.value.trim() !== antes) llenar(); };
+      rec.start(); bMic.classList.add('grabando'); bMic.textContent = '● Escuchando… toca para terminar'; rc(msgV);
     });
-    const bG = h('button', { class: 'btn', type: 'button', style: 'width:auto', onclick: async () => {
-      msg.replaceChildren(); bG.disabled = true;
+    const secVoz = h('section', { class: 'card stack', style: 'gap:10px' },
+      h('h2', { style: 'margin:0' }, 'Dilo con tu voz'),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'Di cuánto, dónde y para qué casa. Ej.: "245 dólares en Home Depot, pintura, para la Saguaro". Lo lleno yo y tú solo revisas.'),
+      SR ? bMic : h('p', { class: 'small', style: 'margin:0' }, 'En este navegador usa el micrófono 🎤 de tu teclado para dictar aquí:'),
+      nota, h('div', {}, h('button', { class: 'btn chico claro', type: 'button', onclick: llenar }, 'Llenar el gasto con esto')), msgV);
+
+    // ---- Formulario ----
+    const msg = h('div'), bG = h('button', { class: 'btn', type: 'submit' }, 'Guardar gasto');
+    const form = h('form', { class: 'card stack', onsubmit: async (e) => {
+      e.preventDefault(); rc(msg);
+      const c = casaSel(), monto = num(I.monto.value);
+      if (!c) { rc(msg, aviso('Elige de qué propiedad fue el gasto.', true)); I.casa.focus(); return; }
+      if (!(monto > 0)) { rc(msg, aviso('Escribe el monto.', true)); I.monto.focus(); return; }
+      bG.disabled = true; bG.textContent = 'Guardando…';
+      let recibo = null;
       try {
-        const cambios = precios.filter((x) => { const i = I[x.clave]; return i.nombre.value.trim() !== x.nombre || i.unidad.value.trim() !== x.unidad || +i.precio.value !== +x.precio || i.nota.value.trim() !== (x.nota || ''); });
-        for (const x of cambios) { const i = I[x.clave]; if (!i.nombre.value.trim() || !i.unidad.value.trim()) throw new Error('Cada precio necesita nombre y unidad.');
-          await q(sb.from('flip_precios').update({ nombre: i.nombre.value.trim(), unidad: i.unidad.value.trim(), precio: Math.round((+i.precio.value || 0) * 100) / 100, nota: i.nota.value.trim(), ...(+i.precio.value !== +x.precio ? { ejemplo: false } : {}) }).eq('clave', x.clave)); }
-        msg.append(aviso(cambios.length ? `Listo: se guardaron ${cambios.length} ${cambios.length === 1 ? 'precio' : 'precios'}.` : 'No había cambios.'));
-        setTimeout(render, 900);
-      } catch (err) { console.error(err); bG.disabled = false; msg.append(aviso(err.message && /nombre y unidad/.test(err.message) ? err.message : 'No se pudo guardar.', true), detalle(err)); }
-    } }, 'Guardar precios');
-    // Nuevo precio
-    const nv = { categoria: h('select', {}, Object.entries(CAT_PRECIO).map(([k, t]) => h('option', { value: k }, t))), nombre: h('input', { type: 'text', maxlength: '120', required: true, placeholder: 'Ej.: Alberca: replaster' }),
-      unidad: h('input', { type: 'text', maxlength: '30', required: true, placeholder: 'Ej.: pie², pieza, global' }), precio: h('input', { type: 'number', min: '0', step: 'any', inputmode: 'decimal', required: true }) };
-    const bN = h('button', { class: 'btn chico', type: 'submit' }, 'Agregar a mi lista');
-    const cats = [...new Set(precios.map((x) => x.categoria))];
-    const ejemplos = precios.filter((x) => x.ejemplo).length;
-    pinta(pagina('precios',
-      h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:8px' }, h('h1', {}, 'Tu lista de precios'), bG),
-      h('p', { class: 'muted', style: 'margin:0' }, 'El estimador de remodelación usa estos precios (material y mano de obra, instalado). Cámbialos cuando suban.'),
-      ejemplos ? h('div', { class: 'aviso', style: 'background:var(--warn-bg);color:var(--warn-ink)' }, `${ejemplos} ${ejemplos === 1 ? 'precio es' : 'precios son'} de ejemplo. Escribe los tuyos; al cambiar un precio deja de ser de ejemplo.`) : null,
-      msg,
-      cats.map((c) => h('section', { class: 'card', style: 'padding:0' }, h('h2', { style: 'padding:14px 16px 0' }, CAT_PRECIO[c] || c),
-        h('div', { class: 'tabla-wrap' }, h('table', { class: 'precios-tabla' }, h('thead', {}, h('tr', {}, ['Material o trabajo', 'Unidad', 'Precio ($)', 'Nota', ''].map((x, i) => h('th', { class: i === 2 ? 'num' : null }, x)))),
-          h('tbody', {}, filas.filter((r) => r.x.categoria === c).map((r) => r.tr)))))),
-      h('div', {}, bG),
-      h('form', { class: 'card stack', onsubmit: async (e) => {
-        e.preventDefault(); bN.disabled = true;
-        const base = nv.nombre.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'item';
-        try { await q(sb.from('flip_precios').insert({ clave: `${base}_${Math.random().toString(36).slice(2, 6)}`, categoria: nv.categoria.value, nombre: nv.nombre.value.trim(), unidad: nv.unidad.value.trim(),
-          precio: Math.round((+nv.precio.value || 0) * 100) / 100, ejemplo: false, orden: 500 })); render(); }
-        catch (err) { console.error(err); bN.disabled = false; alert('No se pudo agregar.'); }
-      } }, h('h2', { style: 'margin:0' }, 'Agregar algo a tu lista'),
-        h('p', { class: 'muted small', style: 'margin:0' }, 'Lo que agregues sale en el estimador de cada casa, para que pongas la cantidad.'),
-        h('div', { class: 'grid2' }, h('label', { class: 'campo' }, 'Categoría', nv.categoria), h('label', { class: 'campo' }, 'Nombre', nv.nombre), h('label', { class: 'campo' }, 'Unidad', nv.unidad), h('label', { class: 'campo' }, 'Precio ($)', nv.precio)),
-        h('div', {}, bN))));
+        const fecha = I.fecha.value || hoyISO();
+        if (I.factura.files[0]) recibo = await subirRecibo(c, I.factura.files[0], fecha);
+        await guardarGasto(c, { fecha, tipo: I.tipo.value, categoria: I.categoria.value, descripcion: I.descripcion.value.trim(), proveedor: I.proveedor.value.trim(), monto, recibo });
+        const t = await totalDe(c).catch(() => null);
+        sessionStorage.setItem('flips-gasto-ok', `Listo: ${dinero2(monto)} para ${c.nombre}.${t != null ? (c.tipo === 'flip' ? ` Ya lleva ${dinero2(t)} en gastos.` : ` Lleva ${dinero2(t)} este año.`) : ''}`);
+        render(); window.scrollTo(0, 0);
+      } catch (err) {
+        console.error(err); bG.disabled = false; bG.textContent = 'Guardar gasto';
+        if (recibo) await sb.storage.from(c.tipo === 'flip' ? 'flips' : 'recibos').remove([recibo]).catch(() => {});
+        rc(msg, aviso(err.message && /MB/.test(err.message) ? err.message : 'No se pudo guardar el gasto.', true), detalle(err));
+      }
+    } }, h('h2', { style: 'margin:0' }, 'El gasto'),
+      h('label', { class: 'campo' }, 'Propiedad', I.casa, total),
+      h('div', { class: 'grid2' }, h('label', { class: 'campo' }, 'Monto ($)', I.monto), h('label', { class: 'campo' }, 'Fecha', I.fecha)),
+      h('div', { class: 'grid2' }, h('label', { class: 'campo' }, 'Tienda o proveedor', I.proveedor, datalist), lblTipo, h('label', { class: 'campo' }, 'Categoría', I.categoria)),
+      h('label', { class: 'campo' }, 'Qué fue', I.descripcion),
+      h('label', { class: 'campo' }, 'Factura o recibo (foto o PDF)', I.factura, h('span', { class: 'muted small', style: 'font-weight:400' }, 'En el teléfono puedes tomarle foto en ese momento.')),
+      bG, msg);
+    const ok = sessionStorage.getItem('flips-gasto-ok'); sessionStorage.removeItem('flips-gasto-ok');
+    pinta(pagina('gasto',
+      h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:8px' }, h('h1', {}, 'Anotar un gasto'), h('a', { href: '#importar' }, "Importar compras de Home Depot o Lowe's ›")),
+      ok ? h('div', { class: 'aviso', style: 'background:var(--verde-bg);color:var(--verde-ink);font-weight:600' }, '✓ ' + ok) : null,
+      !opts.length ? aviso('Todavía no tienes casas. Agrega una en "+ Nuevo trato" o una propiedad en el portal de rentas.', true) : null,
+      h('div', { class: 'gasto-grid' }, secVoz, form),
+      ultimos.length ? h('section', { class: 'card stack', style: 'gap:6px' }, h('h2', { style: 'margin:0' }, 'Últimos gastos anotados'),
+        h('div', { class: 'lista' }, ultimos.map((g) => h('div', { class: 'row between', style: 'gap:10px' },
+          h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, nombreDe(g.v)),
+            h('div', { class: 'muted small' }, [fechaDia(g.fecha), g.cat, g.proveedor, g.descripcion].filter(Boolean).join(' · ').slice(0, 140), g.recibo ? ' · 📎' : '')),
+          h('strong', { class: 'num', style: 'white-space:nowrap' }, dinero2(g.monto)))))) : null));
+    if (!ok && !I.casa.value) I.casa.focus();
+  }
+
+  // =====================================================================
+  // Importar compras de Home Depot o Lowe's (archivo CSV de su historial)
+  // =====================================================================
+  function leerCSV(texto) {
+    const filas = []; let fila = [], campo = '', comillas = false;
+    texto = texto.replace(/^\uFEFF/, '');
+    const sep = (texto.split('\n').slice(0, 20).join('\n').match(/\t/g) || []).length > (texto.split('\n').slice(0, 20).join('\n').match(/,/g) || []).length ? '\t' : ',';
+    for (let i = 0; i < texto.length; i++) {
+      const ch = texto[i];
+      if (comillas) { if (ch === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else comillas = false; } else campo += ch; }
+      else if (ch === '"') comillas = true;
+      else if (ch === sep) { fila.push(campo); campo = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && texto[i + 1] === '\n') i++; fila.push(campo); filas.push(fila); fila = []; campo = ''; }
+      else campo += ch;
+    }
+    if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+    return filas.map((f) => f.map((x) => x.trim())).filter((f) => f.some(Boolean));
+  }
+  const fechaCSV = (t) => {
+    t = String(t || '').trim(); let m;
+    if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; }
+    const d = new Date(t); return Number.isNaN(+d) ? null : d.toISOString().slice(0, 10);
+  };
+  const montoCSV = (t) => { const s = String(t || '').trim(); if (!s) return null; const neg = /^\(.*\)$/.test(s) || /^-/.test(s.replace(/[$\s]/g, '')); const n = parseFloat(s.replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? (neg ? -n : n) : null; };
+  const COLS = [
+    ['fecha', 'Fecha', /date|fecha/],
+    ['monto', 'Monto', /extended|total|amount|net|importe|monto|price|precio/],
+    ['orden', 'Número de compra', /transaction|order|receipt|invoice|ticket|pedido|recibo|factura/],
+    ['proyecto', 'Proyecto o Job name', /job|project|proyecto|po\b|p\.o|purchase order|reference/],
+    ['desc', 'Descripción', /description|descripcion|item|product|articulo|sku desc/],
+  ];
+  async function pImportar(vigente) {
+    pinta(pagina('gasto', h('p', { class: 'cargando' }, 'Cargando…')));
+    const opts = await opcionesCasas();
+    if (!vigente()) return;
+    const zona = h('div', { class: 'stack' });
+    const archivo = h('input', { type: 'file', accept: '.csv,text/csv,text/plain,.txt,.tsv' });
+    const tiendaSel = h('select', { style: 'width:auto' }, ['Home Depot', "Lowe's", 'Otra tienda'].map((t) => h('option', { value: t }, t)));
+    archivo.addEventListener('change', async () => {
+      const f = archivo.files[0]; if (!f) return;
+      if (/\.xlsx?$/i.test(f.name)) { rc(zona, aviso('Ese archivo es de Excel. Descárgalo en formato CSV, o ábrelo en Excel y guárdalo como "CSV".', true)); return; }
+      const t = await f.text(); const filas = leerCSV(t);
+      const det = tiendaDe(f.name + ' ' + t.slice(0, 3000)); if (det === 'Home Depot' || det === "Lowe's") tiendaSel.value = det;
+      armar(filas);
+    });
+    function armar(filas) {
+      // La fila de títulos: la primera que tenga fecha y monto.
+      let hi = filas.findIndex((r) => r.some((c) => COLS[0][2].test(sinAcentos(c))) && r.some((c) => COLS[1][2].test(sinAcentos(c))));
+      if (hi < 0) hi = 0;
+      const tit = filas[hi] || [], datos = filas.slice(hi + 1).filter((r) => r.length > 1);
+      if (!datos.length) { rc(zona, aviso('No encontré compras en ese archivo.', true)); return; }
+      const elegir = (re, evita = []) => { const i = tit.findIndex((c, k) => re.test(sinAcentos(c)) && !evita.includes(k)); return i; };
+      const auto = {}; for (const [k, , re] of COLS) auto[k] = elegir(re, Object.values(auto));
+      // Prefiere "total" o "extended" para el monto.
+      const iTot = tit.findIndex((c) => /extended|total/.test(sinAcentos(c))); if (iTot >= 0) auto.monto = iTot;
+      const S = {};
+      for (const [k, t] of COLS) S[k] = h('select', { 'aria-label': t }, h('option', { value: '-1' }, k === 'fecha' || k === 'monto' ? '— Elige —' : '— No tiene —'), tit.map((c, i) => h('option', { value: String(i), selected: auto[k] === i }, c || `Columna ${i + 1}`)));
+      const lista = h('div', { class: 'stack' });
+      const pintar = () => preparar(datos, Object.fromEntries(Object.entries(S).map(([k, s]) => [k, +s.value])), lista);
+      Object.values(S).forEach((s) => s.addEventListener('change', pintar));
+      rc(zona, h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Columnas del archivo'),
+        h('p', { class: 'muted small', style: 'margin:0' }, 'Ya las elegí solas. Cámbialas solo si algo no sale bien.'),
+        h('div', { class: 'grid2' }, COLS.map(([k, t]) => h('label', { class: 'campo' }, t, S[k])))), lista);
+      pintar();
+    }
+    async function preparar(datos, c, lista) {
+      if (c.fecha < 0 || c.monto < 0) { rc(lista, aviso('Elige qué columna es la fecha y cuál el monto.', true)); return; }
+      // Junta los artículos de una misma compra.
+      const grupos = new Map();
+      datos.forEach((r, n) => {
+        const fecha = fechaCSV(r[c.fecha]), monto = montoCSV(r[c.monto]); if (!fecha || monto == null) return;
+        const clave = c.orden >= 0 && r[c.orden] ? r[c.orden] : 'fila' + n;
+        const g = grupos.get(clave) || { orden: c.orden >= 0 ? r[c.orden] : '', fecha, monto: 0, items: [], proyecto: '' };
+        g.monto += monto; if (c.desc >= 0 && r[c.desc]) g.items.push(r[c.desc]); if (c.proyecto >= 0 && r[c.proyecto]) g.proyecto = g.proyecto || r[c.proyecto];
+        grupos.set(clave, g);
+      });
+      const compras = [...grupos.values()].map((g) => ({ ...g, monto: Math.round(g.monto * 100) / 100 })).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+      if (!compras.length) { rc(lista, aviso('No pude leer fechas y montos con esas columnas.', true)); return; }
+      const desde = compras[compras.length - 1].fecha;
+      const [yaF, yaR] = await Promise.all([q(sb.from('flip_gastos').select('fecha,monto,descripcion,proveedor').gte('fecha', desde)), opcional(sb.from('gastos').select('fecha,monto,descripcion').gte('fecha', desde))]);
+      const ya = [...yaF, ...yaR];
+      const tienda = tiendaSel.value === 'Otra tienda' ? '' : tiendaSel.value;
+      const filasUI = compras.map((g) => {
+        const desc = (g.items.length ? g.items.slice(0, 3).join(', ') + (g.items.length > 3 ? ` y ${g.items.length - 3} más` : '') : 'Compra') + (g.orden ? ` (#${g.orden})` : '');
+        const repetida = (g.orden && ya.some((x) => String(x.descripcion || '').includes('#' + g.orden))) || ya.some((x) => x.fecha === g.fecha && Math.abs(+x.monto - g.monto) < 0.005);
+        const casa = buscarCasa(g.proyecto + ' ' + g.items.join(' '), opts) || (g.proyecto ? buscarCasa(g.proyecto, opts) : null);
+        const sel = selectCasas(opts, casa ? casa.v : ''); sel.style.minWidth = '200px';
+        const cat = h('select', { 'aria-label': 'Categoría', style: 'min-width:170px' });
+        const pc = () => { const o = opts.find((x) => x.v === sel.value); const k = categoriaDe(g.items.join(' ')); cat.replaceChildren(...(o && o.tipo === 'renta' ? Object.entries(CAT_RENTA).map(([v, t]) => h('option', { value: v, selected: v === (k ? k[3] : 'reparaciones') }, t)) : CATS.remodelacion.map((v) => h('option', { value: v, selected: v === (k && k[1] === 'remodelacion' ? k[2] : 'Otro') }, v)))); };
+        sel.addEventListener('change', () => { pc(); chk.checked = !!sel.value && g.monto > 0; cuenta(); }); pc();
+        const chk = h('input', { type: 'checkbox', checked: !!casa && !repetida && g.monto > 0, disabled: g.monto <= 0, style: 'width:22px;height:22px', 'aria-label': 'Importar' });
+        chk.addEventListener('change', cuenta);
+        const tr = h('tr', {}, h('td', {}, chk), h('td', { style: 'white-space:nowrap' }, fechaDia(g.fecha)),
+          h('td', {}, h('div', { style: 'overflow-wrap:anywhere' }, desc), g.proyecto ? h('div', { class: 'muted small' }, 'Proyecto: ' + g.proyecto) : null,
+            repetida ? h('div', { class: 'small', style: 'color:var(--warn-ink)' }, 'Parece que ya está anotado') : null, g.monto <= 0 ? h('div', { class: 'small muted' }, 'Devolución: no se importa') : null),
+          h('td', { class: 'num', style: 'font-weight:600' }, dinero2(g.monto)), h('td', {}, sel), h('td', {}, cat));
+        return { g, desc, chk, sel, cat, tr };
+      });
+      const bI = h('button', { class: 'btn', type: 'button', style: 'width:auto' }), msgI = h('div');
+      function cuenta() { const xs = filasUI.filter((x) => x.chk.checked); bI.textContent = `Importar ${xs.length} ${xs.length === 1 ? 'compra' : 'compras'} (${dinero2(xs.reduce((a, x) => a + x.g.monto, 0))})`; bI.disabled = !xs.length; }
+      cuenta();
+      bI.addEventListener('click', async () => {
+        const xs = filasUI.filter((x) => x.chk.checked); rc(msgI);
+        const sinCasa = xs.filter((x) => !x.sel.value); if (sinCasa.length) { rc(msgI, aviso(`Elige la propiedad de ${sinCasa.length === 1 ? 'una compra' : sinCasa.length + ' compras'}.`, true)); return; }
+        bI.disabled = true; let n = 0;
+        try {
+          for (const x of xs) { const casa = opts.find((o) => o.v === x.sel.value); await guardarGasto(casa, { fecha: x.g.fecha, tipo: 'remodelacion', categoria: x.cat.value, descripcion: x.desc, proveedor: tienda, monto: x.g.monto }); n++; x.chk.checked = false; x.chk.disabled = true; x.tr.classList.add('est-off'); }
+          rc(msgI, h('div', { class: 'aviso', style: 'font-weight:600' }, `✓ Listo: se importaron ${n} ${n === 1 ? 'compra' : 'compras'}. Ya aparecen en los gastos de cada propiedad.`)); cuenta();
+        } catch (err) { console.error(err); rc(msgI, aviso(`Se importaron ${n}; las demás no se pudieron guardar.`, true), detalle(err)); cuenta(); }
+      });
+      rc(lista, h('section', { class: 'card', style: 'padding:0' },
+        h('div', { style: 'padding:16px 16px 4px' }, h('h2', { style: 'margin:0' }, `${compras.length} ${compras.length === 1 ? 'compra' : 'compras'} en el archivo`),
+          h('p', { class: 'muted small', style: 'margin:4px 0 0' }, 'Marca las que quieres importar y elige de qué propiedad es cada una. Las que ya estaban anotadas vienen sin palomita.')),
+        h('div', { class: 'tabla-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['', 'Fecha', 'Compra', 'Monto', 'Propiedad', 'Categoría'].map((x, i) => h('th', { class: i === 3 ? 'num' : null }, x)))), h('tbody', {}, filasUI.map((x) => x.tr))))),
+        h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, bI), msgI);
+    }
+    pinta(pagina('gasto', h('a', { href: '#gasto' }, '‹ Anotar un gasto'), h('h1', {}, "Importar compras de Home Depot o Lowe's"),
+      h('section', { class: 'card stack' },
+        h('p', { style: 'margin:0' }, 'Home Depot y Lowe\'s no dejan que otro sistema entre a tu cuenta, pero sí te dejan descargar tu historial de compras. Así se hace:'),
+        h('ol', { class: 'stack', style: 'gap:6px;margin:0;padding-left:22px' },
+          h('li', {}, h('strong', {}, 'Home Depot: '), 'entra a tu cuenta (Pro Xtra) en homedepot.com, ve a Purchase History (historial de compras), elige las fechas y descarga el archivo (Export / Download, en CSV).'),
+          h('li', {}, h('strong', {}, "Lowe's: "), "entra a tu cuenta (MyLowe's Pro) en lowes.com, ve a Purchases (compras), elige las fechas y descarga el archivo en CSV."),
+          h('li', {}, 'Súbelo aquí abajo. Yo junto los artículos de cada compra, busco a qué casa es y tú solo revisas.')),
+        h('div', { class: 'aviso' }, h('strong', {}, 'Truco: '), 'cuando pagues en la caja, da como "Job name" o "PO" el nombre de la calle de la casa (por ejemplo "Saguaro"). Así cada compra se asigna sola a su casa.'),
+        h('div', { class: 'grid2' }, h('label', { class: 'campo' }, 'Tienda', tiendaSel), h('label', { class: 'campo' }, 'Archivo (CSV)', archivo))),
+      zona));
   }
 
   // ---------- Resultados del año ----------

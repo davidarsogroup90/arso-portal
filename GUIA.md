@@ -467,16 +467,16 @@ Es un sitio aparte, solo para Arso Group: **arsotenant.com/flips/**. Los inquili
 6. **Vender:** escribe el precio y la fecha de venta y la casa pasa a Vendida con su **resultado final** (ganancia real, días y rendimiento).
 7. **Resultados:** el total del año y un **CSV para tu contador** con cada casa vendida y los gastos por categoría.
 
-### Flips, parte 2: estimador, contratistas, comps, socios y rentas
+### Flips, parte 2: gasto rápido, contratistas, comps, socios y rentas
 
 **Instalar (una sola vez):** Supabase › SQL Editor › New query › pega todo el archivo `supabase/flips2.sql` › Run. Debe decir "Success". Hasta que lo corras, el sitio de flips sigue funcionando y te avisa que falta este paso.
 
-Cada casa ahora tiene pestañas: **Resumen, Estimado de remodelación, Obra y contratistas, Gastos, Comps, Pendientes, Fotos y documentos y Socios.**
+Cada casa ahora tiene pestañas: **Resumen, Obra y contratistas, Gastos, Comps, Pendientes, Fotos y documentos y Socios.** Los pies², recámaras, baños y año se escriben en Resumen.
 
-1. **Precios (menú de arriba):** tu lista de precios por material y trabajo instalado: aire por tonelada, techo por square, gabinetes por pie lineal, cubierta y azulejo por pie², piso, pintura, ventanas, puertas, contactos, lámparas, panel, calentador, etc. Vienen con **precios de ejemplo**: cámbialos por los tuyos y dale "Guardar precios". Puedes agregar cosas nuevas (por ejemplo, la alberca).
-2. **Estimado de remodelación:** escribe pies², recámaras, baños, pisos, año y tipo de techo. El sistema calcula solo cuántas toneladas de aire, squares de techo, pies lineales de cocina, piezas de baño, pies² de piso y azulejo, ventanas, puertas, contactos y lámparas lleva la casa, y lo multiplica por tus precios. En cada renglón dice cómo lo calculó y qué tan exacto es. Marca lo que vas a cambiar; si ya mediste, escribe tu cantidad. Le suma un % de imprevistos (10% de inicio) y te dice la **oferta máxima** con ese total.
-   - "Pasar al presupuesto de la obra" llena el presupuesto por categoría con el estimado.
-   - Es para decidir cuánto ofrecer. Antes de comprar material, mide en la casa.
+1. **+ Gasto (menú de arriba):** el camino rápido para anotar cualquier gasto, de un flip o de una propiedad de renta. Eliges la propiedad, escribes el monto y le tomas foto a la factura. Al guardar te dice cuánto lleva esa propiedad en gastos. Los gastos de rentas caen en Dinero › Gastos del portal; los de flips, en la pestaña Gastos de la casa.
+   - **Nota de voz:** toca "🎤 Toca y di el gasto" y di, por ejemplo, "245 dólares en Home Depot, pintura, para la Saguaro". Se llenan solos el monto, la tienda, la categoría y la casa (la busca por el número o el nombre de la calle). Si dices "ayer", pone la fecha de ayer. Revisa y dale Guardar. La primera vez el teléfono te pide permiso para el micrófono. Si tu navegador no tiene el botón, usa el micrófono del teclado.
+2. **Importar compras de Home Depot o Lowe's** (en + Gasto): esas tiendas no dejan que otro sistema entre a tu cuenta, pero sí te dejan descargar tu historial de compras en CSV (Home Depot: cuenta Pro Xtra › Purchase History; Lowe's: MyLowe's Pro › Purchases). Súbelo y el sistema junta los artículos de cada compra, sugiere la casa y la categoría, y marca las que ya estaban anotadas para no duplicarlas. Las devoluciones no se importan.
+   - **Truco:** al pagar, da como "Job name" o "PO" el nombre de la calle de la casa; así cada compra se asigna sola.
 3. **Contratistas (menú de arriba):** nombre, empresa, teléfono, licencia ROC, fecha en que vence su seguro y su W-9. Te avisa por correo 30 días antes de que se le venza el seguro. Muestra cuánto le pagaste en el año y quién **necesita 1099** (desde 2026, $2,000 o más; confírmalo con tu contador). Botón para bajar el CSV para el 1099.
 4. **Obra y contratistas (en cada casa):** agrega cada trabajo (contratista, categoría, lo acordado y fechas). Anota cada **pago por avance (draw)** con su lien waiver. Cada pago se suma solo a los gastos de la casa. Te avisa si pagaste más de lo que va de avance o si el trabajo va atrasado.
 5. **Comps:** agrega casas remodeladas vendidas cerca (precio y pies²). Calcula el precio por pie² y te sugiere el **ARV**; con un clic lo usas.
