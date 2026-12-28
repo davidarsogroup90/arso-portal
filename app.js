@@ -1602,6 +1602,7 @@
     if (r === 'inquilinos') return admInquilinos(vigente);
     if (r === 'nuevo') return admNuevo(vigente);
     if (r === 'propiedades') return admPropiedades(vigente);
+    if (r.startsWith('propiedad/')) return admFicha(r.slice(10), vigente);
     if (r === 'contratos') return admContratos(vigente);
     if (r === 'clave') return admClave();
     if (r === 'solicitudes') return admSolicitudes(vigente);
@@ -2959,6 +2960,7 @@
       opcional(sb.from('solicitudes').select('id,nombre,unidad_texto,creado').eq('estado', 'nueva').order('creado', { ascending: false }).limit(30)),
       opcional(sb.from('gastos').select('fecha,monto').gte('fecha', sumaMeses(mes, -5)))]);
     const avisosPago = await opcional(sb.from('avisos_pago').select('*').eq('estado', 'nuevo').order('creado'));
+    const vencsPronto = await opcional(sb.from('vencimientos').select('*').eq('activo', true).lte('fecha', sumaDias(hoyISO(), 14)).order('fecha'));
     if (!vigente()) return;
     const porId = Object.fromEntries(inqs.map((i) => [i.id, i]));
     const servDe = Object.fromEntries(inqs.map((i) => { const c = cobrosServ.filter((x) => x.inquilino_id === i.id), p = pagosServ.filter((x) => x.inquilino_id === i.id); return [i.id, { c, p, pend: deudasServicios(c, p) }]; }));
@@ -3027,6 +3029,8 @@
       items.push({ p: n <= 30 ? 3 : 6, tono: n <= 30 ? 'aviso' : 'info', ico: 'doc', titulo: `Termina el contrato de ${i.nombre}`, sub: `${i.propiedad || ''} · ${fechaDia(i.contrato_fin)}`, pill: [n <= 30 ? 'urgente' : 'nuevo', faltan(i.contrato_fin)], accion: ir('#inquilino/' + i.id, 'Ver') }); }
     for (const x of tareasPronto) { const n = diasHasta(x.proxima);
       items.push({ p: n <= 0 ? 3 : 6, tono: n < 0 ? 'aviso' : 'info', ico: 'calendario', titulo: x.titulo, sub: (x.propiedad_id == null ? 'General' : propsR.find((p) => p.id === x.propiedad_id)?.nombre || '') + ' · ' + fechaDia(x.proxima), pill: [n < 0 ? 'urgente' : 'en_proceso', n < 0 ? 'Atrasada' : n === 0 ? 'Hoy' : `En ${diasTxt(n)}`], accion: ir('#mantenimiento', 'Ver') }); }
+    for (const v of vencsPronto) { const n = diasHasta(v.fecha), [tono, txt] = faltaVenc(v);
+      items.push({ p: n <= 0 ? 2 : n <= 7 ? 4 : 6, tono: n <= 0 ? 'mal' : n <= 7 ? 'aviso' : 'info', ico: 'calendario', titulo: v.titulo, sub: (propsR.find((p) => p.id === v.propiedad_id)?.nombre || '') + ' · ' + fechaDia(v.fecha) + (v.monto != null ? ' · ' + dinero(v.monto) : ''), pill: [tono, txt], accion: ir('#propiedad/' + v.propiedad_id, 'Ver') }); }
     items.sort((a, b) => a.p - b.p);
     const filaItem = (x) => h('div', { class: 'pend ' + x.tono },
       h('div', { class: 'pend-ico' }, icono(x.ico, 'currentColor', 20)),
@@ -3308,12 +3312,14 @@
 
   async function admPropiedades(vigente) {
     pinta(paginaAdmin('propiedades', h('p', { class: 'cargando' }, 'Cargando…')));
-    const [props, inqs] = await Promise.all([
+    const [props, inqs, vencs] = await Promise.all([
       listaPropiedades(),
       q(sb.from('inquilinos').select('*').eq('activo', true).order('nombre')),
+      opcional(sb.from('vencimientos').select('*').eq('activo', true).order('fecha')),
     ]);
     if (!vigente()) return;
     const deProp = (id) => inqs.filter((i) => i.propiedad_id === id);
+    const pronto = vencs.filter((v) => diasHasta(v.fecha) <= Math.max(30, v.avisar_dias));
 
     // Formulario para agregar o cambiar una propiedad.
     function formProp(p, alTerminar) {
@@ -3342,8 +3348,10 @@
         h('div', { style: 'min-width:0' },
           h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, p.nombre),
           h('div', { class: 'muted small' }, [p.unidades ? `Unidades ${p.unidades}` : null,
-            suyos.length ? suyos.map((i) => i.nombre + (i.unidad ? ` (${i.unidad})` : '')).join(', ') : 'Sin inquilinos'].filter(Boolean).join(' · '))),
+            suyos.length ? suyos.map((i) => i.nombre + (i.unidad ? ` (${i.unidad})` : '')).join(', ') : 'Sin inquilinos'].filter(Boolean).join(' · ')),
+          (() => { const v = vencs.find((x) => x.propiedad_id === p.id); return v ? h('div', { class: 'small', style: diasHasta(v.fecha) <= 30 ? 'color:var(--bad)' : 'color:var(--muted)' }, `Próximo: ${v.titulo} · ${fechaDia(v.fecha)}`) : null; })()),
         h('div', { class: 'row', style: 'gap:8px' },
+          h('a', { class: 'btn chico', href: '#propiedad/' + p.id, style: 'width:auto' }, 'Ficha'),
           h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: editar }, 'Cambiar'),
           h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: async (e) => {
             const aviso2 = suyos.length ? `\n\n${suyos.length === 1 ? 'Tiene 1 inquilino' : `Tiene ${suyos.length} inquilinos`}. Seguirán en el portal con la dirección escrita, pero sin ligarse a la lista.` : '';
@@ -3359,6 +3367,8 @@
 
     pinta(paginaAdmin('propiedades',
       h('div', { class: 'row between' }, h('h1', {}, 'Propiedades'), h('span', { class: 'muted' }, `${props.length} en total`)),
+      pronto.length ? h('section', { class: 'card stack', style: 'gap:8px' }, h('h2', { style: 'margin:0' }, 'Vencimientos próximos'),
+        h('div', { class: 'lista' }, pronto.map((v) => filaVenc(v, { conProp: true, props })))) : null,
       h('section', { class: 'card' }, h('h2', {}, 'Nueva propiedad'), formProp(null)),
       h('section', { class: 'card' }, h('div', { class: 'lista' }, filas.length ? filas : h('div', { class: 'muted' }, 'Todavía no hay propiedades.'))),
       h('p', { class: 'muted small', style: 'margin:0' }, 'Si cambias el nombre de una propiedad, también se cambia en sus inquilinos. Los inquilinos no ven esta lista.')));
@@ -4453,6 +4463,174 @@
             h('td', { class: 'num', style: g.debe ? 'color:var(--bad);font-weight:600' : '' }, g.debe ? dinero0(g.debe) : '—'))))))
           : h('p', { class: 'muted', style: 'padding:0 16px 16px;margin:0' }, 'Todavía no hay meses de renta en este periodo.')),
       h('p', { class: 'muted small', style: 'margin:0' }, 'No incluye depósitos (no son ganancia mientras los tengas en garantía) ni depreciación. Para impuestos usa Dinero › Impuestos.')));
+  }
+
+  // ======================= Ficha de cada propiedad y vencimientos =======================
+  const TIPOS_VENC = { seguro: 'Seguro', impuesto: 'Impuesto de la propiedad', hoa: 'HOA', hipoteca: 'Hipoteca', garantia: 'Garantía', licencia: 'Licencia o permiso', inspeccion: 'Inspección', servicio: 'Servicio o contrato', otro: 'Otro' };
+  const REPITE = [[0, 'No se repite'], [1, 'Cada mes'], [3, 'Cada 3 meses'], [6, 'Cada 6 meses'], [12, 'Cada año'], [24, 'Cada 2 años']];
+  const HOA_CADA = { mensual: ['Mensual', 1], trimestral: ['Trimestral', 3], semestral: ['Semestral', 6], anual: ['Anual', 12] };
+  const faltaVenc = (v) => { const n = diasHasta(v.fecha); return n < 0 ? ['urgente', `Venció hace ${-n} ${n === -1 ? 'día' : 'días'}`] : n === 0 ? ['urgente', 'Vence hoy'] : n <= 30 ? ['en_proceso', `En ${n} ${n === 1 ? 'día' : 'días'}`] : ['nuevo', fechaDia(v.fecha)]; };
+  // Marca un vencimiento como listo: si se repite, pasa a la siguiente fecha; si no, se archiva.
+  async function vencListo(v) {
+    const cambios = v.cada_meses ? { fecha: sumaMeses(v.fecha, v.cada_meses), hecho: hoyISO() } : { activo: false, hecho: hoyISO() };
+    if (v.cada_meses) { while (cambios.fecha < hoyISO()) cambios.fecha = sumaMeses(cambios.fecha, v.cada_meses); }
+    const msg = v.cada_meses ? `¿Marcar "${v.titulo}" como listo?\n\nLa siguiente fecha será el ${fechaDia(cambios.fecha)}.` : `¿Marcar "${v.titulo}" como listo? Ya no se va a avisar.`;
+    if (!confirm(msg)) return false;
+    await q(sb.from('vencimientos').update(cambios).eq('id', v.id));
+    return true;
+  }
+  function filaVenc(v, { conProp, props = [], extra = null } = {}) {
+    const [tono, txt] = faltaVenc(v);
+    const listo = h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: async () => {
+      listo.disabled = true; try { if (await vencListo(v)) render(); else listo.disabled = false; } catch (e) { console.error(e); listo.disabled = false; alert('No se pudo guardar.'); }
+    } }, 'Listo');
+    return h('div', { class: 'row between', style: 'align-items:flex-start;gap:12px' },
+      h('div', { style: 'min-width:0' },
+        h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, v.titulo),
+        h('div', { class: 'muted small' }, [conProp ? h('a', { href: '#propiedad/' + v.propiedad_id }, props.find((p) => p.id === v.propiedad_id)?.nombre || 'Propiedad') : null,
+          conProp ? ' · ' : null, TIPOS_VENC[v.tipo] || 'Otro', ' · ', fechaDia(v.fecha), v.cada_meses ? ' · ' + (REPITE.find((r) => r[0] === v.cada_meses)?.[1] || `cada ${v.cada_meses} meses`).toLowerCase() : '',
+          v.monto != null ? ' · ' + dinero(v.monto) : '', v.nota ? ' · ' + v.nota : ''])),
+      h('div', { class: 'row', style: 'gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end' }, h('span', { class: 'pill ' + tono }, txt), listo, extra));
+  }
+  // Próxima fecha de una mitad del impuesto de Arizona (último día sin recargo: 1 nov y 1 may).
+  const proximaFecha = (mm) => { const y = new Date().getFullYear(); const d = `${y}-${mm}`; return d >= hoyISO() ? d : `${y + 1}-${mm}`; };
+
+  async function admFicha(id, vigente) {
+    pinta(paginaAdmin('propiedades', h('p', { class: 'cargando' }, 'Cargando…')));
+    const pid = Number(id);
+    const [props, fichas, vencs, inqs, tareas] = await Promise.all([
+      listaPropiedades(),
+      Number.isInteger(pid) ? q(sb.from('propiedad_fichas').select('*').eq('propiedad_id', pid)) : [],
+      Number.isInteger(pid) ? q(sb.from('vencimientos').select('*').eq('propiedad_id', pid).order('fecha')) : [],
+      q(sb.from('inquilinos').select('id,nombre,unidad,renta,propiedad_id,activo').eq('activo', true).eq('propiedad_id', pid)),
+      opcional(sb.from('tareas').select('id,titulo,proxima,cada_meses,activa').eq('propiedad_id', pid).eq('activa', true).order('proxima')),
+    ]);
+    if (!vigente()) return;
+    const p = props.find((x) => x.id === pid);
+    if (!p) { pinta(paginaAdmin('propiedades', h('a', { href: '#propiedades' }, '‹ Propiedades'), aviso('No se encontró esa propiedad.', true))); return; }
+    const f = fichas[0] || { propiedad_id: pid, hoa_cada: 'mensual', escrow: false };
+    const activos = vencs.filter((v) => v.activo), deClave = (k) => vencs.find((v) => v.clave === k);
+    const msg = h('div');
+
+    // ---- Campos de la ficha ----
+    const I = {};
+    const num0 = (k, ph) => (I[k] = h('input', { type: 'number', min: '0', step: 'any', inputmode: 'decimal', value: f[k] ?? '', placeholder: ph || '' }));
+    const txt0 = (k, max, ph) => (I[k] = h('input', { type: 'text', maxlength: String(max), value: f[k] || '', placeholder: ph || '' }));
+    const fch0 = (k) => (I[k] = h('input', { type: 'date', value: f[k] || '' }));
+    const L = (t, i, ayuda) => h('label', { class: 'campo' }, t, i, ayuda ? h('span', { class: 'muted small', style: 'font-weight:400' }, ayuda) : null);
+    I.escrow = h('input', { type: 'checkbox', checked: !!f.escrow, style: 'width:22px;height:22px' });
+    I.hoa_cada = h('select', {}, Object.entries(HOA_CADA).map(([k, [t]]) => h('option', { value: k, selected: f.hoa_cada === k }, t)));
+    const seg = deClave('seguro');
+    const seguroVence = h('input', { type: 'date', value: seg && seg.activo ? seg.fecha : '' });
+    const impAvisar = h('input', { type: 'checkbox', checked: !!deClave('impuesto1'), style: 'width:22px;height:22px' });
+    I.notas = h('textarea', { maxlength: '5000', style: 'min-height:80px', value: f.notas || '' });
+
+    const bGuardar = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar ficha');
+    const guardar = async (e) => {
+      e.preventDefault(); msg.replaceChildren(); bGuardar.disabled = true;
+      const n = (v) => (v === '' ? null : r2(+v));
+      const datos = { propiedad_id: pid, escrow: I.escrow.checked, hoa_cada: I.hoa_cada.value, notas: I.notas.value };
+      for (const k of ['direccion', 'parcela', 'banco', 'aseguradora', 'poliza', 'agente', 'hoa_nombre', 'hoa_contacto']) datos[k] = I[k].value.trim();
+      for (const k of ['compra_precio', 'valor_estimado', 'pago_mensual', 'saldo', 'prima_anual', 'impuesto_anual', 'hoa_cuota']) datos[k] = n(I[k].value);
+      datos.tasa = I.tasa.value === '' ? null : Math.round(+I.tasa.value * 1000) / 1000;
+      for (const k of ['compra_fecha', 'saldo_fecha', 'termina']) datos[k] = I[k].value || null;
+      try {
+        await q(sb.from('propiedad_fichas').upsert(datos, { onConflict: 'propiedad_id' }));
+        // Seguro: una fecha de renovación que se repite cada año.
+        if (seguroVence.value) await q(sb.from('vencimientos').upsert({ propiedad_id: pid, clave: 'seguro', tipo: 'seguro', titulo: 'Renovación del seguro' + (datos.aseguradora ? ` (${datos.aseguradora})` : ''),
+          fecha: seguroVence.value, cada_meses: 12, avisar_dias: 30, monto: datos.prima_anual, activo: true }, { onConflict: 'propiedad_id,clave' }));
+        else if (seg) await q(sb.from('vencimientos').delete().eq('id', seg.id));
+        // Impuesto de Arizona: dos mitades. Si ya existen, solo se cambia el monto (para no perder lo que ya marcaste listo).
+        const mitad = datos.impuesto_anual != null ? r2(datos.impuesto_anual / 2) : null;
+        if (impAvisar.checked && !datos.escrow) {
+          for (const [k, mm, t] of [['impuesto1', '11-01', 'Impuesto: 1ª mitad (sin recargo hasta el 1 de noviembre)'], ['impuesto2', '05-01', 'Impuesto: 2ª mitad (sin recargo hasta el 1 de mayo)']]) {
+            const ya = deClave(k);
+            if (ya) await q(sb.from('vencimientos').update({ monto: mitad, activo: true }).eq('id', ya.id));
+            else await q(sb.from('vencimientos').insert({ propiedad_id: pid, clave: k, tipo: 'impuesto', titulo: t, fecha: proximaFecha(mm), cada_meses: 12, avisar_dias: 30, monto: mitad }));
+          }
+        } else {
+          const ids = ['impuesto1', 'impuesto2'].map(deClave).filter(Boolean).map((v) => v.id);
+          if (ids.length) await q(sb.from('vencimientos').delete().in('id', ids));
+        }
+        render();
+      } catch (err) { console.error(err); bGuardar.disabled = false; msg.append(aviso('No se pudo guardar la ficha.', true), detalle(err)); window.scrollTo(0, 0); }
+    };
+
+    // ---- Números arriba ----
+    const renta = inqs.reduce((a, i) => a + (+i.renta || 0), 0);
+    const hoaMes = f.hoa_cuota ? +f.hoa_cuota / HOA_CADA[f.hoa_cada || 'mensual'][1] : 0;
+    const fijoMes = r2((+f.pago_mensual || 0) + (f.escrow ? 0 : (+f.prima_anual || 0) / 12 + (+f.impuesto_anual || 0) / 12) + hoaMes);
+    const equity = f.valor_estimado != null ? r2(+f.valor_estimado - (+f.saldo || 0)) : null;
+    const tile = (t, v, sub, color) => h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, t), h('div', { class: 'big', style: color ? `color:${color}` : '' }, v), sub ? h('div', { class: 'tile-sub small' }, sub) : null);
+    const flujo = r2(renta - fijoMes);
+
+    // ---- Agregar vencimiento ----
+    const nv = { tipo: h('select', {}, Object.entries(TIPOS_VENC).map(([k, t]) => h('option', { value: k, selected: k === 'garantia' }, t))),
+      titulo: h('input', { type: 'text', maxlength: '150', placeholder: 'Ej.: Garantía del calentador (Rheem)', required: true }),
+      fecha: h('input', { type: 'date', required: true }),
+      cada: h('select', {}, REPITE.map(([k, t]) => h('option', { value: String(k) }, t))),
+      avisar: h('select', {}, [[7, '7 días antes'], [15, '15 días antes'], [30, '30 días antes'], [60, '60 días antes'], [90, '90 días antes']].map(([k, t]) => h('option', { value: String(k), selected: k === 30 }, t))),
+      monto: h('input', { type: 'number', min: '0', step: '0.01', inputmode: 'decimal', placeholder: 'Opcional' }),
+      nota: h('input', { type: 'text', maxlength: '1000', placeholder: 'Ej.: Modelo, número de serie, teléfono (opcional)' }) };
+    const msgV = h('div'), bV = h('button', { class: 'btn chico', type: 'submit' }, 'Agregar');
+    const formV = h('form', { class: 'stack', style: 'gap:12px', onsubmit: async (e) => {
+      e.preventDefault(); msgV.replaceChildren();
+      if (!nv.titulo.value.trim() || !nv.fecha.value) { msgV.append(aviso('Escribe qué es y la fecha.', true)); return; }
+      bV.disabled = true;
+      try {
+        await q(sb.from('vencimientos').insert({ propiedad_id: pid, tipo: nv.tipo.value, titulo: nv.titulo.value.trim(), fecha: nv.fecha.value, cada_meses: +nv.cada.value,
+          avisar_dias: +nv.avisar.value, monto: nv.monto.value === '' ? null : r2(+nv.monto.value), nota: nv.nota.value.trim() }));
+        render();
+      } catch (err) { console.error(err); bV.disabled = false; msgV.append(aviso('No se pudo agregar.', true), detalle(err)); }
+    } },
+      h('div', { class: 'grid2' }, L('Tipo', nv.tipo), L('Qué es', nv.titulo), L('Fecha en que vence', nv.fecha)),
+      h('div', { class: 'grid2' }, L('Se repite', nv.cada), L('Avisarme', nv.avisar), L('Monto ($)', nv.monto)), L('Nota', nv.nota), h('div', {}, bV), msgV);
+    const borrarV = (v) => h('button', { class: 'link small', type: 'button', onclick: async (e) => {
+      if (!confirm(`¿Borrar "${v.titulo}"?`)) return; e.target.disabled = true;
+      try { await q(sb.from('vencimientos').delete().eq('id', v.id)); render(); } catch (err) { console.error(err); e.target.disabled = false; alert('No se pudo borrar.'); }
+    } }, 'Borrar');
+    const pasados = vencs.filter((v) => !v.activo);
+
+    const seccion = (titulo, ...c) => h('section', { class: 'card stack', style: 'gap:12px' }, h('h2', { style: 'margin:0' }, titulo), ...c);
+    pinta(paginaAdmin('propiedades',
+      h('a', { href: '#propiedades' }, '‹ Propiedades'),
+      h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:8px;align-items:flex-start' },
+        h('div', { style: 'min-width:0' }, h('h1', { style: 'overflow-wrap:anywhere' }, p.nombre),
+          h('div', { class: 'muted' }, [p.unidades ? `Unidades ${p.unidades}` : null, inqs.length ? inqs.map((i) => i.nombre + (i.unidad ? ` (${i.unidad})` : '')).join(', ') : 'Sin inquilinos'].filter(Boolean).join(' · '))),
+        h('a', { class: 'btn chico claro', href: '#resultados', style: 'width:auto' }, 'Ver resultados ›')),
+      msg,
+      h('div', { class: 'tiles' },
+        tile('Renta al mes', dinero(renta), inqs.length ? `${inqs.length} ${inqs.length === 1 ? 'inquilino' : 'inquilinos'}` : 'Vacía', inqs.length ? null : 'var(--bad)'),
+        tile('Gastos fijos al mes', dinero(fijoMes), f.escrow ? 'Hipoteca (con seguro e impuesto) + HOA' : 'Hipoteca + seguro + impuesto + HOA'),
+        tile('Te queda al mes', dinero(flujo), 'antes de reparaciones', flujo < 0 ? 'var(--bad)' : 'var(--verde-ink)'),
+        tile('Tu parte de la casa (equity)', equity != null ? dinero(equity) : '—', equity != null ? `Valor ${dinero(f.valor_estimado)} − hipoteca ${dinero(f.saldo || 0)}` : 'Escribe el valor estimado')),
+      seccion('Vencimientos y garantías',
+        h('p', { class: 'muted small', style: 'margin:0' }, 'Te llega un correo antes de cada fecha, 7 días antes y el mismo día. Cuando lo pagues o lo renueves, toca "Listo".'),
+        activos.length ? h('div', { class: 'lista' }, activos.map((v) => filaVenc(v, { extra: borrarV(v) })))
+          : h('p', { class: 'muted', style: 'margin:0' }, 'Todavía no hay fechas. Pon la renovación del seguro abajo en la ficha, o agrega una aquí.'),
+        h('details', {}, h('summary', { style: 'cursor:pointer;font-weight:600;color:var(--verde);min-height:44px;display:flex;align-items:center' }, '+ Agregar una fecha o garantía'), formV),
+        pasados.length ? h('details', {}, h('summary', { class: 'muted small', style: 'cursor:pointer;min-height:36px;display:flex;align-items:center' }, `Ya terminados (${pasados.length})`),
+          h('div', { class: 'lista' }, pasados.map((v) => h('div', { class: 'row between small' }, h('span', {}, `${v.titulo} · ${fechaDia(v.fecha)}`, v.hecho ? h('span', { class: 'muted' }, ` · listo el ${fechaDia(v.hecho)}`) : null), borrarV(v))))) : null),
+      h('form', { class: 'stack', onsubmit: guardar },
+        h('div', { class: 'ficha-grid' },
+          seccion('La casa', L('Dirección completa', txt0('direccion', 300, 'Ej.: 1234 E Main St, Tucson, AZ 85710')), L('Número de parcela (APN)', txt0('parcela', 60, 'Ej.: 123-45-678A')),
+            h('div', { class: 'grid2' }, L('Fecha de compra', fch0('compra_fecha')), L('Precio de compra ($)', num0('compra_precio'))), L('Valor estimado hoy ($)', num0('valor_estimado'), 'Por ejemplo, el de Zillow o de un avalúo.')),
+          seccion('Hipoteca', L('Banco', txt0('banco', 120, 'Ej.: Chase')),
+            h('div', { class: 'grid2' }, L('Pago al mes ($)', num0('pago_mensual')), L('Interés (% al año)', num0('tasa'))),
+            h('div', { class: 'grid2' }, L('Lo que debes ($)', num0('saldo')), L('A la fecha', fch0('saldo_fecha'))), L('Se termina de pagar', fch0('termina')),
+            h('label', { class: 'row', style: 'font-weight:600;gap:10px' }, I.escrow, 'El banco paga el seguro y el impuesto (escrow)')),
+          seccion('Seguro', h('div', { class: 'grid2' }, L('Aseguradora', txt0('aseguradora', 120, 'Ej.: State Farm')), L('Número de póliza', txt0('poliza', 60))),
+            h('div', { class: 'grid2' }, L('Costo al año ($)', num0('prima_anual')), L('Se renueva el', seguroVence, 'Te avisamos 30 días antes.')), L('Agente y teléfono', txt0('agente', 200, 'Ej.: Laura Pérez · (520) 555-0100'))),
+          seccion('Impuesto de la propiedad', L('Impuesto al año ($)', num0('impuesto_anual')),
+            h('label', { class: 'row', style: 'font-weight:600;gap:10px;align-items:flex-start' }, impAvisar, h('span', {}, 'Avisarme de las fechas de pago',
+              h('span', { class: 'muted small', style: 'display:block;font-weight:400' }, 'Arizona: la 1ª mitad sin recargo hasta el 1 de noviembre y la 2ª hasta el 1 de mayo. Si el banco lo paga (escrow), no se avisa.')))),
+          seccion('HOA', L('Nombre de la HOA', txt0('hoa_nombre', 120)), h('div', { class: 'grid2' }, L('Cuota ($)', num0('hoa_cuota')), L('Se paga', I.hoa_cada)), L('Contacto', txt0('hoa_contacto', 200, 'Ej.: administradora, teléfono o correo'))),
+          seccion('Notas', I.notas, h('p', { class: 'muted small', style: 'margin:0' }, 'No guardes aquí contraseñas ni números de cuenta completos.'))),
+        h('div', { class: 'row', style: 'gap:12px' }, bGuardar, f.actualizado ? h('span', { class: 'muted small' }, `Guardada el ${fecha(f.actualizado)}`) : null)),
+      seccion('Mantenimiento preventivo',
+        tareas.length ? h('div', { class: 'lista' }, tareas.map((t) => h('div', { class: 'row between' }, h('span', {}, t.titulo), h('span', { class: 'muted small' }, 'Toca el ' + fechaDia(t.proxima)))))
+          : h('p', { class: 'muted', style: 'margin:0' }, 'No hay tareas de mantenimiento para esta casa (filtros, aire acondicionado, plagas…).'),
+        h('a', { href: '#mantenimiento' }, 'Ir a Mantenimiento ›'))));
   }
 
   init().catch(fallo);

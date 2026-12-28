@@ -426,6 +426,21 @@ Para los inquilinos que pagan una parte de los recibos. Corre una vez `supabase/
 
 Para corregir un recibo mal escrito, bórralo en **Recibos divididos** (también quita tu parte de Gastos) y vuelve a dividirlo. Si ya tiene pagos, primero borra esos pagos en la página del inquilino. Revisa que tus contratos digan cómo se dividen los servicios.
 
+## Ficha de cada propiedad y vencimientos
+
+**Instalar (una sola vez):** Supabase › SQL Editor › New query › pega todo el archivo `supabase/fichas.sql` › Run. Debe decir "Success".
+
+En **Propiedades**, toca **Ficha** en cada casa:
+- **Arriba:** renta al mes, gastos fijos al mes (hipoteca, seguro, impuesto y HOA), lo que te queda y tu parte de la casa (equity).
+- **La casa, Hipoteca, Seguro, Impuesto y HOA:** llena lo que sepas y toca **Guardar ficha**.
+- **Seguro:** si pones la fecha de renovación, te avisamos 30 días antes, cada año.
+- **Impuesto (Arizona):** marca "Avisarme de las fechas de pago" y te avisamos antes del 1 de noviembre y del 1 de mayo. Si el banco lo paga (escrow), no hace falta.
+- **Vencimientos y garantías:** agrega cualquier fecha (garantía de un aparato, licencia de renta, inspección, contrato de jardinería…). Puede repetirse cada mes, cada año, etc.
+- Te llega un **correo** antes de cada fecha, 7 días antes y el mismo día; los lunes, también los que ya vencieron. Cuando lo pagues o lo renueves, toca **Listo**: si se repite, pasa sola a la siguiente fecha.
+- Los vencimientos próximos también salen arriba en **Propiedades** y en el **Resumen**.
+
+No guardes en la ficha contraseñas ni números de cuenta completos.
+
 ## Resultados por propiedad
 
 En **Dinero › Resultados** ves cuánto te deja cada casa:
