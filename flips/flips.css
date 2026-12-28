@@ -1,0 +1,27 @@
+/* Arso Group · Flips: estilos propios (usa la base de ../styles.css) */
+.flips-top { flex-wrap: wrap; }
+.flips-sello { background: var(--gold); color: var(--ink); font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .12em; padding: 3px 8px; border-radius: 6px; }
+.between { justify-content: space-between; }
+.small { font-size: 14px; }
+.grid2 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.tabla-wrap { overflow-x: auto; }
+select, input[type=date], input[type=file] { min-height: 44px; }
+
+.flip-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.flip-col { display: flex; flex-direction: column; }
+.flip-card { display: block; color: var(--ink); font-weight: 400; flex: 1; transition: border-color .15s, box-shadow .15s; }
+.flip-card:hover { border-color: #C9C6BC; box-shadow: 0 2px 10px rgba(28,36,48,.06); }
+
+.calc { display: grid; gap: 20px; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); align-items: start; }
+.calc-campos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.calc-res { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; background: #FAF9F6; border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.calc-max { background: var(--ink); color: #fff; border-radius: 12px; padding: 14px 16px; }
+.calc-max .big { font-size: 32px; }
+@media (max-width: 860px) { .calc { grid-template-columns: minmax(0, 1fr); } .calc-res { position: static; } }
+
+.etapa-sel { min-width: 190px; }
+.galeria { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.galeria figure { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.galeria img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: var(--line2); }
+.galeria-doc { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; border: 1px dashed var(--line); border-radius: 10px; }
+tfoot th { border-top: 2px solid var(--line); border-bottom: 0; }

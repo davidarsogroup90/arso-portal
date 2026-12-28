@@ -426,6 +426,21 @@ Para los inquilinos que pagan una parte de los recibos. Corre una vez `supabase/
 
 Para corregir un recibo mal escrito, bórralo en **Recibos divididos** (también quita tu parte de Gastos) y vuelve a dividirlo. Si ya tiene pagos, primero borra esos pagos en la página del inquilino. Revisa que tus contratos digan cómo se dividen los servicios.
 
+## Flips (comprar, remodelar y vender casas)
+
+Es un sitio aparte, solo para Arso Group: **arsotenant.com/flips/**. Los inquilinos no lo ven (si uno entra, le dice "Solo para Arso Group"). Se entra con el mismo correo y contraseña de administrador del portal.
+
+**Instalar (una sola vez):** Supabase › SQL Editor › New query › pega todo el archivo `supabase/flips.sql` › Run. Debe decir "Success".
+
+**Cómo se usa:**
+1. **+ Nuevo trato:** escribe la dirección, el precio, tu oferta, el valor después de remodelar (ARV) y la remodelación estimada. La calculadora te dice la **oferta máxima** (regla del 70%), la ganancia estimada y el rendimiento sobre tu dinero. Toma en cuenta préstamo, intereses, puntos, costo de mantener la casa y comisiones de venta.
+2. **Tablero:** las casas se agrupan en Tratos (prospecto, oferta, bajo contrato), En curso (comprada, remodelación, a la venta) y Vendidas. Cambia la etapa desde la página de cada casa.
+3. **Presupuesto de remodelación:** escribe cuánto planeas gastar por categoría (cocina, baños, techo…). Cada gasto que anotes se resta y la barra se pone roja si te pasas.
+4. **Gastos:** anota cada gasto con su recibo (foto o PDF): cierre de compra, remodelación, mantener la casa (intereses, seguro, servicios, impuestos, HOA) y venta (comisiones, cierre).
+5. **Fotos y documentos:** fotos de antes, durante y después, y documentos (contrato de compra, título, inspección). Todo queda en una carpeta privada.
+6. **Vender:** escribe el precio y la fecha de venta y la casa pasa a Vendida con su **resultado final** (ganancia real, días y rendimiento).
+7. **Resultados:** el total del año y un **CSV para tu contador** con cada casa vendida y los gastos por categoría.
+
 ## Lo que no hace todavía (se puede agregar después)
 
 - Avisarte por mensaje de texto (SMS). Por ahora los avisos son por correo (ver arriba).
