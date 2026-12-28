@@ -95,7 +95,7 @@
     return h('header', { class: 'top oscuro flips-top' },
       h('div', { class: 'row', style: 'gap:18px;min-width:0;flex-wrap:wrap' },
         h('a', { href: '#', class: 'row', style: 'gap:10px', 'aria-label': 'Tablero de flips' }, marca(), h('span', { class: 'flips-sello' }, 'FLIPS')),
-        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Tablero', 'tablero'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#nuevo', '+ Nuevo trato', 'nuevo'), tab('#gasto', '+ Gasto', 'gasto'), tab('#contratistas', 'Contratistas', 'contratistas'), tab('#costos', 'Mis costos', 'costos'), tab('#resultados', 'Resultados', 'resultados'))),
+        h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tab('#', 'Tablero', 'tablero'), tab('#propiedades', 'Propiedades', 'propiedades'), tab('#nuevo', '+ Nuevo trato', 'nuevo'), tab('#gasto', '+ Gasto', 'gasto'), tab('#costos', 'Mis costos', 'costos'), tab('#resultados', 'Resultados', 'resultados'))),
       h('div', { class: 'row', style: 'gap:16px' },
         h('a', { href: '../', class: 'link', style: 'white-space:nowrap' }, 'Portal de rentas ›'),
         h('button', { class: 'link', type: 'button', onclick: async () => { await sb.auth.signOut(); location.hash = ''; render(); } }, 'Salir')));
@@ -137,7 +137,6 @@
       const r = ruta();
       if (r === 'nuevo') return await pNuevo(vigente);
       if (r.startsWith('flip/')) { const [fid, pes] = r.slice(5).split('/'); return await pFlip(fid, vigente, pes || 'resumen'); }
-      if (r === 'contratistas' || r.startsWith('contratistas/')) return await pContratistas(r.slice(13), vigente);
       if (r === 'propiedades' || r.startsWith('propiedades/')) return await pPropiedades(r.slice(12), vigente);
       if (r === 'costos') return await pCostos(vigente);
       if (r === 'gasto') return await pGasto(vigente);
