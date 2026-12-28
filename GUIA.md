@@ -426,6 +426,17 @@ Para los inquilinos que pagan una parte de los recibos. Corre una vez `supabase/
 
 Para corregir un recibo mal escrito, bórralo en **Recibos divididos** (también quita tu parte de Gastos) y vuelve a dividirlo. Si ya tiene pagos, primero borra esos pagos en la página del inquilino. Revisa que tus contratos digan cómo se dividen los servicios.
 
+## Resultados por propiedad
+
+En **Dinero › Resultados** ves cuánto te deja cada casa:
+- **Arriba:** lo que entró, lo que salió, la ganancia, el porcentaje de pagos a tiempo y cuánto te deben hoy.
+- **La que más y la que menos te deja.**
+- **Por propiedad:** entró, salió, ganancia, margen, meses rentada y pagos a tiempo. Toca una propiedad para verla mes por mes y en qué se gastó.
+- **Mes por mes** de todas las propiedades juntas.
+- **Cómo pagan tus inquilinos:** cuántos meses pagó cada uno a tiempo y tarde, cuántos días se atrasa en promedio y cuánto ha pagado de cargos. Los que más se atrasan salen primero.
+
+Puedes ver los últimos 12 meses o un año, y descargar todo en CSV. Cuenta el dinero por la fecha en que se pagó. Lo que entra incluye la renta, los cargos por atraso y los servicios que pagan los inquilinos; no cuenta depósitos. Para que una casa salga bien, sus inquilinos y sus gastos deben tener la propiedad asignada.
+
 ## Flips (comprar, remodelar y vender casas)
 
 Es un sitio aparte, solo para Arso Group: **arsotenant.com/flips/**. Los inquilinos no lo ven (si uno entra, le dice "Solo para Arso Group"). Se entra con el mismo correo y contraseña de administrador del portal.

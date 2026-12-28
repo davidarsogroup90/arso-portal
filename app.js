@@ -1608,6 +1608,7 @@
     if (r.startsWith('solicitud-ver/')) return admSolicitud(r.slice(14), vigente);
     if (r === 'gastos' || r.startsWith('gastos/')) return admGastos(r.slice(7), vigente);
     if (r === 'impuestos' || r.startsWith('impuestos/')) return admImpuestos(r.slice(10), vigente);
+    if (r === 'resultados' || r.startsWith('resultados/')) return admResultados(r.slice(11), vigente);
     if (r === 'avisos') return admAvisos(vigente);
     if (r === 'mantenimiento') return admMantenimiento(vigente);
     if (r === 'servicios') return admServicios(vigente);
@@ -1625,7 +1626,7 @@
   // Menú de administración: 4 grupos arriba y las páginas del grupo abajo. En el celular, botón Menú.
   const MENU = [
     { clave: 'resumen', txt: 'Resumen', href: '#', paginas: [] },
-    { clave: 'dinero', txt: 'Dinero', paginas: [['#cobro', 'Cobros', 'cobro'], ['#servicios', 'Servicios', 'servicios'], ['#gastos', 'Gastos', 'gastos'], ['#impuestos', 'Impuestos', 'impuestos']] },
+    { clave: 'dinero', txt: 'Dinero', paginas: [['#resultados', 'Resultados', 'resultados'], ['#cobro', 'Cobros', 'cobro'], ['#servicios', 'Servicios', 'servicios'], ['#gastos', 'Gastos', 'gastos'], ['#impuestos', 'Impuestos', 'impuestos']] },
     { clave: 'gente', txt: 'Inquilinos', paginas: [['#inquilinos', 'Inquilinos', 'inquilinos'], ['#contratos', 'Contratos', 'contratos'], ['#avisos', 'Avisos', 'avisos']] },
     { clave: 'casas', txt: 'Propiedades', paginas: [['#propiedades', 'Propiedades', 'propiedades'], ['#mantenimiento', 'Mantenimiento', 'mantenimiento'], ['#solicitudes', 'Solicitudes', 'solicitudes']] },
   ];
@@ -4271,6 +4272,187 @@
           'Millas y viajes a las propiedades (línea 6), comisiones (línea 8) y materiales (línea 15), si no los anotaste en Gastos.',
           'Pagos que no marcaste en el portal, y depósitos que todavía tienes en garantía (esos no son ingreso).',
           'Esto es una ayuda para organizar tus números, no asesoría fiscal. Tu contador decide cómo declararlos.'].map((x) => h('div', { class: 'small muted' }, '• ' + x)))));
+  }
+
+  // ======================= Resultados por propiedad =======================
+  // Base de efectivo: lo que entró (pagos de renta y de servicios, por fecha de pago) contra lo que salió (gastos, por fecha).
+  // Los pagos a tiempo se miden por mes de renta: a tiempo si se cubrió antes de que empezara el cargo por atraso.
+  async function admResultados(periodo, vigente) {
+    pinta(paginaAdmin('resultados', h('p', { class: 'cargando' }, 'Cargando…')));
+    const hoy = hoyISO(), actual = mesActual();
+    const dinero0 = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Math.round(+n || 0));
+    const esAnio = /^\d{4}$/.test(periodo || '');
+    const meses = [];
+    if (esAnio) { for (let m = 1; m <= 12; m++) { const x = `${periodo}-${String(m).padStart(2, '0')}-01`; if (x <= actual) meses.push(x); } }
+    else for (let k = 11; k >= 0; k--) { const d = new Date(actual + 'T12:00:00'); d.setMonth(d.getMonth() - k); meses.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`); }
+    if (!meses.length) meses.push(`${periodo}-01-01`);
+    const ini = meses[0], finMes = meses[meses.length - 1];
+    const fin = isoLocal(new Date(+finMes.slice(0, 4), +finMes.slice(5, 7), 0));   // último día del último mes
+    const desde = sumaDias(ini, -400);
+    const [pagos, gastos, inqs, props, sPagos, sCobros] = await Promise.all([
+      q(sb.from('pagos').select('*').gte('mes', desde.slice(0, 8) + '01')),
+      opcional(sb.from('gastos').select('id,propiedad_id,fecha,categoria,monto').gte('fecha', ini).lte('fecha', fin)),
+      q(sb.from('inquilinos').select('*')),
+      listaPropiedades(),
+      opcional(sb.from('servicio_pagos').select('cobro_id,inquilino_id,monto,fecha').gte('fecha', ini).lte('fecha', fin)),
+      opcional(sb.from('servicio_cobros').select('id,propiedad_id,inquilino_id')),
+    ]);
+    if (!vigente()) return;
+    const inqDe = Object.fromEntries(inqs.map((i) => [i.id, i]));
+    const propDeInq = (id) => (inqDe[id] ? inqDe[id].propiedad_id ?? null : null);
+    const cobroDe = Object.fromEntries(sCobros.map((c) => [c.id, c]));
+    const nombreProp = (id) => (id == null ? 'Sin propiedad' : props.find((p) => p.id === id)?.nombre || 'Propiedad borrada');
+    const mesDe = (fecha) => fecha.slice(0, 8) + '01';
+    // Por propiedad y por mes.
+    const P = new Map();
+    const prop = (id) => { if (!P.has(id)) P.set(id, { id, renta: 0, cargos: 0, servicios: 0, gastos: 0, porMes: Object.fromEntries(meses.map((m) => [m, { ent: 0, sal: 0 }])), porCat: {}, rentados: new Set(), aTiempo: 0, tarde: 0, debe: 0 }); return P.get(id); };
+    for (const p of props) prop(p.id);
+    for (const p of pagos) {
+      const f = fechaDePago(p); if (f < ini || f > fin) continue;
+      const c = prop(propDeInq(p.inquilino_id)), cargo = +p.cargo || 0;
+      c.renta += (+p.monto || 0) - cargo; c.cargos += cargo; if (c.porMes[mesDe(f)]) c.porMes[mesDe(f)].ent += +p.monto || 0;
+    }
+    for (const s of sPagos) {
+      const co = cobroDe[s.cobro_id]; const c = prop(co && co.propiedad_id != null ? co.propiedad_id : propDeInq(s.inquilino_id));
+      c.servicios += +s.monto; if (c.porMes[mesDe(s.fecha)]) c.porMes[mesDe(s.fecha)].ent += +s.monto;
+    }
+    for (const g of gastos) {
+      const c = prop(g.propiedad_id); c.gastos += +g.monto; c.porCat[g.categoria] = (c.porCat[g.categoria] || 0) + +g.monto;
+      if (c.porMes[mesDe(g.fecha)]) c.porMes[mesDe(g.fecha)].sal += +g.monto;
+    }
+    // Cada inquilino: meses que se le cobraron en el periodo, si pagó a tiempo, y cuánto debe hoy.
+    const ultimoPago = {}, primerPago = {};
+    for (const p of pagos) {
+      if (!ultimoPago[p.inquilino_id] || p.mes > ultimoPago[p.inquilino_id]) ultimoPago[p.inquilino_id] = p.mes;
+      if (!primerPago[p.inquilino_id] || p.mes < primerPago[p.inquilino_id]) primerPago[p.inquilino_id] = p.mes;
+    }
+    const gente = [];
+    for (const i of inqs) {
+      if (!(+i.renta > 0)) continue;
+      const alta = i.creado ? isoLocal(new Date(i.creado)) : '';
+      const tope = i.activo ? actual : (ultimoPago[i.id] || '');
+      const propios = pagos.filter((p) => p.inquilino_id === i.id);
+      const fila = { inq: i, meses: 0, aTiempo: 0, tarde: 0, diasTarde: [], cargos: 0, debe: 0 };
+      for (const mes of meses) {
+        const vence = venceRenta(mes, i.dia_pago);
+        if (mes > tope) continue;
+        if (i.contrato_inicio && i.contrato_inicio > vence) continue;
+        if (i.contrato_fin && i.contrato_fin < mes) continue;
+        const filas = propios.filter((p) => p.mes === mes).sort(ordenPagos);
+        // Meses de antes de que empezaran los registros del portal no cuentan.
+        if (!filas.length && ((alta && vence < alta) || !primerPago[i.id] || mes < primerPago[i.id])) continue;
+        prop(i.propiedad_id ?? null).rentados.add(mes);
+        if (vence > hoy) continue;   // todavía no vence
+        fila.meses++;
+        let acum = 0, cubierta = null;
+        for (const p of filas) { acum += (+p.monto || 0) - (+p.cargo || 0); if (esLiquidado(p) || acum >= +i.renta - 0.005) { cubierta = fechaDePago(p); break; } }
+        const limite = sumaDias(vence, tieneCargos(i) ? +i.dias_gracia || 0 : 0);
+        const atraso = entreDias(vence, cubierta || hoy);
+        if (cubierta && cubierta < limite) fila.aTiempo++;   // el cargo empieza el día límite
+        else if (cubierta || hoy >= limite) { fila.tarde++; fila.diasTarde.push(Math.max(1, atraso)); }
+        else fila.meses--;   // dentro de la gracia y sin pagar: aún no cuenta
+        fila.cargos += filas.reduce((a, p) => a + (+p.cargo || 0), 0);
+      }
+      if (i.activo) fila.debe = r2(deudas(i, pagos).reduce((a, d) => a + d.total, 0));
+      const c = prop(i.propiedad_id ?? null); c.aTiempo += fila.aTiempo; c.tarde += fila.tarde; c.debe += fila.debe;
+      if (fila.meses || fila.debe) gente.push(fila);
+    }
+    const ent = (c) => r2(c.renta + c.cargos + c.servicios), gan = (c) => r2(ent(c) - c.gastos);
+    const lista = [...P.values()].filter((c) => c.id != null || ent(c) || c.gastos).sort((a, b) => gan(b) - gan(a));
+    const conMov = lista.filter((c) => ent(c) || c.gastos);
+    const tot = lista.reduce((a, c) => ({ ent: a.ent + ent(c), sal: a.sal + c.gastos, aT: a.aT + c.aTiempo, ta: a.ta + c.tarde, debe: a.debe + c.debe }), { ent: 0, sal: 0, aT: 0, ta: 0, debe: 0 });
+    const pctTxt = (a, b) => (b ? Math.round(a / b * 100) + '%' : '—');
+    const nombreMesC = (m) => new Date(m + 'T12:00:00').toLocaleDateString('es-MX', { month: 'short', year: '2-digit' }).replace('.', '');
+    const titulo = esAnio ? `Resultados ${periodo}` : 'Resultados de los últimos 12 meses';
+    const rango = `${new Date(ini + 'T12:00:00').toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })} a ${new Date(finMes + 'T12:00:00').toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}`;
+    const y = new Date().getFullYear();
+    const sel = h('select', { 'aria-label': 'Periodo', style: 'width:auto', onchange: (e) => { location.hash = '#resultados' + (e.target.value ? '/' + e.target.value : ''); } },
+      h('option', { value: '', selected: !esAnio }, 'Últimos 12 meses'), [y, y - 1, y - 2, y - 3].map((a) => h('option', { value: String(a), selected: periodo === String(a) }, String(a))));
+    const tile = (t, v, sub, color) => h('div', { class: 'card tile' }, h('div', { class: 'muted small' }, t), h('div', { class: 'big', style: color ? `color:${color}` : '' }, v), sub ? h('div', { class: 'tile-sub small' }, sub) : null);
+    const neto = r2(tot.ent - tot.sal);
+    const mejor = conMov[0], peor = conMov.length > 1 ? conMov[conMov.length - 1] : null;
+
+    // Detalle de una propiedad (se abre al tocar la fila).
+    const detalleProp = (c) => h('div', { class: 'stack', style: 'gap:12px;padding:4px 0 8px' },
+      h('div', { class: 'tabla-box' }, h('table', { class: 'tabla-e' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Mes'), h('th', { class: 'num' }, 'Entró'), h('th', { class: 'num' }, 'Salió'), h('th', { class: 'num' }, 'Ganancia'), h('th', {}, 'Rentada'))),
+        h('tbody', {}, meses.map((m) => { const x = c.porMes[m], n = r2(x.ent - x.sal); return h('tr', {}, h('td', {}, nombreMesC(m)), h('td', { class: 'num' }, x.ent ? dinero0(x.ent) : '—'),
+          h('td', { class: 'num' }, x.sal ? dinero0(x.sal) : '—'), h('td', { class: 'num', style: n < 0 ? 'color:var(--bad);font-weight:600' : 'font-weight:600' }, x.ent || x.sal ? dinero0(n) : '—'),
+          h('td', {}, c.rentados.has(m) ? 'Sí' : h('span', { class: 'pill pendiente' }, 'Vacía'))); })))),
+      Object.keys(c.porCat).length ? h('div', { class: 'stack', style: 'gap:4px' }, h('div', { style: 'font-weight:600' }, 'En qué se gastó'),
+        Object.entries(c.porCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => h('div', { class: 'row between small' }, h('span', {}, CATEGORIAS[k] || k), h('strong', { class: 'num' }, dinero0(v))))) : null,
+      c.id != null ? h('a', { href: '#gastos', class: 'small' }, 'Ver gastos ›') : null);
+
+    const filaProp = (c) => {
+      const abierto = h('tr', { hidden: true }, h('td', { colspan: '8', style: 'background:#FAF9F6' }, detalleProp(c)));
+      const btn = h('button', { class: 'link', type: 'button', 'aria-expanded': 'false', style: 'text-align:left;padding:0;min-height:36px', onclick: () => {
+        abierto.hidden = !abierto.hidden; btn.setAttribute('aria-expanded', String(!abierto.hidden)); btn.querySelector('span').textContent = abierto.hidden ? '▸ ' : '▾ ';
+      } }, h('span', {}, '▸ '), nombreProp(c.id));
+      const m = ent(c) ? gan(c) / ent(c) : NaN;
+      return [h('tr', {},
+        h('td', {}, btn),
+        h('td', { class: 'num' }, dinero0(ent(c))), h('td', { class: 'num' }, dinero0(c.gastos)),
+        h('td', { class: 'num', style: `font-weight:700;color:${gan(c) < 0 ? 'var(--bad)' : 'var(--verde-ink)'}` }, dinero0(gan(c))),
+        h('td', { class: 'num' }, Number.isFinite(m) ? Math.round(m * 100) + '%' : '—'),
+        h('td', { class: 'num' }, `${c.rentados.size} de ${meses.length}`),
+        h('td', { class: 'num' }, pctTxt(c.aTiempo, c.aTiempo + c.tarde)),
+        h('td', { class: 'num', style: c.debe ? 'color:var(--bad);font-weight:600' : '' }, c.debe ? dinero0(c.debe) : '—')), abierto];
+    };
+
+    // Totales por mes (todas las propiedades).
+    const totMes = meses.map((m) => { const e = lista.reduce((a, c) => a + c.porMes[m].ent, 0), s = lista.reduce((a, c) => a + c.porMes[m].sal, 0); return { m, e: r2(e), s: r2(s), n: r2(e - s) }; });
+
+    gente.sort((a, b) => b.tarde - a.tarde || (b.diasTarde.length ? b.diasTarde.reduce((x, d) => x + d, 0) / b.diasTarde.length : 0) - (a.diasTarde.length ? a.diasTarde.reduce((x, d) => x + d, 0) / a.diasTarde.length : 0) || b.debe - a.debe);
+    const prom = (xs) => (xs.length ? Math.round(xs.reduce((a, d) => a + d, 0) / xs.length) : 0);
+
+    const csv = () => descargarCSV(`resultados-${esAnio ? periodo : 'ultimos-12-meses'}.csv`, [
+      ['Propiedad', 'Renta cobrada', 'Cargos por atraso', 'Servicios cobrados', 'Total entró', 'Gastos', 'Ganancia', 'Meses rentada', 'Meses del periodo', 'Pagos a tiempo', 'Pagos tarde', 'Deben hoy'],
+      ...lista.map((c) => [nombreProp(c.id), r2(c.renta), r2(c.cargos), r2(c.servicios), ent(c), r2(c.gastos), gan(c), c.rentados.size, meses.length, c.aTiempo, c.tarde, r2(c.debe)]),
+      [], ['Mes', 'Entró', 'Salió', 'Ganancia'], ...totMes.map((x) => [x.m.slice(0, 7), x.e, x.s, x.n]),
+      [], ['Inquilino', 'Propiedad', 'Meses', 'A tiempo', 'Tarde', 'Días de atraso promedio', 'Cargos pagados', 'Debe hoy'],
+      ...gente.map((g) => [g.inq.nombre, nombreProp(g.inq.propiedad_id ?? null), g.meses, g.aTiempo, g.tarde, prom(g.diasTarde), r2(g.cargos), g.debe])]);
+
+    pinta(paginaAdmin('resultados',
+      h('div', { class: 'row between', style: 'flex-wrap:wrap;gap:8px' }, h('h1', {}, titulo),
+        h('div', { class: 'row no-print', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, sel,
+          h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: csv }, 'Descargar (CSV)'))),
+      h('p', { class: 'muted', style: 'margin:0' }, `${rango}. Cuenta el dinero que entró (renta, cargos por atraso y servicios) y el que salió (gastos), por la fecha en que se pagó.`),
+      h('div', { class: 'tiles' },
+        tile('Entró', dinero0(tot.ent)), tile('Salió', dinero0(tot.sal)),
+        tile('Ganancia', dinero0(neto), tot.ent ? `${Math.round(neto / tot.ent * 100)}% de lo que entró` : null, neto < 0 ? 'var(--bad)' : 'var(--verde-ink)'),
+        tile('Pagos a tiempo', pctTxt(tot.aT, tot.aT + tot.ta), `${tot.aT} a tiempo · ${tot.ta} tarde`),
+        tile('Te deben hoy', dinero0(tot.debe), null, tot.debe ? 'var(--bad)' : null)),
+      conMov.length > 1 ? h('div', { class: 'grid2' },
+        h('div', { class: 'card', style: 'border-left:4px solid var(--verde)' }, h('div', { class: 'muted small' }, 'La que más te deja'), h('div', { style: 'font-weight:700;font-size:18px' }, nombreProp(mejor.id)), h('div', { class: 'small' }, `${dinero0(gan(mejor))} de ganancia`)),
+        h('div', { class: 'card', style: `border-left:4px solid ${gan(peor) < 0 ? 'var(--bad)' : 'var(--gold)'}` }, h('div', { class: 'muted small' }, 'La que menos te deja'), h('div', { style: 'font-weight:700;font-size:18px' }, nombreProp(peor.id)),
+          h('div', { class: 'small' }, `${dinero0(gan(peor))} de ganancia` + (Object.keys(peor.porCat).length ? ` · gasto más grande: ${CATEGORIAS[Object.entries(peor.porCat).sort((a, b) => b[1] - a[1])[0][0]] || 'otro'}` : '')))) : null,
+      h('section', { class: 'card', style: 'padding:0' }, h('h2', { style: 'padding:16px 16px 0' }, 'Por propiedad'),
+        h('p', { class: 'muted small', style: 'margin:4px 16px 8px' }, 'Toca una propiedad para verla mes por mes.'),
+        lista.length ? h('div', { class: 'tabla-box' }, h('table', { class: 'tabla-e' },
+          h('thead', {}, h('tr', {}, ['Propiedad', 'Entró', 'Salió', 'Ganancia', 'Margen', 'Meses rentada', 'A tiempo', 'Deben hoy'].map((x, i) => h('th', { class: i ? 'num' : null }, x)))),
+          h('tbody', {}, lista.map(filaProp)),
+          h('tfoot', {}, h('tr', {}, h('th', {}, 'Total'), h('th', { class: 'num' }, dinero0(tot.ent)), h('th', { class: 'num' }, dinero0(tot.sal)), h('th', { class: 'num' }, dinero0(neto)),
+            h('th', { class: 'num' }, tot.ent ? Math.round(neto / tot.ent * 100) + '%' : '—'), h('th'), h('th', { class: 'num' }, pctTxt(tot.aT, tot.aT + tot.ta)), h('th', { class: 'num' }, tot.debe ? dinero0(tot.debe) : '—')))))
+          : h('p', { class: 'muted', style: 'padding:0 16px 16px;margin:0' }, 'Todavía no hay propiedades. Agrégalas en Propiedades.')),
+      h('section', { class: 'card', style: 'padding:0' }, h('h2', { style: 'padding:16px 16px 4px' }, 'Mes por mes (todas las propiedades)'),
+        h('div', { class: 'tabla-box' }, h('table', { class: 'tabla-e' },
+          h('thead', {}, h('tr', {}, h('th', {}, 'Mes'), h('th', { class: 'num' }, 'Entró'), h('th', { class: 'num' }, 'Salió'), h('th', { class: 'num' }, 'Ganancia'))),
+          h('tbody', {}, totMes.map((x) => h('tr', {}, h('td', {}, nombreMesC(x.m)), h('td', { class: 'num' }, dinero0(x.e)), h('td', { class: 'num' }, dinero0(x.s)),
+            h('td', { class: 'num', style: `font-weight:600;${x.n < 0 ? 'color:var(--bad)' : ''}` }, dinero0(x.n)))))))),
+      h('section', { class: 'card', style: 'padding:0' }, h('h2', { style: 'padding:16px 16px 0' }, 'Cómo pagan tus inquilinos'),
+        h('p', { class: 'muted small', style: 'margin:4px 16px 8px' }, 'A tiempo = pagó la renta completa antes de que empezara el cargo por atraso. Los que más se atrasan salen primero.'),
+        gente.length ? h('div', { class: 'tabla-box' }, h('table', { class: 'tabla-e' },
+          h('thead', {}, h('tr', {}, ['Inquilino', 'Propiedad', 'A tiempo', 'Tarde', 'Atraso promedio', 'Cargos pagados', 'Debe hoy'].map((x, i) => h('th', { class: i > 1 ? 'num' : null }, x)))),
+          h('tbody', {}, gente.map((g) => h('tr', {},
+            h('td', {}, h('a', { href: '#inquilino/' + g.inq.id }, g.inq.nombre), g.inq.activo ? null : h('span', { class: 'muted small' }, ' · ya no renta')),
+            h('td', { class: 'muted' }, nombreProp(g.inq.propiedad_id ?? null)),
+            h('td', { class: 'num' }, `${g.aTiempo} de ${g.meses}`),
+            h('td', { class: 'num' }, g.tarde ? h('span', { class: 'pill ' + (g.tarde >= 3 ? 'urgente' : 'en_proceso') }, String(g.tarde)) : '—'),
+            h('td', { class: 'num' }, g.diasTarde.length ? `${prom(g.diasTarde)} ${prom(g.diasTarde) === 1 ? 'día' : 'días'}` : '—'),
+            h('td', { class: 'num' }, g.cargos ? dinero0(g.cargos) : '—'),
+            h('td', { class: 'num', style: g.debe ? 'color:var(--bad);font-weight:600' : '' }, g.debe ? dinero0(g.debe) : '—'))))))
+          : h('p', { class: 'muted', style: 'padding:0 16px 16px;margin:0' }, 'Todavía no hay meses de renta en este periodo.')),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'No incluye depósitos (no son ganancia mientras los tengas en garantía) ni depreciación. Para impuestos usa Dinero › Impuestos.')));
   }
 
   init().catch(fallo);
