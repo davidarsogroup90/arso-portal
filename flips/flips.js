@@ -560,24 +560,20 @@
       } catch (err) { console.error(err); e.target.disabled = false; alert('No se pudo borrar.'); }
     } }, 'Borrar esta casa');
     const PESTANAS = [
-      ['resumen', 'Resumen'], ['obra', `Obra y contratistas${trabajos.length ? ` (${trabajos.length})` : ''}`],
+      ['resumen', 'Resumen'],
       ['gastos', `Gastos${gastos.length ? ` (${gastos.length})` : ''}`], ['comps', `Comps${comps.length ? ` (${comps.length})` : ''}`],
-      ['pendientes', `Pendientes${pendientes.length ? ` (${pendientes.filter((x) => x.hecho).length}/${pendientes.length})` : ''}`],
-      ['fotos', `Fotos y documentos${archivos.length ? ` (${archivos.length})` : ''}`], ['socios', `Socios${socios.length ? ` (${socios.length})` : ''}`]];
+      ['fotos', `Fotos y documentos${archivos.length ? ` (${archivos.length})` : ''}`]];
     if (!PESTANAS.some((x) => x[0] === pes)) pes = 'resumen';
     const nav = h('nav', { class: 'flip-tabs no-print', 'aria-label': 'Partes de la casa' }, PESTANAS.map(([k, t]) => h('a', { href: `#flip/${f.id}/${k}`, 'aria-current': pes === k ? 'page' : null }, t)));
-    const faltaSql = st.faltaSql2 ? aviso('Para usar contratistas, comps, pendientes y socios, corre el archivo supabase/flips2.sql en Supabase (ver GUIA.md).', true) : null;
+    const faltaSql = st.faltaSql2 ? aviso('Para usar comps, corre el archivo supabase/flips2.sql en Supabase (ver GUIA.md).', true) : null;
     const contenido = {
       resumen: () => [resumen, secRes, secRenta(ctx), secCostosReales(ctx, CR),
         h('section', { class: 'card stack' }, h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Análisis del trato'),
           bAnalisis), calc.nodo),
         secCV, h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Notas'), notas, h('div', {}, bNotas)), h('div', { class: 'no-print' }, borrarCasa)],
-      obra: () => [secPres, secObra(ctx)],
-      gastos: () => [gastosPorCategoria(f, gastos, partidas), secGastos],
+      gastos: () => [secPres, gastosPorCategoria(f, gastos, partidas), secGastos],
       comps: () => [secComps(ctx)],
-      pendientes: () => [secPendientes(ctx)],
       fotos: () => [secArch],
-      socios: () => [secSocios(ctx)],
     }[pes]();
     pinta(pagina('propiedades',
       h('a', { href: '#propiedades', class: 'no-print' }, '‹ Propiedades'),
@@ -899,7 +895,7 @@
             c.activo ? null : h('span', { class: 'pill nuevo' }, 'Ya no trabaja conmigo'))),
         h('div', { class: 'row between small', style: 'flex-wrap:wrap;gap:8px' },
           h('span', {}, `Pagado en ${anio}: `, h('strong', { class: 'num' }, dinero2(pagado)), pagado >= minimo ? h('span', { class: 'pill en_proceso', style: 'margin-left:8px' }, 'Necesita 1099') : null),
-          cur.length ? h('span', { class: 'muted' }, 'Trabajando en: ', cur.map((t, i) => [i ? ', ' : '', h('a', { href: `#flip/${t.flip_id}/obra` }, (flips.find((x) => x.id === t.flip_id)?.direccion || 'casa') + ' (' + t.categoria + ')')])) : null),
+          cur.length ? h('span', { class: 'muted' }, 'Trabajando en: ', cur.map((t, i) => [i ? ', ' : '', h('a', { href: `#flip/${t.flip_id}/gastos` }, (flips.find((x) => x.id === t.flip_id)?.direccion || 'casa') + ' (' + t.categoria + ')')])) : null),
         c.notas ? h('div', { class: 'small' }, c.notas) : null,
         h('div', {}, h('button', { class: 'link small', type: 'button', onclick: () => rc(caja, form(c, ver)) }, 'Cambiar datos')));
       ver(); return caja;
