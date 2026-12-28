@@ -52,3 +52,14 @@ tr.est-off td:not(:first-child) { opacity: .45; }
   body { background: #fff; }
   .card { box-shadow: none; break-inside: avoid; }
 }
+
+/* Propiedades */
+.chips .chip.normal { min-height: 40px; display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
+.chips .chip[aria-current=page] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.props-tabla td { vertical-align: top; }
+.props-tabla td:first-child { min-width: 240px; }
+.cat-fila { display: grid; grid-template-columns: minmax(140px, 1.2fr) minmax(80px, 2fr) 110px; gap: 12px; align-items: center; }
+@media (max-width: 560px) { .cat-fila { grid-template-columns: 1fr 100px; } .cat-fila .barra-prog { grid-column: 1 / -1; grid-row: 2; } }
+
+.props-cards { display: none; }
+@media (max-width: 760px) { .props-tablacard { display: none; } .props-cards { display: flex; } }
