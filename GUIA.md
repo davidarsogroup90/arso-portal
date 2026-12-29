@@ -119,6 +119,8 @@ Para no tener que entrar seguido: usa siempre el mismo navegador (Safari o Chrom
 Te llega un correo a tu Gmail cuando un inquilino manda un mensaje o un reporte. Los urgentes llegan con 🚨 en el asunto.
 Si un inquilino manda varios mensajes seguidos, solo te avisa del primero cada 10 minutos.
 
+Para que al inquilino también le llegue un correo cuando tú le escribes en el portal, corre `supabase/mensajes_correo.sql` en el SQL Editor (después de `avisos.sql`).
+
 1. Crea una cuenta gratis en **resend.com** con el **mismo Gmail** donde quieres recibir los avisos. El plan gratis solo envía al correo de la cuenta, y eso es justo lo que necesitamos.
 2. En Resend ve a **API Keys › Create API Key**. Nombre: `Portal Arso`. Permiso: **Sending access**. Copia la clave, que empieza con `re_`. Esta clave es secreta: no la compartas.
 3. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/avisos.sql` y toca **Run**.
@@ -182,13 +184,14 @@ Plantillas de contrato que tú editas, y contratos que el inquilino firma en el 
 
 1. En Supabase abre **SQL Editor**, pega todo el archivo `supabase/contratos.sql` y toca **Run**. Necesita que antes hayas corrido `propiedades.sql`.
 2. En el panel toca **Contratos** › **Cargar plantilla desde archivo** y elige tu archivo de plantilla (.txt). También puedes tocar **Nueva plantilla** y pegar el texto.
-3. En la plantilla revisa los **Datos fijos** (arrendador, dirección, teléfono, correo para avisos de salida, cargos) y toca **Guardar plantilla**.
+3. La plantilla se ve como el contrato. En **Llenar datos** escribe en las casillas lo que es igual para todos (arrendador, dirección, teléfono, cargos). Las etiquetas azules se llenan solas con cada inquilino. Para cambiar el texto toca **Cambiar el texto** y luego el párrafo; para agregar una casilla, toca el lugar y elígela en **Insertar una casilla**. Al final toca **Guardar plantilla**.
    - Para tener un contrato distinto por propiedad: toca **Hacer una copia**, cambia **Se usa para** a esa propiedad y edita el texto.
 4. Para hacer un contrato toca **Contratos › + Nuevo contrato**. También puedes abrir al inquilino y tocar **Crear contrato**.
    - En **Inquilinos del contrato** busca y toca **+ Agregar** en cada inquilino que firma. Pueden ser uno o varios, hasta 10.
    - Elige la plantilla. Los datos vienen llenos con los del primer inquilino, y el nombre lleva a todos ("Juan Ruiz and Mia Ruiz").
-   - Revisa y toca **Crear borrador**.
-5. Revisa el texto (lo puedes cambiar todo). Mientras sea borrador puedes agregar o quitar inquilinos. Escribe tu nombre como arrendador y toca **Enviar … para firmar**.
+   - Llena el contrato ahí mismo: **amarillo** es lo que falta, **verde** lo que ya está. **Ir al siguiente que falta** te lleva a cada casilla. Si un dato sale varias veces, se cambia en todas.
+   - Toca **Guardar y continuar**.
+5. Revisa el contrato: las casillas se pueden seguir cambiando mientras sea borrador. Si regresas a borrador un contrato ya enviado, los datos quedan como texto y se cambian con **Cambiar el texto**. Mientras sea borrador puedes agregar o quitar inquilinos. Escribe tu nombre como arrendador y toca **Enviar … para firmar**.
 6. **Cada inquilino recibe su propio correo** con el botón **Leer y firmar**. Cada uno entra a su portal, escribe su nombre, firma con el dedo y acepta.
    - Si uno no lo recibió, abre el contrato y toca **Reenviar correo** junto a su nombre.
 7. Te llega un correo cada vez que alguien firma ("1 de 2"). En el contrato ves quién ya firmó y quién falta.

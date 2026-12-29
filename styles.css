@@ -101,7 +101,44 @@ img.foto-rep { max-width: 100%; border-radius: 10px; display: block; }
 .firma-img { display: block; max-width: 100%; height: 80px; object-fit: contain; object-position: left; margin: 4px 0; }
 .firma-nombre { font-weight: 600; font-size: 16px; }
 .firma-pad { display: block; width: 100%; height: 180px; background: #fff; border: 2px dashed #B9B5AA; border-radius: 12px; touch-action: none; cursor: crosshair; margin-top: 6px; }
-.texto-contrato { min-height: 480px; font-size: 14px; line-height: 1.5; font-family: ui-monospace, Menlo, Consolas, monospace; }
+/* Editor: el contrato como documento, con casillas para llenar */
+.barra-doc { position: sticky; top: 118px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: 0 4px 14px rgba(28, 36, 48, .08); }
+.barra-doc [hidden] { display: none; }
+.barra-doc .btn { margin-left: auto; }
+.barra-doc select { width: auto; min-width: 240px; margin-left: auto; min-height: 40px; padding: 6px 10px; }
+.modos { display: inline-flex; background: var(--line2); border-radius: 10px; padding: 3px; }
+.modos button { border: 0; background: none; border-radius: 8px; min-height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.modos button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(28, 36, 48, .18); }
+.estado-doc { font-weight: 600; font-size: 14px; }
+.estado-doc.faltan { color: var(--warn-ink); }
+.estado-doc.listo { color: var(--verde-ink); }
+.doc.hoja { padding: 32px clamp(18px, 5vw, 56px); }
+.texto-doc { white-space: pre-wrap; }
+.doc.hoja p.texto-doc { line-height: 2.1; }
+.doc .casilla { display: inline-block; width: auto; max-width: 100%; min-height: 0; padding: 2px 8px; margin: 0 1px; line-height: 1.5; font-size: 16px; font-weight: 600; color: var(--verde-ink); background: var(--verde-bg); border: 1.5px solid #9CC7A3; border-radius: 7px; }
+.doc .casilla.falta { background: #FFF3C4; border-color: #E0A92E; color: var(--ink); }
+.doc .casilla.opcional { background: #fff; border-style: dashed; border-color: #B9B5AA; color: var(--ink); }
+.doc .casilla::placeholder { color: #6B5518; font-weight: 500; opacity: 1; }
+.doc .casilla.opcional::placeholder { color: var(--muted); }
+.doc textarea.casilla { display: block; width: 100%; }
+.dato-auto, .dato-ficha { display: inline-block; line-height: 1.5; padding: 1px 9px; margin: 0 1px; border-radius: 7px; background: #E3ECF8; color: #1F4B82; font-weight: 600; font-size: 14px; }
+.dato-ficha { user-select: all; }
+.bloque { position: relative; border-radius: 10px; margin: 0 -10px; padding: 2px 10px; }
+.bloque:hover, .bloque:focus-within { background: #FAF9F6; }
+.parrafo { white-space: pre-wrap; padding: 6px 8px; margin: 0 -8px; border: 1px solid transparent; border-radius: 8px; line-height: 1.75; min-height: 40px; cursor: text; }
+.parrafo:hover { border-color: #CFCCC3; }
+.parrafo:focus { background: #fff; border-color: var(--verde); outline: 2px solid #BFDDC4; }
+.parrafo:empty::before { content: attr(data-vacio); color: var(--muted); }
+.parrafo.es-titulo { font-size: 17px; font-weight: 600; margin-top: 12px; }
+/* Flotan sobre el texto: si ocuparan lugar, la página se movería al tocar otro botón. */
+.bloque-acciones { display: none; position: absolute; top: 100%; left: 0; z-index: 4; gap: 6px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 14px rgba(28, 36, 48, .14); }
+.bloque:focus-within .bloque-acciones { display: flex; }
+.bloque-acciones button { border: 1px solid #CFCCC3; background: #fff; border-radius: 8px; min-height: 36px; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.bloque-acciones .quitar { color: var(--bad); }
+@media (max-width: 640px) {
+  .barra-doc .btn, .barra-doc select { margin-left: 0; width: 100%; }
+  .modos { width: 100%; } .modos button { flex: 1; }
+}
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border: 1px solid #CFCCC3; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 13px; cursor: pointer; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .chip:hover { background: var(--verde-bg); }
@@ -236,6 +273,7 @@ label.ocupado { opacity: .6; pointer-events: none; }
 @media (min-width: 861px) { .menu-panel { display: none !important; } }
 @media (max-width: 860px) {
   .barra-admin { position: static; }
+  .barra-doc { top: 0; }
   .barra-admin .top.oscuro { padding: 10px 16px; }
   .tabs.grupos, .acciones-admin { display: none !important; }
   .boton-menu { display: inline-flex; }

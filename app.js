@@ -3532,8 +3532,6 @@
     if (!v) return k === 'ocupantes' || k === 'terminos_especiales' ? 'None' : 'N/A';
     return v;
   }
-  const llenar = (texto, v) => texto.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k) => (k in v ? v[k] : m));
-  const sinLlenar = (texto) => [...new Set((texto.match(/\{\{\s*[a-z_]+\s*\}\}/g) || []).map((x) => x.replace(/[{}\s]/g, '')))];
   async function huellaDe(texto) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
     return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -3648,6 +3646,189 @@
     pinta(h('div', { class: 'wrap' }, encabezadoVolver(t('contrato')), h('main', { class: 'stack' }, cuerpo)));
   }
 
+  // ---------- Editor del contrato: el documento con casillas para llenar ----------
+  // En la plantilla un campo es {{renta}}. En un borrador guarda también su valor: {{renta=1500}}
+  // (codificado con encodeURIComponent). Al enviarlo se cambia por el texto final.
+  const RE_CAMPO = /\{\{\s*([a-z_]+)\s*(?:=([^{}]*))?\}\}/g;
+  const OPCIONALES = ['unidad', 'prorrateo', 'cargo_mascota', 'ocupantes', 'terminos_especiales'];
+  const tipoCampo = (k) => (CAMPOS.find((c) => c[0] === k) || [k, k, 'texto'])[2];
+  const esConocido = (k) => CAMPOS.some((c) => c[0] === k);
+  const conValores = (texto, v) => texto.replace(RE_CAMPO, (m, k) => (String(v[k] ?? '').trim() ? `{{${k}=${encodeURIComponent(String(v[k]))}}}` : `{{${k}}}`));
+  function abrirCampos(texto) {
+    const valores = {};
+    const limpio = texto.replace(RE_CAMPO, (m, k, x) => {
+      if (x != null) { try { valores[k] = decodeURIComponent(x); } catch { valores[k] = x; } }
+      return `{{${k}}}`;
+    });
+    return { texto: limpio, valores };
+  }
+  const textoFinal = (texto, v) => texto.replace(RE_CAMPO, (m, k) => {
+    if (esConocido(k)) return valorParaContrato(k, tipoCampo(k), v[k]);
+    return String(v[k] ?? '').trim() || `{{${k}}}`;
+  });
+  function partirContrato(texto) {
+    const bloques = []; let p = null;
+    for (const linea of texto.split(/\r?\n/)) {
+      if (/^#\s+/.test(linea)) { p = null; bloques.push({ titulo: true, texto: linea.replace(/^#\s+/, '') }); continue; }
+      if (!linea.trim()) { p = null; continue; }
+      if (p) p.texto += '\n' + linea; else { p = { titulo: false, texto: linea }; bloques.push(p); }
+    }
+    return bloques;
+  }
+
+  // plantilla: solo se llenan los datos fijos; los de cada inquilino se ven como etiqueta.
+  function editorContrato(textoInicial, valoresIniciales, { plantilla = false } = {}) {
+    let bloques = partirContrato(textoInicial);
+    const valores = { ...valoresIniciales };
+    let casillas = [];      // { k, el } en el orden del documento
+    let ultimaClave = null; // para "Siguiente dato"
+    let cursor = null;      // dónde insertar un dato al cambiar el texto
+    const hoja = h('article', { class: 'doc hoja' });
+    const estado = h('div', { class: 'estado-doc', role: 'status' });
+    const siguiente = h('button', { type: 'button', class: 'btn chico', onclick: () => irSiguiente() }, 'Siguiente dato ›');
+    const bLlenar = h('button', { type: 'button', onclick: () => cambiarModo('llenar') }, 'Llenar datos');
+    const bTexto = h('button', { type: 'button', onclick: () => cambiarModo('texto') }, 'Cambiar el texto');
+    const insertar = h('select', { 'aria-label': 'Insertar un dato donde está el cursor' }, h('option', { value: '' }, '+ Insertar una casilla…'),
+      CAMPOS.map(([k, etq]) => h('option', { value: k }, etq)));
+    const ayuda = h('p', { class: 'muted small', style: 'margin:0' });
+    const barra = h('div', { class: 'barra-doc no-print' },
+      h('div', { class: 'modos', role: 'group', 'aria-label': 'Qué quieres hacer' }, bLlenar, bTexto), estado, siguiente, insertar);
+    let modo = null;
+
+    const lleno = (k) => !!String(valores[k] ?? '').trim();
+    const texto = () => bloques.filter((b) => b.texto.trim()).map((b) => (b.titulo ? '# ' + b.texto.trim().replace(/\n+/g, ' ') : b.texto.trim())).join('\n\n');
+    const claves = () => [...new Set([...texto().matchAll(RE_CAMPO)].map((m) => m[1]))];
+    const faltan = () => claves().filter((k) => !lleno(k) && !OPCIONALES.includes(k) && (!plantilla || FIJOS.includes(k)));
+
+    function ajustarCasilla({ k, el }) {
+      const vacio = !lleno(k), opcional_ = OPCIONALES.includes(k);
+      el.classList.toggle('falta', vacio && !opcional_); el.classList.toggle('opcional', vacio && opcional_);
+      if (el.tagName === 'INPUT' && el.type === 'text') el.size = Math.min(60, Math.max(3, (el.value || el.placeholder).length));
+    }
+    function pintarEstado() {
+      if (modo === 'texto') return;
+      const hay = casillas.length, n = faltan().length;
+      estado.className = 'estado-doc ' + (n ? 'faltan' : 'listo');
+      estado.textContent = !hay ? 'No hay casillas para llenar' : n ? `Falta${n === 1 ? '' : 'n'} ${n} ${n === 1 ? 'dato' : 'datos'}` : '✓ Todos los datos están llenos';
+      siguiente.textContent = n ? 'Ir al siguiente que falta ›' : 'Revisar datos ›';
+      siguiente.hidden = !hay;
+    }
+    function irSiguiente() {
+      const primeras = casillas.filter((c, i) => casillas.findIndex((x) => x.k === c.k) === i);
+      const pend = faltan();
+      const actual = primeras.findIndex((c) => c.k === ultimaClave);
+      const orden = [...primeras.slice(actual + 1), ...primeras.slice(0, actual + 1)];
+      const c = pend.length ? orden.find((x) => pend.includes(x.k)) : orden[0];
+      if (!c) return;
+      ultimaClave = c.k;
+      c.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.el.focus({ preventScroll: true });
+    }
+    function casilla(k) {
+      const etq = etiquetaCampo(k), tipo = tipoCampo(k);
+      if (plantilla && !FIJOS.includes(k)) return h('span', { class: 'dato-auto', title: 'Se llena con los datos de cada inquilino' }, etq);
+      const base = { class: 'casilla', 'aria-label': etq, title: etq, 'data-campo': k, value: String(valores[k] ?? ''),
+        oninput: (e) => {
+          valores[k] = e.target.value;
+          for (const c of casillas) if (c.k === k) { if (c.el !== e.target) c.el.value = e.target.value; ajustarCasilla(c); }
+          pintarEstado();
+        },
+        onfocus: () => { ultimaClave = k; },
+        onkeydown: (e) => { if (e.key === 'Enter' && tipo !== 'largo') { e.preventDefault(); irSiguiente(); } } };
+      const ph = etq + (OPCIONALES.includes(k) ? ' (opcional)' : '');
+      const el = tipo === 'largo' ? h('textarea', { ...base, placeholder: ph, rows: '3' })
+        : h('input', { type: tipo === 'fecha' ? 'date' : 'text', placeholder: ph, autocomplete: 'off', inputmode: tipo === 'dinero' ? 'decimal' : null, ...base });
+      const c = { k, el }; casillas.push(c); ajustarCasilla(c);
+      return el;
+    }
+    // Parte un texto en letras y casillas.
+    function piezas(txt, hacerCampo) {
+      const out = []; let i = 0;
+      for (const m of txt.matchAll(RE_CAMPO)) { out.push(txt.slice(i, m.index), hacerCampo(m[1])); i = m.index + m[0].length; }
+      out.push(txt.slice(i));
+      return out.filter((x) => x !== '');
+    }
+
+    // ---- Cambiar el texto: cada párrafo se edita en su lugar ----
+    const ficha = (k) => h('span', { class: 'dato-ficha', contenteditable: 'false', 'data-campo': k }, etiquetaCampo(k));
+    function leerParrafo(el) {
+      let s = '';
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3) s += n.data;
+        else if (n.nodeName === 'BR') s += '\n';
+        else if (n.dataset && n.dataset.campo) s += `{{${n.dataset.campo}}}`;
+        else if (n.nodeType === 1) s += (/^(DIV|P)$/.test(n.nodeName) && s && !s.endsWith('\n') ? '\n' : '') + leerParrafo(n);
+      }
+      return s.replace(/\u00a0/g, ' ');
+    }
+    function parrafoEditable(b) {
+      const el = h('div', { class: 'parrafo' + (b.titulo ? ' es-titulo' : ''), contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': b.titulo ? 'Título' : 'Párrafo',
+        'data-vacio': b.titulo ? 'Escribe un título' : 'Escribe aquí', spellcheck: 'false',
+        oninput: () => { b.texto = leerParrafo(el); if (!b.texto.trim() && !el.querySelector('[data-campo]')) el.replaceChildren(); },
+        onbeforeinput: (e) => { // Solo texto: sin negritas ni estilos que no se guardan.
+          if (e.inputType.startsWith('format')) e.preventDefault();
+          else if (e.inputType === 'insertParagraph') { e.preventDefault(); if (!b.titulo) document.execCommand('insertLineBreak'); }
+        },
+        ondrop: (e) => e.preventDefault(),
+        onpaste: (e) => {
+          e.preventDefault();
+          const pegado = (e.clipboardData.getData('text/plain') || '').replace(/\r\n?/g, '\n');
+          const s = getSelection(); if (!s.rangeCount) return;
+          const r = s.getRangeAt(0); r.deleteContents();
+          const nodo = document.createTextNode(pegado); r.insertNode(nodo); r.setStartAfter(nodo); r.collapse(true); s.removeAllRanges(); s.addRange(r);
+          b.texto = leerParrafo(el);
+          if (/\n\s*\n|^#\s|\{\{/m.test(pegado)) { bloques = bloques.flatMap((x) => (x === b ? partirContrato((x.titulo ? '# ' : '') + x.texto) : [x])); pintar(); }
+        } }, piezas(b.texto, ficha));
+      return el;
+    }
+    const agregarTras = (b, titulo) => { const nuevo = { titulo, texto: '' }; bloques.splice(b ? bloques.indexOf(b) + 1 : bloques.length, 0, nuevo); pintar(); nuevo.el?.focus(); };
+    function bloqueEditable(b) {
+      b.el = parrafoEditable(b);
+      return h('div', { class: 'bloque' }, b.el, h('div', { class: 'bloque-acciones' },
+        h('button', { type: 'button', onclick: () => agregarTras(b, false) }, '+ Párrafo'),
+        h('button', { type: 'button', onclick: () => agregarTras(b, true) }, '+ Título'),
+        h('button', { type: 'button', class: 'quitar', onclick: () => { if (b.texto.trim() && !confirm('¿Borrar esta parte del contrato?')) return; bloques = bloques.filter((x) => x !== b); pintar(); } }, 'Borrar')));
+    }
+    // Recuerda el cursor: al abrir la lista de casillas se pierde el foco.
+    const recordar = () => { const s = getSelection(); if (s.rangeCount && hoja.contains(s.anchorNode)) cursor = s.getRangeAt(0).cloneRange(); };
+    hoja.addEventListener('keyup', recordar); hoja.addEventListener('mouseup', recordar); hoja.addEventListener('focusout', recordar);
+    insertar.addEventListener('change', () => {
+      const k = insertar.value; insertar.value = ''; if (!k) return;
+      const inicio = cursor && (cursor.startContainer.nodeType === 1 ? cursor.startContainer : cursor.startContainer.parentElement);
+      const el = inicio && hoja.contains(inicio) && inicio.closest('.parrafo');
+      const b = el && bloques.find((x) => x.el === el);
+      if (!b) { ayuda.textContent = 'Primero toca el lugar del texto donde va la casilla, y luego elígela en la lista.'; ayuda.className = 'small urg'; return; }
+      const f = ficha(k); cursor.deleteContents(); cursor.insertNode(f); b.texto = leerParrafo(el);
+      const r = document.createRange(); r.setStartAfter(f); r.collapse(true); cursor = r;
+      el.focus(); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+
+    function pintar() {
+      casillas = []; cursor = null;
+      const llenando = modo === 'llenar';
+      bLlenar.setAttribute('aria-pressed', String(llenando)); bTexto.setAttribute('aria-pressed', String(!llenando));
+      estado.hidden = !llenando; siguiente.hidden = !llenando; insertar.hidden = llenando;
+      hoja.classList.toggle('editando', !llenando);
+      ayuda.className = 'muted small';
+      ayuda.textContent = !llenando ? 'Toca cualquier párrafo para cambiarlo. Las etiquetas azules son las casillas que se llenan: para agregar una, toca el lugar en el texto y elígela en la lista.'
+        : plantilla ? 'Llena las casillas con los datos que son iguales para todos. Las etiquetas azules se llenan solas con los datos de cada inquilino.'
+        : 'Amarillo: falta llenar. Verde: ya está lleno, y lo puedes cambiar. Si un dato sale varias veces, se cambia en todas.';
+      if (llenando) hoja.replaceChildren(...bloques.map((b) => h(b.titulo ? 'h2' : 'p', { class: 'texto-doc' }, piezas(b.texto, casilla))));
+      else {
+        hoja.replaceChildren(...bloques.map(bloqueEditable));
+        if (!bloques.length) hoja.append(h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('button', { type: 'button', class: 'btn chico', onclick: () => agregarTras(null, false) }, 'Escribir o pegar el contrato')));
+      }
+      pintarEstado();
+    }
+    function cambiarModo(m) { if (m === modo) return; bloques = partirContrato(texto()); modo = m; pintar(); }
+    cambiarModo([...textoInicial.matchAll(RE_CAMPO)].length ? 'llenar' : 'texto');
+
+    return {
+      nodo: h('div', { class: 'stack', style: 'gap:10px' }, barra, ayuda, hoja),
+      texto, valores: () => ({ ...valores }), faltan, final: () => textoFinal(texto(), valores), borrador: () => conValores(texto(), valores),
+      poner: (nuevos) => { Object.assign(valores, nuevos); for (const c of casillas) if (c.k in nuevos) { c.el.value = String(valores[c.k] ?? ''); ajustarCasilla(c); } pintarEstado(); },
+    };
+  }
+
   // ---------- Arso Group: contratos y plantillas ----------
   function leerArchivoPlantilla(texto, nombreArchivo) {
     const datos = { nombre: nombreArchivo.replace(/\.[^.]+$/, '').slice(0, 200) || 'Plantilla', valores: {}, texto };
@@ -3715,15 +3896,15 @@
     const nombre = h('input', { type: 'text', required: true, maxlength: '200', value: p?.nombre || '' });
     const prop = h('select', {}, h('option', { value: '' }, 'Todas las propiedades'),
       props.map((x) => h('option', { value: String(x.id), selected: p?.propiedad_id === x.id }, x.nombre)));
-    const fijos = Object.fromEntries(FIJOS.map((k) => [k, h('input', { type: 'text', value: p?.valores?.[k] ?? '' })]));
-    const texto = h('textarea', { class: 'texto-contrato', required: true, value: p?.texto || '', spellcheck: 'false' });
-    const insertar = (k) => { texto.focus(); texto.setRangeText(`{{${k}}}`, texto.selectionStart, texto.selectionEnd, 'end'); };
+    const editor = editorContrato(p?.texto || '', p?.valores || {}, { plantilla: true });
     const msg = h('div');
     const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar plantilla');
-    const datos = () => ({ nombre: nombre.value.trim(), propiedad_id: prop.value ? +prop.value : null, texto: texto.value,
-      valores: Object.fromEntries(FIJOS.map((k) => [k, fijos[k].value.trim()])), actualizado: new Date().toISOString() });
+    const datos = () => ({ nombre: nombre.value.trim(), propiedad_id: prop.value ? +prop.value : null, texto: editor.texto(),
+      valores: Object.fromEntries(FIJOS.map((k) => [k, String(editor.valores()[k] ?? '').trim()])), actualizado: new Date().toISOString() });
     const form = h('form', { class: 'stack', onsubmit: async (e) => {
-      e.preventDefault(); msg.replaceChildren(); boton.disabled = true;
+      e.preventDefault(); msg.replaceChildren();
+      if (!editor.texto()) { msg.append(aviso('Escribe o pega el texto del contrato.', true)); return; }
+      boton.disabled = true;
       try {
         if (nueva) { const fila = await q(sb.from('plantillas').insert(datos()).select('id').single()); location.hash = '#plantilla/' + fila.id; return; }
         await q(sb.from('plantillas').update(datos()).eq('id', p.id)); msg.append(aviso('Guardada.'));
@@ -3733,13 +3914,7 @@
       h('section', { class: 'card stack' },
         h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(240px,1fr))' },
           h('label', { class: 'campo' }, 'Nombre de la plantilla', nombre), h('label', { class: 'campo' }, 'Se usa para', prop))),
-      h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Datos fijos'),
-        h('p', { class: 'muted small', style: 'margin:0' }, 'Se ponen solos en cada contrato. Los puedes cambiar al crear cada contrato.'),
-        h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' }, FIJOS.map((k) => h('label', { class: 'campo' }, etiquetaCampo(k), fijos[k])))),
-      h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Texto del contrato'),
-        h('p', { class: 'muted small', style: 'margin:0' }, 'Una línea que empieza con "# " es un título. Deja una línea vacía entre párrafos. Toca un campo para ponerlo donde está el cursor; se llena solo con los datos de cada inquilino.'),
-        h('div', { class: 'chips' }, CAMPOS.map(([k, etq]) => h('button', { type: 'button', class: 'chip', title: etq, onclick: () => insertar(k) }, `{{${k}}}`))),
-        texto),
+      editor.nodo,
       h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, boton,
         nueva ? null : h('button', { class: 'btn claro', type: 'button', style: 'width:auto', onclick: async (e) => {
           e.target.disabled = true;
@@ -3781,8 +3956,8 @@
     const buscar = h('input', { type: 'search', placeholder: 'Busca por nombre o propiedad', 'aria-label': 'Buscar inquilino' });
     const opciones = h('div', { class: 'elegir-inq' });
     const sel = h('select', {}, plantillas.map((p) => h('option', { value: String(p.id) }, p.nombre)));
-    const campos = Object.fromEntries(CAMPOS.map(([k, , tipo]) => [k, tipo === 'largo' ? h('textarea', { style: 'min-height:80px' })
-      : h('input', { type: tipo === 'fecha' ? 'date' : 'text', placeholder: tipo === 'dinero' ? 'Ej.: 1500' : '' })]));
+    const lugar = h('div');
+    let editor = null;
     const unirNombres = (xs) => xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
     const plantillaActual = () => plantillas.find((p) => String(p.id) === sel.value);
     let primeroPrevio = null;
@@ -3791,9 +3966,8 @@
       const delInq = p0 ? { propiedad: nombreProp(p0), unidad: p0.unidad || '', renta: p0.renta, dia_pago: p0.dia_pago, inicio: p0.contrato_inicio || '', fin: p0.contrato_fin || '' } : {};
       const v = { fecha_hoy: hoyISO(), ocupantes: '', terminos_especiales: '', prorrateo: '', ...delInq, ...(plantillaActual()?.valores || {}) };
       v.inquilino = unirNombres(elegidos.map((i) => i.nombre));
-      for (const [k] of CAMPOS) {
-        if (todo || k === 'inquilino' || (p0 !== primeroPrevio && k in delInq)) campos[k].value = v[k] ?? '';
-      }
+      if (todo || !editor) { editor = editorContrato(plantillaActual()?.texto || '', v); lugar.replaceChildren(editor.nodo); }
+      else editor.poner(Object.fromEntries(Object.entries(v).filter(([k]) => k === 'inquilino' || (p0 !== primeroPrevio && k in delInq))));
       primeroPrevio = p0;
     };
     const sugerir = () => {
@@ -3816,20 +3990,19 @@
         h('button', { class: 'btn chico claro', type: 'button', style: 'width:auto', onclick: () => { if (elegidos.length >= 10) return; elegidos = [...elegidos, i]; buscar.value = ''; cambio(); } }, '+ Agregar')))
         : [h('p', { class: 'muted small', style: 'margin:0' }, txt ? 'No hay inquilinos con ese nombre.' : 'Ya agregaste a todos.')]));
     }
-    function cambio() { if (elegidos.length && elegidos[0] !== primeroPrevio) sugerir(); pintarElegidos(); prellenar(false); }
+    function cambio() { const antes = sel.value; if (elegidos.length && elegidos[0] !== primeroPrevio) sugerir(); pintarElegidos(); prellenar(sel.value !== antes); }
     buscar.addEventListener('input', pintarElegidos);
     sel.addEventListener('change', () => prellenar(true));
     if (base) sugerir();
     pintarElegidos(); prellenar(true);
 
     const msg = h('div');
-    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Crear borrador');
+    const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar y continuar');
     const form = h('form', { class: 'stack', onsubmit: async (e) => {
       e.preventDefault(); msg.replaceChildren();
       if (!elegidos.length) { msg.append(aviso('Agrega por lo menos un inquilino.', true)); return; }
       const pl = plantillaActual();
-      const valores = Object.fromEntries(CAMPOS.map(([k, , tipo]) => [k, valorParaContrato(k, tipo, campos[k].value)]));
-      const texto = llenar(pl.texto, valores);
+      const texto = editor.borrador();
       if (!texto.trim()) { msg.append(aviso('La plantilla no tiene texto.', true)); return; }
       const titulo = `${pl.nombre} · ${elegidos.map((i) => i.nombre).join(' y ')}`.slice(0, 200);
       boton.disabled = true;
@@ -3852,11 +4025,8 @@
         h('p', { class: 'muted small', style: 'margin:0' }, 'Agrega a todos los que firman (hasta 10). Cada uno recibe su propio correo y firma desde su portal. El contrato queda firmado cuando firman todos.'),
         listaElegidos,
         h('div', { class: 'stack', style: 'gap:8px;border-top:1px solid var(--line2);padding-top:12px' }, h('label', { class: 'campo' }, 'Agregar inquilino', buscar), opciones)),
-      h('section', { class: 'card stack' }, h('label', { class: 'campo' }, 'Plantilla', sel)),
-      h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Datos del contrato'),
-        h('p', { class: 'muted small', style: 'margin:0' }, 'Ya vienen llenos con los datos del primer inquilino y de la plantilla. Cambia lo que haga falta. Después podrás revisar y editar todo el texto antes de enviarlo.'),
-        h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))' },
-          CAMPOS.map(([k, etq, tipo]) => h('label', { class: 'campo', style: tipo === 'largo' ? 'grid-column:1/-1' : null }, etq, campos[k])))),
+      plantillas.length > 1 ? h('section', { class: 'card stack' }, h('label', { class: 'campo' }, 'Plantilla', sel)) : null,
+      lugar,
       h('div', {}, boton), msg);
     pinta(paginaAdmin(activa, volver, h('h1', {}, 'Nuevo contrato'), form));
   }
@@ -3903,11 +4073,11 @@
 
     if (c.estado === 'borrador') {
       const titulo = h('input', { type: 'text', maxlength: '200', value: c.titulo });
-      const texto = h('textarea', { class: 'texto-contrato', value: c.texto, spellcheck: 'false' });
+      const abierto = abrirCampos(c.texto);
+      const editor = editorContrato(abierto.texto, abierto.valores);
       const vista = h('div');
-      const faltan = sinLlenar(c.texto);
       const firmante = h('input', { type: 'text', maxlength: '200', autocomplete: 'name', placeholder: 'Ej.: David …' });
-      const guardar = async () => { await q(sb.from('contratos').update({ titulo: titulo.value.trim() || c.titulo, texto: texto.value }).eq('id', c.id)); };
+      const guardar = async () => { await q(sb.from('contratos').update({ titulo: titulo.value.trim() || c.titulo, texto: editor.borrador() }).eq('id', c.id)); };
       // Agregar o quitar inquilinos mientras es borrador.
       const enContrato = new Set(firmantes.map((f) => f.inquilino_id));
       const otro = h('select', { 'aria-label': 'Inquilino para agregar' }, h('option', { value: '' }, '— Elige un inquilino —'),
@@ -3931,29 +4101,30 @@
       const enviar = h('button', { class: 'btn', type: 'button', style: 'width:auto', onclick: async () => {
         msg.replaceChildren();
         if (firmante.value.trim().length < 2) { msg.append(aviso('Escribe tu nombre para firmar como arrendador.', true)); return; }
-        if (sinLlenar(texto.value).length && !confirm('El contrato todavía tiene campos sin llenar: ' + sinLlenar(texto.value).join(', ') + '. ¿Enviarlo así?')) return;
+        if (!editor.texto()) { msg.append(aviso('El contrato no tiene texto.', true)); return; }
+        const sinDato = editor.faltan();
+        if (sinDato.length && !confirm('Todavía faltan estos datos:\n\n' + sinDato.map((k) => '• ' + etiquetaCampo(k)).join('\n') + '\n\n¿Enviar el contrato así?')) return;
         if (!confirm(`¿Enviar el contrato para que lo firmen?\n\n${firmantes.map((f) => `• ${f.nombre} (${f.email})`).join('\n')}\n\nA cada uno le llegará su propio correo. Ya no podrás cambiar el texto, a menos que lo regreses a borrador.`)) return;
         enviar.disabled = true;
         try {
-          await q(sb.from('contratos').update({ titulo: titulo.value.trim() || c.titulo, texto: texto.value, estado: 'enviado', arrendador_firma: firmante.value.trim() }).eq('id', c.id));
+          await q(sb.from('contratos').update({ titulo: titulo.value.trim() || c.titulo, texto: editor.final(), estado: 'enviado', arrendador_firma: firmante.value.trim() }).eq('id', c.id));
           const resultado = await avisarInquilinos();
           await admContrato(id, vigente);
           document.querySelector('main')?.prepend(resultado);
         } catch (err) { console.error(err); enviar.disabled = false; msg.append(aviso('No se pudo enviar.', true), detalle(err)); }
       } }, firmantes.length > 1 ? `Enviar a los ${firmantes.length} para firmar` : `Enviar a ${quienes} para firmar`);
       pinta(paginaAdmin('contratos', ...cabeza,
-        faltan.length ? aviso('Faltan estos campos por llenar: ' + faltan.map((k) => `{{${k}}}`).join(', ') + '. Escribe el dato en su lugar.', true) : null,
         secInq,
+        editor.nodo,
         h('section', { class: 'card stack' },
           h('label', { class: 'campo' }, 'Título', titulo),
-          h('label', { class: 'campo' }, 'Texto del contrato (puedes cambiar lo que quieras)', texto),
           h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' },
             h('button', { class: 'btn chico', type: 'button', onclick: async (e) => {
               msg.replaceChildren(); e.target.disabled = true;
               try { await guardar(); msg.append(aviso('Guardado.')); } catch (err) { console.error(err); msg.append(aviso('No se pudo guardar.', true), detalle(err)); }
               e.target.disabled = false;
             } }, 'Guardar cambios'),
-            h('button', { class: 'btn chico claro', type: 'button', onclick: () => vista.replaceChildren(vista.childNodes.length ? '' : documento({ ...c, texto: texto.value }, firmantes)) }, 'Ver cómo queda'),
+            h('button', { class: 'btn chico claro', type: 'button', onclick: () => vista.replaceChildren(vista.childNodes.length ? '' : documento({ ...c, texto: editor.final() }, firmantes)) }, 'Ver cómo queda'),
             h('button', { class: 'btn chico claro', type: 'button', onclick: async (e) => {
               if (!confirm('¿Borrar este borrador?')) return; e.target.disabled = true;
               try { await q(sb.from('contratos').delete().eq('id', c.id)); location.hash = '#contratos'; }
