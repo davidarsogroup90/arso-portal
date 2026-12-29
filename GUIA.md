@@ -191,7 +191,7 @@ Plantillas de contrato que tú editas, y contratos que el inquilino firma en el 
    - Elige la plantilla. Los datos vienen llenos con los del primer inquilino, y el nombre lleva a todos ("Juan Ruiz and Mia Ruiz").
    - Llena el contrato ahí mismo: **amarillo** es lo que falta, **verde** lo que ya está. **Ir al siguiente que falta** te lleva a cada casilla. Si un dato sale varias veces, se cambia en todas.
    - Toca **Guardar y continuar**.
-5. Revisa el contrato: las casillas se pueden seguir cambiando mientras sea borrador. Si regresas a borrador un contrato ya enviado, los datos quedan como texto y se cambian con **Cambiar el texto**. Mientras sea borrador puedes agregar o quitar inquilinos. Escribe tu nombre como arrendador y toca **Enviar … para firmar**.
+5. Toca **Como lo recibe** para ver el contrato igual que el inquilino. Las casillas se pueden seguir cambiando mientras sea borrador. Si regresas a borrador un contrato ya enviado, los datos quedan como texto y se cambian con **Cambiar el texto**. Mientras sea borrador puedes agregar o quitar inquilinos. Escribe tu nombre como arrendador y toca **Enviar … para firmar**.
 6. **Cada inquilino recibe su propio correo** con el botón **Leer y firmar**. Cada uno entra a su portal, escribe su nombre, firma con el dedo y acepta.
    - Si uno no lo recibió, abre el contrato y toca **Reenviar correo** junto a su nombre.
 7. Te llega un correo cada vez que alguien firma ("1 de 2"). En el contrato ves quién ya firmó y quién falta.

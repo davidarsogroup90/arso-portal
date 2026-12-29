@@ -3538,21 +3538,54 @@
   }
   const fechaHoraAZ = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Phoenix', month: '2-digit', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' (Arizona time)';
 
-  // Dibuja el contrato: "# Título" es un encabezado; una línea vacía separa párrafos.
+  // ---- Diseño del contrato: el mismo para llenarlo, para el inquilino y para imprimir ----
+  // Solo cambia cómo se ve. El texto que se firma (y su huella) es c.texto, sin cambios.
+  const membrete = () => h('div', { class: 'membrete' }, h('img', { src: 'img/logo-horizontal.png', alt: C.empresa || 'Arso Group' }),
+    h('div', { class: 'membrete-datos' }, h('div', {}, C.telefono || ''), h('div', {}, 'arsotenant.com')));
+  const RE_DATO = /^([^:.;{}]{2,45}):(?:\s+(.*))?$/;   // "Monthly rent: $1,500.00"
+  // Parte un texto en letras y campos. Sin hacerCampo, el texto va tal cual.
+  function piezas(txt, hacerCampo) {
+    if (!hacerCampo) return [txt];
+    const out = []; let i = 0;
+    for (const m of txt.matchAll(RE_CAMPO)) { out.push(txt.slice(i, m.index), hacerCampo(m[1])); i = m.index + m[0].length; }
+    out.push(txt.slice(i));
+    return out.filter((x) => x !== '');
+  }
+  // "# Título" es un encabezado; dos o más renglones "Dato: valor" seguidos se ven como cuadros; "- " es una lista.
+  function cuerpoContrato(bloques, hacerCampo) {
+    const nodos = [];
+    bloques.forEach((b, n) => {
+      if (b.titulo) {
+        if (!n) { nodos.push(h('h1', { class: 'doc-titulo' }, piezas(b.texto, hacerCampo))); return; }
+        const m = b.texto.match(/^(\d+(?:\.\d+)*)[.)]?\s+(.+)$/s);
+        nodos.push(h('h2', {}, m ? [h('span', { class: 'num' }, m[1]), ' ', h('span', {}, piezas(m[2], hacerCampo))] : piezas(b.texto, hacerCampo)));
+        return;
+      }
+      const grupos = [];
+      for (const linea of b.texto.split('\n')) {
+        const tipo = RE_DATO.test(linea.trim()) ? 'dato' : /^\s*[-•*]\s+/.test(linea) ? 'lista' : 'texto';
+        const g = grupos[grupos.length - 1];
+        if (g && g.tipo === tipo) g.lineas.push(linea); else grupos.push({ tipo, lineas: [linea] });
+      }
+      for (const g of grupos) {
+        if (g.tipo === 'dato' && g.lineas.length > 1) {
+          nodos.push(h('div', { class: 'datos' }, g.lineas.map((l) => {
+            const [, etq, valor = ''] = l.trim().match(RE_DATO);
+            return h('div', { class: 'dato' + (valor.length > 70 || valor.includes('{{terminos_especiales}}') ? ' largo' : '') }, h('div', { class: 'dato-etq' }, etq), h('div', { class: 'dato-valor' }, piezas(valor, hacerCampo)));
+          })));
+        } else if (g.tipo === 'lista') nodos.push(h('ul', {}, g.lineas.map((l) => h('li', {}, piezas(l.replace(/^\s*[-•*]\s+/, ''), hacerCampo)))));
+        else nodos.push(h('p', {}, piezas(g.lineas.join('\n'), hacerCampo)));
+      }
+    });
+    return nodos;
+  }
   function documento(c, firmantes = []) {
-    const art = h('article', { class: 'doc' });
-    let parrafo = null;
-    for (const linea of c.texto.split(/\r?\n/)) {
-      if (/^#\s+/.test(linea)) { parrafo = null; art.append(h('h2', {}, linea.replace(/^#\s+/, ''))); continue; }
-      if (!linea.trim()) { parrafo = null; continue; }
-      if (!parrafo) { parrafo = h('p'); art.append(parrafo); } else parrafo.append(h('br'));
-      parrafo.append(linea);
-    }
+    const art = h('article', { class: 'doc hoja' }, membrete(), cuerpoContrato(partirContrato(c.texto)));
     if (c.estado !== 'borrador') {
       const firmas = h('div', { class: 'firmas' });
       firmas.append(h('div', { class: 'firma' }, h('div', { class: 'muted small' }, 'LANDLORD'),
         h('div', { class: 'firma-nombre' }, c.arrendador_firma || '—'),
-        h('div', { class: 'muted small' }, 'Signed electronically' + (c.enviado ? ' · ' + fechaHoraAZ(c.enviado) : ''))));
+        h('div', { class: 'muted small' }, (c.estado === 'vista' ? 'Signs when sent' : 'Signed electronically') + (c.enviado ? ' · ' + fechaHoraAZ(c.enviado) : ''))));
       const lista = firmantes.length ? firmantes.slice().sort((a, b) => a.orden - b.orden)
         : [{ ...c, firmado: c.estado === 'firmado' ? c.firmado : null }];
       lista.forEach((f, i) => firmas.append(f.firmado
@@ -3643,7 +3676,7 @@
         boton, msg);
       cuerpo.push(h('p', { class: 'muted', style: 'margin:0' }, `${t('enIngles')} ${t('leeAntes')}`), documento(c, firmantes), form);
     }
-    pinta(h('div', { class: 'wrap' }, encabezadoVolver(t('contrato')), h('main', { class: 'stack' }, cuerpo)));
+    pinta(h('div', { class: 'wrap hoja-ancha' }, encabezadoVolver(t('contrato')), h('main', { class: 'stack' }, cuerpo)));
   }
 
   // ---------- Editor del contrato: el documento con casillas para llenar ----------
@@ -3677,7 +3710,7 @@
   }
 
   // plantilla: solo se llenan los datos fijos; los de cada inquilino se ven como etiqueta.
-  function editorContrato(textoInicial, valoresIniciales, { plantilla = false } = {}) {
+  function editorContrato(textoInicial, valoresIniciales, { plantilla = false, vista = null } = {}) {
     let bloques = partirContrato(textoInicial);
     const valores = { ...valoresIniciales };
     let casillas = [];      // { k, el } en el orden del documento
@@ -3688,11 +3721,12 @@
     const siguiente = h('button', { type: 'button', class: 'btn chico', onclick: () => irSiguiente() }, 'Siguiente dato ›');
     const bLlenar = h('button', { type: 'button', onclick: () => cambiarModo('llenar') }, 'Llenar datos');
     const bTexto = h('button', { type: 'button', onclick: () => cambiarModo('texto') }, 'Cambiar el texto');
+    const bVer = vista ? h('button', { type: 'button', onclick: () => cambiarModo('ver') }, 'Como lo recibe') : null;
     const insertar = h('select', { 'aria-label': 'Insertar un dato donde está el cursor' }, h('option', { value: '' }, '+ Insertar una casilla…'),
       CAMPOS.map(([k, etq]) => h('option', { value: k }, etq)));
     const ayuda = h('p', { class: 'muted small', style: 'margin:0' });
     const barra = h('div', { class: 'barra-doc no-print' },
-      h('div', { class: 'modos', role: 'group', 'aria-label': 'Qué quieres hacer' }, bLlenar, bTexto), estado, siguiente, insertar);
+      h('div', { class: 'modos', role: 'group', 'aria-label': 'Qué quieres hacer' }, bLlenar, bTexto, bVer), estado, siguiente, insertar);
     let modo = null;
 
     const lleno = (k) => !!String(valores[k] ?? '').trim();
@@ -3700,13 +3734,15 @@
     const claves = () => [...new Set([...texto().matchAll(RE_CAMPO)].map((m) => m[1]))];
     const faltan = () => claves().filter((k) => !lleno(k) && !OPCIONALES.includes(k) && (!plantilla || FIJOS.includes(k)));
 
+    // El dinero se ve como en el contrato ($1,500.00); al tocarlo se edita el número.
+    const mostrar = (k, el) => (tipoCampo(k) === 'dinero' && lleno(k) && document.activeElement !== el ? valorParaContrato(k, 'dinero', valores[k]) : String(valores[k] ?? ''));
     function ajustarCasilla({ k, el }) {
       const vacio = !lleno(k), opcional_ = OPCIONALES.includes(k);
       el.classList.toggle('falta', vacio && !opcional_); el.classList.toggle('opcional', vacio && opcional_);
       if (el.tagName === 'INPUT' && el.type === 'text') el.size = Math.min(60, Math.max(3, (el.value || el.placeholder).length));
     }
     function pintarEstado() {
-      if (modo === 'texto') return;
+      if (modo !== 'llenar') return;
       const hay = casillas.length, n = faltan().length;
       estado.className = 'estado-doc ' + (n ? 'faltan' : 'listo');
       estado.textContent = !hay ? 'No hay casillas para llenar' : n ? `Falta${n === 1 ? '' : 'n'} ${n} ${n === 1 ? 'dato' : 'datos'}` : '✓ Todos los datos están llenos';
@@ -3726,13 +3762,14 @@
     function casilla(k) {
       const etq = etiquetaCampo(k), tipo = tipoCampo(k);
       if (plantilla && !FIJOS.includes(k)) return h('span', { class: 'dato-auto', title: 'Se llena con los datos de cada inquilino' }, etq);
-      const base = { class: 'casilla', 'aria-label': etq, title: etq, 'data-campo': k, value: String(valores[k] ?? ''),
+      const base = { class: 'casilla', 'aria-label': etq, title: etq, 'data-campo': k, value: mostrar(k, null),
         oninput: (e) => {
           valores[k] = e.target.value;
-          for (const c of casillas) if (c.k === k) { if (c.el !== e.target) c.el.value = e.target.value; ajustarCasilla(c); }
+          for (const c of casillas) if (c.k === k) { if (c.el !== e.target) c.el.value = mostrar(k, c.el); ajustarCasilla(c); }
           pintarEstado();
         },
-        onfocus: () => { ultimaClave = k; },
+        onfocus: (e) => { ultimaClave = k; if (tipo === 'dinero') { e.target.value = String(valores[k] ?? ''); e.target.select(); } },
+        onblur: (e) => { if (tipo === 'dinero' && lleno(k)) { e.target.value = valorParaContrato(k, tipo, valores[k]); ajustarCasilla({ k, el: e.target }); } },
         onkeydown: (e) => { if (e.key === 'Enter' && tipo !== 'largo') { e.preventDefault(); irSiguiente(); } } };
       const ph = etq + (OPCIONALES.includes(k) ? ' (opcional)' : '');
       const el = tipo === 'largo' ? h('textarea', { ...base, placeholder: ph, rows: '3' })
@@ -3740,14 +3777,6 @@
       const c = { k, el }; casillas.push(c); ajustarCasilla(c);
       return el;
     }
-    // Parte un texto en letras y casillas.
-    function piezas(txt, hacerCampo) {
-      const out = []; let i = 0;
-      for (const m of txt.matchAll(RE_CAMPO)) { out.push(txt.slice(i, m.index), hacerCampo(m[1])); i = m.index + m[0].length; }
-      out.push(txt.slice(i));
-      return out.filter((x) => x !== '');
-    }
-
     // ---- Cambiar el texto: cada párrafo se edita en su lugar ----
     const ficha = (k) => h('span', { class: 'dato-ficha', contenteditable: 'false', 'data-campo': k }, etiquetaCampo(k));
     function leerParrafo(el) {
@@ -3805,16 +3834,16 @@
     function pintar() {
       casillas = []; cursor = null;
       const llenando = modo === 'llenar';
-      bLlenar.setAttribute('aria-pressed', String(llenando)); bTexto.setAttribute('aria-pressed', String(!llenando));
-      estado.hidden = !llenando; siguiente.hidden = !llenando; insertar.hidden = llenando;
-      hoja.classList.toggle('editando', !llenando);
+      bLlenar.setAttribute('aria-pressed', String(llenando)); bTexto.setAttribute('aria-pressed', String(modo === 'texto')); bVer?.setAttribute('aria-pressed', String(modo === 'ver'));
+      estado.hidden = !llenando; siguiente.hidden = !llenando; insertar.hidden = modo !== 'texto';
       ayuda.className = 'muted small';
-      ayuda.textContent = !llenando ? 'Toca cualquier párrafo para cambiarlo. Las etiquetas azules son las casillas que se llenan: para agregar una, toca el lugar en el texto y elígela en la lista.'
+      ayuda.textContent = modo === 'ver' ? 'Así lo verá el inquilino en su portal.' : !llenando ? 'Toca cualquier párrafo para cambiarlo. Las etiquetas azules son las casillas que se llenan: para agregar una, toca el lugar en el texto y elígela en la lista.'
         : plantilla ? 'Llena las casillas con los datos que son iguales para todos. Las etiquetas azules se llenan solas con los datos de cada inquilino.'
         : 'Amarillo: falta llenar. Verde: ya está lleno, y lo puedes cambiar. Si un dato sale varias veces, se cambia en todas.';
-      if (llenando) hoja.replaceChildren(...bloques.map((b) => h(b.titulo ? 'h2' : 'p', { class: 'texto-doc' }, piezas(b.texto, casilla))));
+      if (llenando) hoja.replaceChildren(membrete(), ...cuerpoContrato(bloques, casilla));
+      else if (modo === 'ver') { const v = vista(); hoja.replaceChildren(...documento({ ...v.c, texto: textoFinal(texto(), valores) }, v.firmantes).childNodes); }
       else {
-        hoja.replaceChildren(...bloques.map(bloqueEditable));
+        hoja.replaceChildren(membrete(), ...bloques.map(bloqueEditable));
         if (!bloques.length) hoja.append(h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('button', { type: 'button', class: 'btn chico', onclick: () => agregarTras(null, false) }, 'Escribir o pegar el contrato')));
       }
       pintarEstado();
@@ -3825,16 +3854,16 @@
     return {
       nodo: h('div', { class: 'stack', style: 'gap:10px' }, barra, ayuda, hoja),
       texto, valores: () => ({ ...valores }), faltan, final: () => textoFinal(texto(), valores), borrador: () => conValores(texto(), valores),
-      poner: (nuevos) => { Object.assign(valores, nuevos); for (const c of casillas) if (c.k in nuevos) { c.el.value = String(valores[c.k] ?? ''); ajustarCasilla(c); } pintarEstado(); },
+      poner: (nuevos) => { Object.assign(valores, nuevos); for (const c of casillas) if (c.k in nuevos) { c.el.value = mostrar(c.k, c.el); ajustarCasilla(c); } pintarEstado(); },
     };
   }
 
   // ---------- Arso Group: contratos y plantillas ----------
   function leerArchivoPlantilla(texto, nombreArchivo) {
     const datos = { nombre: nombreArchivo.replace(/\.[^.]+$/, '').slice(0, 200) || 'Plantilla', valores: {}, texto };
-    const lineas = texto.replace(/^\uFEFF/, '').split(/\r?\n/);
+    const lineas = texto.replace(/^\uFEFF/, '').trimStart().split(/\r?\n/);
     if (lineas[0].trim() === 'ARSO-PLANTILLA') {
-      const corte = lineas.indexOf('---');
+      const corte = lineas.findIndex((l) => l.trim() === '---');
       if (corte > 0) {
         for (const l of lineas.slice(1, corte)) {
           const m = l.match(/^([a-z_]+):\s?(.*)$/); if (!m) continue;
@@ -3845,6 +3874,15 @@
       }
     }
     return datos;
+  }
+
+  // Si el archivo de la plantilla se pegó completo, su encabezado no es parte del contrato: pasa a los datos.
+  function sinEncabezado(texto, valores = {}) {
+    if (!/^\s*ARSO-PLANTILLA\s*(\n|$)/.test(texto)) return { texto, valores };
+    const d = leerArchivoPlantilla(texto, '');
+    const v = { ...valores };
+    for (const k of Object.keys(d.valores)) if (!String(v[k] ?? '').trim()) v[k] = d.valores[k];
+    return { texto: d.texto, valores: v };
   }
 
   async function admContratos(vigente) {
@@ -3896,7 +3934,8 @@
     const nombre = h('input', { type: 'text', required: true, maxlength: '200', value: p?.nombre || '' });
     const prop = h('select', {}, h('option', { value: '' }, 'Todas las propiedades'),
       props.map((x) => h('option', { value: String(x.id), selected: p?.propiedad_id === x.id }, x.nombre)));
-    const editor = editorContrato(p?.texto || '', p?.valores || {}, { plantilla: true });
+    const limpia = sinEncabezado(p?.texto || '', p?.valores || {});
+    const editor = editorContrato(limpia.texto, limpia.valores, { plantilla: true });
     const msg = h('div');
     const boton = h('button', { class: 'btn', type: 'submit', style: 'width:auto' }, 'Guardar plantilla');
     const datos = () => ({ nombre: nombre.value.trim(), propiedad_id: prop.value ? +prop.value : null, texto: editor.texto(),
@@ -3934,12 +3973,13 @@
   async function admContratoNuevo(inqId, vigente) {
     const activa = inqId ? 'inquilinos' : 'contratos';
     pinta(paginaAdmin(activa, h('p', { class: 'cargando' }, 'Cargando…')));
-    const [inqs, plantillas, props] = await Promise.all([
+    const [inqs, plantillasR, props] = await Promise.all([
       q(sb.from('inquilinos').select('*').order('nombre')),
       opcional(sb.from('plantillas').select('*').order('nombre')),
       listaPropiedades(),
     ]);
     if (!vigente()) return;
+    const plantillas = plantillasR.map((p) => ({ ...p, ...sinEncabezado(p.texto, p.valores || {}) }));
     const base = inqId ? inqs.find((i) => i.id === inqId) : null;
     if (inqId && !base) { pinta(paginaAdmin(activa, aviso('No se encontró ese inquilino.', true))); return; }
     const volver = base ? h('a', { href: '#inquilino/' + base.id }, '‹ ' + base.nombre) : h('a', { href: '#contratos' }, '‹ Contratos');
@@ -3966,7 +4006,7 @@
       const delInq = p0 ? { propiedad: nombreProp(p0), unidad: p0.unidad || '', renta: p0.renta, dia_pago: p0.dia_pago, inicio: p0.contrato_inicio || '', fin: p0.contrato_fin || '' } : {};
       const v = { fecha_hoy: hoyISO(), ocupantes: '', terminos_especiales: '', prorrateo: '', ...delInq, ...(plantillaActual()?.valores || {}) };
       v.inquilino = unirNombres(elegidos.map((i) => i.nombre));
-      if (todo || !editor) { editor = editorContrato(plantillaActual()?.texto || '', v); lugar.replaceChildren(editor.nodo); }
+      if (todo || !editor) { editor = editorContrato(plantillaActual()?.texto || '', v, { vista: () => ({ c: { estado: 'vista' }, firmantes: elegidos.map((i, n) => ({ orden: n + 1, nombre: i.nombre })) }) }); lugar.replaceChildren(editor.nodo); }
       else editor.poner(Object.fromEntries(Object.entries(v).filter(([k]) => k === 'inquilino' || (p0 !== primeroPrevio && k in delInq))));
       primeroPrevio = p0;
     };
@@ -4074,8 +4114,8 @@
     if (c.estado === 'borrador') {
       const titulo = h('input', { type: 'text', maxlength: '200', value: c.titulo });
       const abierto = abrirCampos(c.texto);
-      const editor = editorContrato(abierto.texto, abierto.valores);
-      const vista = h('div');
+      const limpio = sinEncabezado(abierto.texto, abierto.valores);
+      const editor = editorContrato(limpio.texto, limpio.valores, { vista: () => ({ c: { estado: 'vista', arrendador_firma: firmante.value.trim() }, firmantes }) });
       const firmante = h('input', { type: 'text', maxlength: '200', autocomplete: 'name', placeholder: 'Ej.: David …' });
       const guardar = async () => { await q(sb.from('contratos').update({ titulo: titulo.value.trim() || c.titulo, texto: editor.borrador() }).eq('id', c.id)); };
       // Agregar o quitar inquilinos mientras es borrador.
@@ -4124,13 +4164,11 @@
               try { await guardar(); msg.append(aviso('Guardado.')); } catch (err) { console.error(err); msg.append(aviso('No se pudo guardar.', true), detalle(err)); }
               e.target.disabled = false;
             } }, 'Guardar cambios'),
-            h('button', { class: 'btn chico claro', type: 'button', onclick: () => vista.replaceChildren(vista.childNodes.length ? '' : documento({ ...c, texto: editor.final() }, firmantes)) }, 'Ver cómo queda'),
             h('button', { class: 'btn chico claro', type: 'button', onclick: async (e) => {
               if (!confirm('¿Borrar este borrador?')) return; e.target.disabled = true;
               try { await q(sb.from('contratos').delete().eq('id', c.id)); location.hash = '#contratos'; }
               catch (err) { console.error(err); e.target.disabled = false; msg.append(aviso('No se pudo borrar.', true)); }
-            } }, 'Borrar borrador')),
-          vista),
+            } }, 'Borrar borrador'))),
         h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Enviar para firmar'),
           h('p', { class: 'muted small', style: 'margin:0' }, firmantes.length > 1
             ? `Firmas tú primero como arrendador escribiendo tu nombre. A cada inquilino (${quienes}) le llegará su propio correo para entrar al portal, leer y firmar. Te avisamos por correo cada vez que alguien firme, y a todos cuando el contrato quede completo.`
