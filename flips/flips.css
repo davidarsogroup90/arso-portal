@@ -67,3 +67,24 @@ tr.est-off td:not(:first-child) { opacity: .45; }
 /* Costos reales */
 .cr-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line2); }
 .cr-fila:first-child { border-top: 0; }
+
+/* Gastos por grupo */
+.grupos-gasto { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.grupo-gasto + .grupo-gasto { border-top: 1px solid var(--line); }
+.grupo-cabeza { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto minmax(110px, auto); align-items: center; gap: 12px; min-height: 58px; padding: 10px 16px; }
+.grupo-cabeza::before { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; }
+.grupo-cabeza strong { text-align: right; font-size: 17px; }
+.grupo-nombre { font-weight: 600; font-size: 16px; }
+summary.grupo-cabeza { cursor: pointer; list-style: none; }
+summary.grupo-cabeza::-webkit-details-marker { display: none; }
+summary.grupo-cabeza:hover, .grupo-gasto[open] > summary { background: #FAF9F6; }
+.grupo-gasto[open] > summary::before { transform: rotate(45deg); }
+.grupo-gasto[open] > .tabla-wrap { padding: 0 16px 12px; border-top: 1px solid var(--line2); }
+.grupo-gasto.vacio { color: var(--muted); }
+.grupo-gasto.vacio .grupo-cabeza::before { visibility: hidden; }
+@media (max-width: 560px) { .grupo-cabeza { grid-template-columns: 12px minmax(0, 1fr) auto; padding: 10px 12px; } .grupo-cabeza > .small { grid-column: 2; grid-row: 2; } .grupo-cabeza strong { grid-column: 3; grid-row: 1 / span 2; } }
+@media (max-width: 560px) {
+  .grupo-gasto .tabla-wrap :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
+  .grupo-gasto[open] > .tabla-wrap { padding: 0 4px 8px; }
+  .grupo-gasto .tabla-wrap :is(th, td) { padding-left: 8px; padding-right: 8px; }
+}

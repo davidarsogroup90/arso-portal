@@ -6,7 +6,7 @@
   const C = window.ARSO_CONFIG || {};
   const app = document.getElementById('app');
   const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey);
-  const st = { session: null, admin: false, renderId: 0 };
+  const st = { session: null, admin: false, renderId: 0, gruposAbiertos: new Set() };
 
   // ---------- Utilidades ----------
   function h(tag, attrs, ...kids) {
@@ -234,7 +234,7 @@
       inputs[k] = h('input', { type: 'number', min: '0', step: tipo === 'n' ? '0.5' : '0.01', inputmode: 'decimal', value: k === 'rehab_estimado' && partidas.length ? String(partidas.reduce((a, p) => a + +p.estimado, 0)) : f[k] == null ? '' : String(+f[k]),
         disabled: k === 'rehab_estimado' && partidas.length ? true : null });
       return h('label', { class: 'campo' }, etq, inputs[k],
-        k === 'rehab_estimado' && partidas.length ? h('span', { class: 'muted small', style: 'font-weight:400' }, 'Viene del presupuesto por categoría (abajo).') : ayuda ? h('span', { class: 'muted small', style: 'font-weight:400' }, ayuda) : null);
+        k === 'rehab_estimado' && partidas.length ? h('span', { class: 'muted small', style: 'font-weight:400' }, 'Es la suma del presupuesto que ya tenías por categoría.') : ayuda ? h('span', { class: 'muted small', style: 'font-weight:400' }, ayuda) : null);
     };
     const resultado = h('div', { class: 'calc-res' });
     const valores = () => { const v = {}; for (const [k] of CAMPOS_ANALISIS) v[k] = num(inputs[k].value); return v; };
@@ -377,6 +377,15 @@
       await guardarFlip(v, bAnalisis);
     } }, 'Guardar análisis');
 
+    // Con presupuesto por categoría, el estimado no se puede escribir: este botón lo deja en un solo número.
+    const bUnSolo = partidas.length ? h('button', { class: 'btn chico claro', type: 'button', onclick: async () => {
+      const tot = partidas.reduce((a, p) => a + +p.estimado, 0);
+      if (!confirm(`La remodelación estimada quedará en ${dinero(tot)} como un solo número que puedes cambiar, y se borra el desglose del presupuesto por categoría. Tus gastos no cambian. ¿Seguir?`)) return;
+      bUnSolo.disabled = true;
+      try { await q(sb.from('flips').update({ rehab_estimado: tot }).eq('id', f.id)); await q(sb.from('flip_partidas').delete().eq('flip_id', f.id)); render(); }
+      catch (err) { console.error(err); bUnSolo.disabled = false; msg.replaceChildren(aviso('No se pudo cambiar.', true), detalle(err)); window.scrollTo(0, 0); }
+    } }, 'Cambiar remodelación estimada') : null;
+
     // Compra y venta
     const cv = {
       precio_compra: h('input', { type: 'number', min: '0', step: '0.01', inputmode: 'decimal', value: f.precio_compra ?? '' }),
@@ -414,42 +423,9 @@
       h('div', { class: 'grid2' }, lbl('Precio de lista para vender ($)', cv.precio_lista_venta), lbl('Precio de venta ($)', cv.precio_venta), lbl('Fecha de venta', cv.fecha_venta)),
       h('div', {}, bCV));
 
-    // Presupuesto por categoría
-    const gastadoCat = (cat) => gastos.filter((g) => g.tipo === 'remodelacion' && g.categoria === cat).reduce((a, g) => a + +g.monto, 0);
-    const catsUsadas = [...new Set([...partidas.map((p) => p.categoria), ...gastos.filter((g) => g.tipo === 'remodelacion').map((g) => g.categoria || 'Otro')])];
-    const inPart = {};
-    const filaCat = (cat) => {
-      const p = partidas.find((x) => x.categoria === cat), est = p ? +p.estimado : 0, usado = gastadoCat(cat);
-      inPart[cat] = h('input', { type: 'number', min: '0', step: '0.01', inputmode: 'decimal', value: p ? String(+p.estimado) : '', 'aria-label': 'Estimado de ' + cat, style: 'max-width:140px;min-height:40px' });
-      const dif = est - usado;
-      return h('tr', {}, h('td', {}, cat), h('td', { class: 'num' }, inPart[cat]), h('td', { class: 'num' }, dinero2(usado)),
-        h('td', { class: 'num', style: dif < 0 ? 'color:var(--bad);font-weight:600' : null }, est ? (dif < 0 ? '− ' : '') + dinero2(Math.abs(dif)) : '—'),
-        h('td', { style: 'min-width:120px' }, est ? h('div', { class: 'barra-prog', style: 'margin:0', title: pct(usado / est) }, h('span', { style: `width:${Math.min(100, usado / est * 100)}%;${usado > est ? 'background:var(--bad)' : ''}` })) : null));
-    };
-    const nuevaCat = h('select', { 'aria-label': 'Categoría para agregar' }, h('option', { value: '' }, '— Agregar categoría —'), CATS.remodelacion.filter((c) => !catsUsadas.includes(c)).map((c) => h('option', { value: c }, c)));
-    const cuerpoCats = h('tbody', {}, catsUsadas.map(filaCat));
-    nuevaCat.addEventListener('change', () => { if (!nuevaCat.value) return; cuerpoCats.append(filaCat(nuevaCat.value)); catsUsadas.push(nuevaCat.value); nuevaCat.querySelector(`option[value="${CSS.escape(nuevaCat.value)}"]`).remove(); nuevaCat.value = ''; });
-    const bPres = h('button', { class: 'btn chico', type: 'button', onclick: async () => {
-      msg.replaceChildren(); bPres.disabled = true;
-      try {
-        const filas = Object.entries(inPart).map(([categoria, i]) => ({ flip_id: f.id, categoria, estimado: num(i.value) || 0 }));
-        const conValor = filas.filter((x) => x.estimado > 0), sinValor = filas.filter((x) => !(x.estimado > 0)).map((x) => x.categoria);
-        if (conValor.length) await q(sb.from('flip_partidas').upsert(conValor, { onConflict: 'flip_id,categoria' }));
-        if (sinValor.length) await q(sb.from('flip_partidas').delete().eq('flip_id', f.id).in('categoria', sinValor));
-        render();
-      } catch (err) { console.error(err); bPres.disabled = false; msg.append(aviso('No se pudo guardar el presupuesto.', true), detalle(err)); window.scrollTo(0, 0); }
-    } }, 'Guardar presupuesto');
-    const totEst = partidas.reduce((a, p) => a + +p.estimado, 0), totUsado = N.real.porTipo.remodelacion;
-    const secPres = h('section', { class: 'card stack' },
-      h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Presupuesto de remodelación contra lo gastado'),
-        totEst ? h('span', { class: 'pill ' + (totUsado > totEst ? 'urgente' : 'terminado') }, `${dinero(totUsado)} de ${dinero(totEst)}`) : null),
-      h('p', { class: 'muted small', style: 'margin:0' }, 'Escribe lo que planeas gastar en cada parte. Lo gastado sale de los gastos de remodelación que anotes abajo.'),
-      h('div', { class: 'tabla-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['Categoría', 'Presupuesto', 'Gastado', 'Queda', ''].map((x, i) => h('th', { class: i && i < 4 ? 'num' : null }, x)))), cuerpoCats,
-        h('tfoot', {}, h('tr', {}, h('th', {}, 'Total'), h('th', { class: 'num' }, dinero2(totEst)), h('th', { class: 'num' }, dinero2(totUsado)), h('th', { class: 'num' }, totEst ? dinero2(totEst - totUsado) : '—'), h('th'))))),
-      h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, h('div', { style: 'min-width:220px' }, nuevaCat), bPres));
-
     // Gastos
     const g = {
+      grupo: h('select', {}, h('option', { value: '' }, 'Automático'), GRUPOS_GASTO.filter((x) => x[0] !== 'otros').map(([k, t]) => h('option', { value: k }, t))),
       fecha: h('input', { type: 'date', value: hoyISO(), max: hoyISO(), required: true }),
       tipo: h('select', {}, Object.entries(TIPOS).map(([k, t]) => h('option', { value: k, selected: k === (f.etapa === 'venta' || f.etapa === 'vendida' ? 'venta' : 'remodelacion') }, t))),
       categoria: h('select', {}),
@@ -469,27 +445,38 @@
       try {
         const recibo = g.recibo.files[0] ? await subir(f.id, g.recibo.files[0], 'recibos') : null;
         await q(sb.from('flip_gastos').insert({ flip_id: f.id, fecha: g.fecha.value || hoyISO(), tipo: g.tipo.value, categoria: g.categoria.value,
-          descripcion: g.descripcion.value.trim(), proveedor: g.proveedor.value.trim(), monto, recibo }));
+          ...ponerEnGrupo({ descripcion: g.descripcion.value.trim(), proveedor: g.proveedor.value.trim() }, g.grupo.value), monto, recibo }));
         render();
       } catch (err) { console.error(err); bG.disabled = false; msgG.append(aviso(err.message && /25 MB/.test(err.message) ? err.message : 'No se pudo anotar el gasto.', true), detalle(err)); }
     } },
-      h('div', { class: 'grid2' }, lbl('Fecha', g.fecha), lbl('Tipo', g.tipo), lbl('Categoría', g.categoria), lbl('Monto ($)', g.monto)),
+      h('div', { class: 'grid2' }, lbl('Grupo', g.grupo), lbl('Fecha', g.fecha), lbl('Tipo', g.tipo), lbl('Categoría', g.categoria), lbl('Monto ($)', g.monto)),
       h('div', { class: 'grid2' }, lbl('Descripción', g.descripcion), lbl('Proveedor o tienda', g.proveedor), lbl('Recibo (foto o PDF, opcional)', g.recibo)),
       h('div', {}, bG), msgG);
     const totTipo = Object.entries(TIPOS).map(([k, t]) => h('div', { class: 'row between small' }, h('span', { class: 'muted' }, t), h('strong', { class: 'num' }, dinero2(N.real.porTipo[k]))));
+    const tablaGastos = (xs) => h('div', { class: 'tabla-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Monto', ''].map((x, i) => h('th', { class: i === 4 ? 'num' : null }, x)))),
+      h('tbody', {}, xs.map((x) => h('tr', {}, h('td', { style: 'white-space:nowrap' }, fechaDia(x.fecha)), h('td', {}, TIPOS[x.tipo]), h('td', {}, x.categoria),
+        h('td', {}, [x.descripcion, x.proveedor].filter(Boolean).join(' · ') || '—', x.recibo && urls[x.recibo] ? [' · ', h('a', { href: urls[x.recibo], target: '_blank', rel: 'noopener noreferrer' }, 'recibo')] : null),
+        h('td', { class: 'num' }, dinero2(x.monto)),
+        h('td', {}, h('button', { class: 'link small', type: 'button', 'aria-label': 'Borrar gasto', onclick: async (e) => {
+          if (!confirm(`¿Borrar el gasto de ${dinero2(x.monto)}?`)) return; e.target.disabled = true;
+          try { await q(sb.from('flip_gastos').delete().eq('id', x.id)); if (x.recibo) await sb.storage.from('flips').remove([x.recibo]); render(); }
+          catch (err) { console.error(err); e.target.disabled = false; alert('No se pudo borrar.'); }
+        } }, 'Borrar')))))));
+    // Cada grupo se abre y se cierra; se recuerda cuáles están abiertos al volver a dibujar la página.
+    const grupoNodo = ([k, nombre]) => {
+      const xs = gastos.filter((x) => grupoGasto(x) === k), clave = f.id + '|' + k;
+      const cabeza = [h('span', { class: 'grupo-nombre' }, nombre), h('span', { class: 'muted small' }, xs.length ? `${xs.length} ${xs.length === 1 ? 'gasto' : 'gastos'}` : 'Sin gastos'),
+        h('strong', { class: 'num' }, dinero2(xs.reduce((a, x) => a + +x.monto, 0)))];
+      if (!xs.length) return h('div', { class: 'grupo-gasto vacio' }, h('div', { class: 'grupo-cabeza' }, cabeza));
+      const d = h('details', { class: 'grupo-gasto', open: st.gruposAbiertos.has(clave) ? true : null }, h('summary', { class: 'grupo-cabeza' }, cabeza), tablaGastos(xs));
+      d.addEventListener('toggle', () => { if (d.open) st.gruposAbiertos.add(clave); else st.gruposAbiertos.delete(clave); });
+      return d;
+    };
     const secGastos = h('section', { class: 'card stack' },
       h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Gastos'), h('span', { class: 'pill nuevo' }, `Total ${dinero2(N.real.gastado)}`)),
       h('details', { open: !gastos.length ? true : null }, h('summary', { style: 'cursor:pointer;font-weight:600;color:var(--verde);min-height:44px;display:flex;align-items:center' }, '+ Anotar un gasto'), formG),
       gastos.length ? h('div', { class: 'grid2', style: 'gap:6px 24px' }, totTipo) : null,
-      gastos.length ? h('div', { class: 'tabla-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Monto', ''].map((x, i) => h('th', { class: i === 4 ? 'num' : null }, x)))),
-        h('tbody', {}, gastos.map((x) => h('tr', {}, h('td', { style: 'white-space:nowrap' }, fechaDia(x.fecha)), h('td', {}, TIPOS[x.tipo]), h('td', {}, x.categoria),
-          h('td', {}, [x.descripcion, x.proveedor].filter(Boolean).join(' · ') || '—', x.recibo && urls[x.recibo] ? [' · ', h('a', { href: urls[x.recibo], target: '_blank', rel: 'noopener noreferrer' }, 'recibo')] : null),
-          h('td', { class: 'num' }, dinero2(x.monto)),
-          h('td', {}, h('button', { class: 'link small', type: 'button', 'aria-label': 'Borrar gasto', onclick: async (e) => {
-            if (!confirm(`¿Borrar el gasto de ${dinero2(x.monto)}?`)) return; e.target.disabled = true;
-            try { await q(sb.from('flip_gastos').delete().eq('id', x.id)); if (x.recibo) await sb.storage.from('flips').remove([x.recibo]); render(); }
-            catch (err) { console.error(err); e.target.disabled = false; alert('No se pudo borrar.'); }
-          } }, 'Borrar')))))))
+      gastos.length ? h('div', { class: 'grupos-gasto' }, GRUPOS_GASTO.map(grupoNodo))
         : h('p', { class: 'muted', style: 'margin:0' }, 'Todavía no hay gastos.'));
 
     // Fotos y documentos
@@ -568,9 +555,9 @@
     const contenido = {
       resumen: () => [resumen, secRes, secRenta(ctx), secCostosReales(ctx, CR),
         h('section', { class: 'card stack' }, h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Análisis del trato'),
-          bAnalisis), calc.nodo),
+          h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, bUnSolo, bAnalisis)), calc.nodo),
         secCV, h('section', { class: 'card stack' }, h('h2', { style: 'margin:0' }, 'Notas'), notas, h('div', {}, bNotas)), h('div', { class: 'no-print' }, borrarCasa)],
-      gastos: () => [secPres, gastosPorCategoria(f, gastos, partidas), secGastos],
+      gastos: () => [secGastos, gastosPorCategoria(f, gastos, partidas)],
       comps: () => [secComps(ctx)],
       fotos: () => [secArch],
     }[pes]();
@@ -1347,6 +1334,26 @@
       h('details', { class: 'card', open: nuevaAbierta ? true : null }, h('summary', { style: 'cursor:pointer;font-weight:700;color:var(--verde);min-height:44px;display:flex;align-items:center' }, '+ Agregar una propiedad'), formA),
       h('nav', { class: 'chips', 'aria-label': 'Filtro' }, FILTROS.map(([k, t, fn]) => h('a', { href: '#propiedades/' + k, class: 'chip normal', 'aria-current': fx[0] === k ? 'page' : null }, `${t} (${flips.filter(fn).length})`))),
       tabla, tarjetas));
+  }
+
+  // Grupos de la lista de gastos. El grupo sale de lo que dice el gasto: primero nómina y contratos, luego la tienda.
+  const GRUPOS_GASTO = [
+    ['nomina', 'Nómina', (x) => /^\s*(n[oó]mina|payroll)\b/i.test(x.descripcion)],
+    ['contratos', 'Contratos', (x) => /^\s*(contrato\b|pago a contratista)/i.test(x.descripcion)],
+    ['homedepot', 'Home Depot', (x) => /home\s*depot/i.test(x.proveedor + ' ' + x.descripcion)],
+    ['lowes', "Lowe's", (x) => /\blowe[’'`]?s\b/i.test(x.proveedor + ' ' + x.descripcion)],
+    ['windowdepot', 'Window Depot', (x) => /windows?\s*depot/i.test(x.proveedor + ' ' + x.descripcion)],
+    ['otros', 'Otros', () => true],
+  ];
+  const grupoGasto = (x) => GRUPOS_GASTO.find((g) => g[2]({ descripcion: x.descripcion || '', proveedor: x.proveedor || '' }))[0];
+  // Escribe el gasto de forma que quede en el grupo elegido.
+  function ponerEnGrupo(x, grupo) {
+    if (!grupo || grupoGasto(x) === grupo) return x;
+    if (grupo === 'nomina' || grupo === 'contratos') {
+      const pre = grupo === 'nomina' ? 'Nómina' : 'Contrato';
+      return { ...x, descripcion: (pre + (x.descripcion ? ': ' + x.descripcion : '')).slice(0, 300) };
+    }
+    return grupo === 'otros' ? x : { ...x, proveedor: GRUPOS_GASTO.find((g) => g[0] === grupo)[1] };
   }
 
   // Resumen de gastos por categoría de una casa (para la pestaña Gastos).
