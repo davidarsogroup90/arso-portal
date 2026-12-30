@@ -88,3 +88,6 @@ summary.grupo-cabeza:hover, .grupo-gasto[open] > summary { background: #FAF9F6; 
   .grupo-gasto[open] > .tabla-wrap { padding: 0 4px 8px; }
   .grupo-gasto .tabla-wrap :is(th, td) { padding-left: 8px; padding-right: 8px; }
 }
+
+/* Voz dentro de la casa */
+.voz-casa { display: grid; gap: 10px; margin: 12px 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #FAF9F6; }

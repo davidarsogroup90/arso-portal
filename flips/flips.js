@@ -452,6 +452,20 @@
       h('div', { class: 'grid2' }, lbl('Grupo', g.grupo), lbl('Fecha', g.fecha), lbl('Tipo', g.tipo), lbl('Categoría', g.categoria), lbl('Monto ($)', g.monto)),
       h('div', { class: 'grid2' }, lbl('Descripción', g.descripcion), lbl('Proveedor o tienda', g.proveedor), lbl('Recibo (foto o PDF, opcional)', g.recibo)),
       h('div', {}, bG), msgG);
+    const llenarVoz = (t) => {
+      const r = entenderNota(t, []);
+      g.tipo.value = r.cat ? r.cat[1] : 'remodelacion'; pintarCats(); g.categoria.value = r.cat ? r.cat[2] : 'Otro';
+      g.grupo.value = r.grupo || (r.tienda ? GRUPOS_GASTO.find((x) => x[1] === r.tienda)?.[0] || '' : '');
+      g.monto.value = r.monto ? String(r.monto) : ''; g.fecha.value = r.fecha;
+      g.proveedor.value = r.tienda || r.persona; g.descripcion.value = t.slice(0, 300);
+      const que = [g.grupo.value ? 'grupo ' + g.grupo.selectedOptions[0].textContent : r.tienda, 'categoría ' + g.categoria.value, fechaDia(r.fecha)].filter(Boolean).join(', ');
+      formG.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return r.varios ? avisoVarios() : !r.monto ? aviso(`Llené lo que entendí (${que}). Falta el monto: escríbelo abajo.`, true)
+        : h('div', { class: 'aviso' }, `Entendí ${dinero2(r.monto)}, ${que}. Revisa abajo y toca "Anotar gasto".`);
+    };
+    const vozG = h('div', { class: 'voz-casa' }, h('div', { style: 'font-weight:600' }, 'Dilo con tu voz'),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'Di cuánto fue, dónde y en qué. Yo lleno el gasto y tú solo revisas.'),
+      notaDeVoz('Ayer gasté 245 dólares en Home Depot en pintura', llenarVoz));
     const totTipo = Object.entries(TIPOS).map(([k, t]) => h('div', { class: 'row between small' }, h('span', { class: 'muted' }, t), h('strong', { class: 'num' }, dinero2(N.real.porTipo[k]))));
     const tablaGastos = (xs) => h('div', { class: 'tabla-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Monto', ''].map((x, i) => h('th', { class: i === 4 ? 'num' : null }, x)))),
       h('tbody', {}, xs.map((x) => h('tr', {}, h('td', { style: 'white-space:nowrap' }, fechaDia(x.fecha)), h('td', {}, TIPOS[x.tipo]), h('td', {}, x.categoria),
@@ -474,7 +488,7 @@
     };
     const secGastos = h('section', { class: 'card stack' },
       h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Gastos'), h('span', { class: 'pill nuevo' }, `Total ${dinero2(N.real.gastado)}`)),
-      h('details', { open: !gastos.length ? true : null }, h('summary', { style: 'cursor:pointer;font-weight:600;color:var(--verde);min-height:44px;display:flex;align-items:center' }, '+ Anotar un gasto'), formG),
+      h('details', { open: !gastos.length ? true : null }, h('summary', { style: 'cursor:pointer;font-weight:600;color:var(--verde);min-height:44px;display:flex;align-items:center' }, '+ Anotar un gasto'), vozG, formG),
       gastos.length ? h('div', { class: 'grid2', style: 'gap:6px 24px' }, totTipo) : null,
       gastos.length ? h('div', { class: 'grupos-gasto' }, GRUPOS_GASTO.map(grupoNodo))
         : h('p', { class: 'muted', style: 'margin:0' }, 'Todavía no hay gastos.'));
@@ -913,7 +927,7 @@
     seguro: 'Seguro', hipoteca: 'Hipoteca / intereses', hoa: 'HOA', jardineria: 'Jardinería', limpieza: 'Limpieza', plagas: 'Control de plagas',
     administracion: 'Administración', legal: 'Legal y contabilidad', publicidad: 'Publicidad', electrodomesticos: 'Electrodomésticos y muebles', otro: 'Otro',
   };
-  const TIENDAS = [[/home\s*depot|homedepot|depot/, 'Home Depot'], [/lowe'?s|lowes|\blows\b|\blowe\b/, "Lowe's"], [/ferguson/, 'Ferguson'], [/floor\s*(and|&|y)\s*decor/, 'Floor & Decor'],
+  const TIENDAS = [[/windows?\s*depot/, 'Window Depot'], [/home\s*depot|homedepot|depot/, 'Home Depot'], [/lowe'?s|lowes|\blows\b|\blowe\b/, "Lowe's"], [/ferguson/, 'Ferguson'], [/floor\s*(and|&|y)\s*decor/, 'Floor & Decor'],
     [/sherwin/, 'Sherwin-Williams'], [/harbor\s*freight/, 'Harbor Freight'], [/amazon/, 'Amazon'], [/walmart/, 'Walmart'], [/costco/, 'Costco'], [/\bace\b/, 'Ace Hardware'], [/menards/, 'Menards']];
   // Palabras que dicen qué categoría es. [regex, tipo de flip, categoría de flip, categoría de renta]
   const PALABRAS = [
@@ -950,21 +964,60 @@
   }
   function categoriaDe(texto) { const s = sinAcentos(texto); return PALABRAS.find(([re]) => re.test(s)) || null; }
   function tiendaDe(texto) { const s = sinAcentos(texto); const t = TIENDAS.find(([re]) => re.test(s)); return t ? t[1] : ''; }
-  // Entiende una nota como "gasté 245 con 30 en Home Depot en pintura para la Saguaro, ayer".
-  function entenderNota(texto, opciones) {
-    const s = sinAcentos(texto).replace(/(\d),(\d{3})/g, '$1$2');
-    let monto = null, m;
-    if ((m = s.match(/\$\s*(\d+(?:\.\d{1,2})?)/))) monto = +m[1];
-    else if ((m = s.match(/(\d+)\s*(?:dolares|dls|dlls|usd|bucks)?\s*con\s*(\d{1,2})\b/))) monto = +(m[1] + '.' + m[2].padStart(2, '0'));
-    else if ((m = s.match(/(\d+(?:\.\d{1,2})?)\s*(?:dolares|dls|dlls|usd|bucks)/))) monto = +m[1];
-    else {
-      const casa = buscarCasa(texto, opciones), nums = [...s.matchAll(/\b\d+(?:\.\d{1,2})?\b/g)].map((x) => x[0]).filter((x) => !(casa && fichas(casa.nombre).includes(x)));
-      if (nums.length === 1) monto = +nums[0];
-    }
-    const d = new Date(); if (/\banteayer|antier\b/.test(s)) d.setDate(d.getDate() - 2); else if (/\bayer\b/.test(s)) d.setDate(d.getDate() - 1);
-    const fecha = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return { monto: monto && monto > 0 ? monto : null, tienda: tiendaDe(texto), casa: buscarCasa(texto, opciones), cat: categoriaDe(texto), fecha };
+  const MESES_V = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const DIAS_V = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  // Fecha dicha: "ayer", "antier", "el viernes" (el último que pasó) o "el 15 de diciembre". Nunca queda en el futuro.
+  function fechaDicha(s) {
+    const d = new Date(); d.setHours(12, 0, 0, 0);
+    const m = s.match(new RegExp(`\\b(\\d{1,2}|primero) de (${MESES_V.join('|')})(?: del? (20\\d\\d))?\\b`)), dia = s.match(new RegExp(`\\b(?:el|este) (?:pasado )?(${DIAS_V.join('|')})\\b`));
+    if (m) {
+      const n = m[1] === 'primero' ? 1 : +m[1], mes = MESES_V.indexOf(m[2]);
+      const x = new Date(m[3] ? +m[3] : d.getFullYear(), mes, n, 12);
+      if (!m[3] && x > d) x.setFullYear(x.getFullYear() - 1);
+      if (x.getDate() === n && x <= d) d.setTime(x.getTime());
+    } else if (/\b(anteayer|antier)\b/.test(s)) d.setDate(d.getDate() - 2);
+    else if (/\bayer\b/.test(s)) d.setDate(d.getDate() - 1);
+    else if (dia) d.setDate(d.getDate() - (d.getDay() - DIAS_V.indexOf(dia[1]) + 7) % 7);
+    return { fecha: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, resto: m ? s.replace(m[0], ' ') : s };
   }
+  // Entiende una nota como "gasté 245 con 30 en Home Depot en pintura para la Saguaro, ayer".
+  // Si oye varias cantidades y ninguna es el total, no adivina: monto queda vacío y varios = true.
+  function entenderNota(texto, opciones) {
+    const { fecha, resto } = fechaDicha(sinAcentos(texto).replace(/(\d),(\d{3})/g, '$1$2'));
+    const s = resto.replace(/\b(\d{1,3}|un) mil(?: (\d{1,3}))?\b/g, (_, a, b) => String((a === 'un' ? 1 : +a) * 1000 + +(b || 0)))
+      .replace(/(\d+)\s*(?:dolares|dls|dlls|usd|bucks)?\s*con\s*(\d{1,2})\b(?:\s*centavos)?/g, (_, a, b) => `${a}.${b.padStart(2, '0')} dolares`);
+    const N = '(\\d+(?:\\.\\d{1,2})?)\\b', todos = (re) => [...new Set([...s.matchAll(re)].map((x) => +(x[1] || x[2])))].filter((x) => x > 0);
+    const casa = buscarCasa(texto, opciones);
+    const total = s.match(new RegExp(`\\btotal(?: (?:de|fue|fueron|es|son))*\\s*(?:us)?\\$?\\s*${N}`));
+    let xs = total ? [+total[1]] : todos(new RegExp(`\\$\\s*${N}|${N}\\s*(?:dolares|dls|dlls|usd|bucks)`, 'g'));
+    if (!xs.length) xs = todos(new RegExp(`\\b(?:gast[eo]|gastamos|pag[ueo]+|pagamos|cost[oa]|costaron|fueron|por)\\s+${N}`, 'g'));
+    if (!xs.length) xs = [...s.matchAll(/\b\d+(?:\.\d{1,2})?\b/g)].map((x) => x[0]).filter((x) => !(casa && fichas(casa.nombre).includes(x))).map(Number);
+    const monto = xs.length === 1 && xs[0] > 0 ? xs[0] : null;
+    const grupo = /\b(nomina|payroll|sueldos?|salarios?|la raya)\b/.test(s) ? 'nomina' : /\b(contratos?|contratistas?)\b/.test(s) ? 'contratos' : '';
+    const persona = grupo ? (texto.match(/(?:^|\s)(?:a|al|de|con)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)(?=[\s,.]|$)/) || [])[1] || '' : '';
+    return { monto, varios: xs.length > 1, tienda: tiendaDe(texto), casa, cat: grupo === 'nomina' ? ['', 'remodelacion', 'Otro', 'reparaciones'] : categoriaDe(texto), fecha, grupo, persona };
+  }
+  // Micrófono y nota: escucha, escribe lo que oyó y llama a llenar(texto), que devuelve el aviso para mostrar.
+  function notaDeVoz(ejemplo, llenar) {
+    const nota = h('textarea', { maxlength: '1000', rows: '3', 'aria-label': 'Lo que dijiste', placeholder: 'Ej.: ' + ejemplo, style: 'min-height:84px' });
+    const msgV = h('div', { class: 'small', 'aria-live': 'polite' });
+    const usar = () => { const t = nota.value.trim(); rc(msgV, t ? llenar(t) : aviso('Primero di o escribe el gasto.', true)); };
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    const bMic = h('button', { class: 'btn mic', type: 'button', 'aria-label': 'Hablar' }, '🎤  Toca y di el gasto');
+    if (SR) bMic.addEventListener('click', () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false;
+      const antes = nota.value.trim();
+      rec.onresult = (e) => { nota.value = [antes, [...e.results].map((x) => x[0].transcript).join(' ')].filter(Boolean).join(' '); };
+      rec.onerror = (e) => { rc(msgV, aviso(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Tu teléfono no dio permiso para usar el micrófono. Permítelo en la configuración del navegador, o usa el micrófono del teclado.' : 'No se escuchó bien. Inténtalo otra vez.', true)); };
+      rec.onend = () => { rec = null; bMic.classList.remove('grabando'); bMic.textContent = '🎤  Toca y di el gasto'; if (nota.value.trim() && nota.value.trim() !== antes) usar(); };
+      rec.start(); bMic.classList.add('grabando'); bMic.textContent = '● Escuchando… toca para terminar'; rc(msgV);
+    });
+    return [SR ? bMic : h('p', { class: 'small', style: 'margin:0' }, 'En este navegador usa el micrófono 🎤 de tu teclado para dictar aquí:'),
+      nota, h('div', {}, h('button', { class: 'btn chico claro', type: 'button', onclick: usar }, 'Llenar el gasto con esto')), msgV];
+  }
+  const avisoVarios = () => aviso('Oí varias cantidades y no sé cuál es el total. Escribe el monto abajo, o borra la nota y di un gasto a la vez.', true);
   async function opcionesCasas() {
     const [flips, props] = await Promise.all([q(sb.from('flips').select('id,direccion,ciudad,etapa').order('direccion')), opcional(sb.from('propiedades').select('id,nombre').order('nombre'))]);
     const orden = (e) => (EN_CURSO.includes(e) ? 0 : TRATOS.includes(e) ? 1 : 2);
@@ -1037,39 +1090,23 @@
     pintarTotal();
 
     // ---- Nota de voz ----
-    const nota = h('textarea', { maxlength: '1000', rows: '3', placeholder: 'Ej.: Gasté 245 dólares en Home Depot en pintura para la Saguaro', style: 'min-height:84px' });
-    const msgV = h('div', { class: 'small' });
-    const llenar = () => {
-      const t = nota.value.trim(); if (!t) { rc(msgV, aviso('Primero di o escribe el gasto.', true)); return; }
+    const llenar = (t) => {
       const r = entenderNota(t, opts), faltan = [];
       if (r.casa) { I.casa.value = r.casa.v; localStorage.setItem('flips-ultima-casa', r.casa.v); } else if (!I.casa.value) faltan.push('la propiedad');
       const c = casaSel();
       pintarCats(r.cat ? { tipo: c && c.tipo === 'flip' ? r.cat[1] : undefined, cat: r.cat[2], renta: r.cat[3] } : undefined);
-      if (r.monto) I.monto.value = String(r.monto); else faltan.push('el monto');
-      if (r.tienda) I.proveedor.value = r.tienda;
-      I.fecha.value = r.fecha; I.descripcion.value = t.slice(0, 300);
+      I.monto.value = r.monto ? String(r.monto) : ''; if (!r.monto && !r.varios) faltan.push('el monto');
+      I.proveedor.value = r.tienda || r.persona;
+      I.fecha.value = r.fecha; I.descripcion.value = ponerEnGrupo({ descripcion: t, proveedor: '' }, r.grupo).descripcion.slice(0, 300);
       pintarTotal();
-      rc(msgV, faltan.length ? aviso(`Llené lo que entendí. Falta ${faltan.join(' y ')}: escríbelo abajo.`, true)
-        : h('div', { class: 'aviso' }, `Entendí ${dinero2(r.monto)}${r.tienda ? ' en ' + r.tienda : ''} para ${c ? c.nombre : '—'}. Revisa abajo y dale Guardar.`));
       I.monto.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return [r.varios ? avisoVarios() : null, faltan.length ? aviso(`Llené lo que entendí. Falta ${faltan.join(' y ')}: escríbelo abajo.`, true)
+        : r.varios ? null : h('div', { class: 'aviso' }, `Entendí ${dinero2(r.monto)}${r.tienda ? ' en ' + r.tienda : ''} para ${c ? c.nombre : '—'}. Revisa abajo y dale Guardar.`)];
     };
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let rec = null;
-    const bMic = h('button', { class: 'btn mic', type: 'button', 'aria-label': 'Hablar' }, '🎤  Toca y di el gasto');
-    if (SR) bMic.addEventListener('click', () => {
-      if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false;
-      const antes = nota.value.trim();
-      rec.onresult = (e) => { nota.value = [antes, [...e.results].map((x) => x[0].transcript).join(' ')].filter(Boolean).join(' '); };
-      rec.onerror = (e) => { rc(msgV, aviso(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Tu teléfono no dio permiso para usar el micrófono. Permítelo en la configuración del navegador, o usa el micrófono del teclado.' : 'No se escuchó bien. Inténtalo otra vez.', true)); };
-      rec.onend = () => { rec = null; bMic.classList.remove('grabando'); bMic.textContent = '🎤  Toca y di el gasto'; if (nota.value.trim() && nota.value.trim() !== antes) llenar(); };
-      rec.start(); bMic.classList.add('grabando'); bMic.textContent = '● Escuchando… toca para terminar'; rc(msgV);
-    });
     const secVoz = h('section', { class: 'card stack', style: 'gap:10px' },
       h('h2', { style: 'margin:0' }, 'Dilo con tu voz'),
       h('p', { class: 'muted small', style: 'margin:0' }, 'Di cuánto, dónde y para qué casa. Ej.: "245 dólares en Home Depot, pintura, para la Saguaro". Lo lleno yo y tú solo revisas.'),
-      SR ? bMic : h('p', { class: 'small', style: 'margin:0' }, 'En este navegador usa el micrófono 🎤 de tu teclado para dictar aquí:'),
-      nota, h('div', {}, h('button', { class: 'btn chico claro', type: 'button', onclick: llenar }, 'Llenar el gasto con esto')), msgV);
+      notaDeVoz('Gasté 245 dólares en Home Depot en pintura para la Saguaro', llenar));
 
     // ---- Formulario ----
     const msg = h('div'), bG = h('button', { class: 'btn', type: 'submit' }, 'Guardar gasto');
