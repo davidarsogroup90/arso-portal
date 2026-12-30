@@ -90,4 +90,5 @@ summary.grupo-cabeza:hover, .grupo-gasto[open] > summary { background: #FAF9F6; 
 }
 
 /* Voz dentro de la casa */
-.voz-casa { display: grid; gap: 10px; margin: 12px 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #FAF9F6; }
+.formas-gasto { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin: 12px 0 18px; }
+.voz-casa { display: grid; gap: 10px; align-content: start; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #FAF9F6; }

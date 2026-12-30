@@ -443,7 +443,7 @@
       if (!(monto > 0)) { msgG.append(aviso('Escribe el monto.', true)); return; }
       bG.disabled = true;
       try {
-        const recibo = g.recibo.files[0] ? await subir(f.id, g.recibo.files[0], 'recibos') : null;
+        const arch = g.recibo.files[0] || reciboLeido, recibo = arch ? await subir(f.id, arch, 'recibos') : null;
         await q(sb.from('flip_gastos').insert({ flip_id: f.id, fecha: g.fecha.value || hoyISO(), tipo: g.tipo.value, categoria: g.categoria.value,
           ...ponerEnGrupo({ descripcion: g.descripcion.value.trim(), proveedor: g.proveedor.value.trim() }, g.grupo.value), monto, recibo }));
         render();
@@ -463,6 +463,39 @@
       return r.varios ? avisoVarios() : !r.monto ? aviso(`Llené lo que entendí (${que}). Falta el monto: escríbelo abajo.`, true)
         : h('div', { class: 'aviso' }, `Entendí ${dinero2(r.monto)}, ${que}. Revisa abajo y toca "Anotar gasto".`);
     };
+    // Foto o PDF: se lee, llena el gasto y queda como recibo.
+    let reciboLeido = null, turno = 0;
+    const inFoto = h('input', { type: 'file', accept: 'image/*,application/pdf', hidden: true, 'aria-label': 'Foto o PDF del recibo' });
+    const msgF = h('div', { class: 'small', 'aria-live': 'polite' }), bFoto = h('button', { class: 'btn mic', type: 'button', onclick: () => inFoto.click() }, '📷  Foto o PDF del recibo');
+    inFoto.addEventListener('change', async () => {
+      const a = inFoto.files[0]; inFoto.value = ''; if (!a) return;
+      if (a.size > 25 * 1024 * 1024) { rc(msgF, aviso('El archivo pesa más de 25 MB.', true)); return; }
+      if (!/^image\//.test(a.type) && !/\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(a.name)) { rc(msgF, aviso('Solo puedo leer fotos y PDF.', true)); return; }
+      const mio = ++turno, estado = h('span', {}, 'Leyendo el recibo… la primera vez tarda un poco más.');
+      reciboLeido = a; g.recibo.value = ''; bFoto.disabled = bG.disabled = true; rc(msgF, h('div', { class: 'aviso' }, estado));
+      const pie = h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap;margin-top:8px' }, h('span', { class: 'muted', style: 'overflow-wrap:anywhere' }, `📎 ${a.name} se guardará como recibo.`),
+        h('button', { class: 'link small', type: 'button', onclick: () => { reciboLeido = null; pie.remove(); } }, 'Quitar'));
+      let r = null;
+      try { r = entenderRecibo(await leerArchivo(a, (p) => { estado.textContent = `Leyendo el recibo… ${p}%`; })); } catch (err) { console.error(err); }
+      if (mio !== turno) return;
+      bFoto.disabled = bG.disabled = false;
+      g.monto.value = r?.monto ? r.monto.toFixed(2) : ''; g.fecha.value = r?.fecha || hoyISO(); g.proveedor.value = r?.tienda || '';
+      g.tipo.value = r?.cat ? r.cat[0] : 'remodelacion'; pintarCats(); g.categoria.value = r?.cat ? r.cat[1] : 'Otro';
+      g.grupo.value = r?.grupo || (r?.tienda && GRUPOS_GASTO.find((x) => x[1] === r.tienda)?.[0]) || '';
+      g.descripcion.value = r?.tienda ? `Compra en ${r.tienda}${r.cat ? ': ' + r.cat[1] : ''}` : '';
+      if (!r || (!r.monto && !r.devolucion && !r.tienda && !r.fecha)) { rc(msgF, aviso('No pude leer este recibo. Toma la foto de cerca, derecha y con buena luz, o llena los datos abajo.', true), pie); return; }
+      const revisar = [r.dudoso && r.monto ? 'el monto (vi más de un total)' : null, !r.fecha ? 'la fecha (no la encontré y puse hoy)' : null, !r.tienda ? 'de quién es' : null, !r.cat ? 'la categoría' : null].filter(Boolean);
+      const igual = r.monto && gastos.find((x) => Math.abs(+x.monto - r.monto) < 0.005 && ((r.tienda && grupoGasto(x) === grupoGasto({ proveedor: r.tienda })) || x.fecha === g.fecha.value));
+      rc(msgF, r.devolucion ? aviso('Parece una devolución. No llené el monto para no sumarla como gasto.', true)
+        : !r.monto ? aviso('No encontré el total. Escribe el monto abajo.', true)
+          : h('div', { class: 'aviso' }, `Leí ${dinero2(r.monto)}${r.tienda ? ' en ' + r.tienda : ''}, ${fechaDia(g.fecha.value)}, categoría ${g.categoria.value}. Compáralo con el recibo y toca "Anotar gasto".`),
+        igual ? aviso(`Ojo: ya hay un gasto de ${dinero2(igual.monto)} del ${fechaDia(igual.fecha)} en esta casa. Puede ser el mismo.`, true) : null,
+        revisar.length ? h('p', { class: 'muted', style: 'margin:8px 0 0' }, `Revisa ${revisar.join(', ')}.`) : null, pie);
+      formG.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    g.recibo.addEventListener('change', () => { if (g.recibo.files[0] && reciboLeido) { reciboLeido = null; msgF.querySelector('.row')?.remove(); } });
+    const fotoG = h('div', { class: 'voz-casa' }, h('div', { style: 'font-weight:600' }, 'Mándalo con una foto'),
+      h('p', { class: 'muted small', style: 'margin:0' }, 'Toma o sube la foto del recibo, o un PDF. Yo leo el total, la fecha y la tienda, y tú solo revisas.'), bFoto, inFoto, msgF);
     const vozG = h('div', { class: 'voz-casa' }, h('div', { style: 'font-weight:600' }, 'Dilo con tu voz'),
       h('p', { class: 'muted small', style: 'margin:0' }, 'Di cuánto fue, dónde y en qué. Yo lleno el gasto y tú solo revisas.'),
       notaDeVoz('Ayer gasté 245 dólares en Home Depot en pintura', llenarVoz));
@@ -488,7 +521,7 @@
     };
     const secGastos = h('section', { class: 'card stack' },
       h('div', { class: 'row between', style: 'flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Gastos'), h('span', { class: 'pill nuevo' }, `Total ${dinero2(N.real.gastado)}`)),
-      h('details', { open: !gastos.length ? true : null }, h('summary', { style: 'cursor:pointer;font-weight:600;color:var(--verde);min-height:44px;display:flex;align-items:center' }, '+ Anotar un gasto'), vozG, formG),
+      h('details', { open: !gastos.length ? true : null }, h('summary', { style: 'cursor:pointer;font-weight:600;color:var(--verde);min-height:44px;display:flex;align-items:center' }, '+ Anotar un gasto'), h('div', { class: 'formas-gasto' }, vozG, fotoG), formG),
       gastos.length ? h('div', { class: 'grid2', style: 'gap:6px 24px' }, totTipo) : null,
       gastos.length ? h('div', { class: 'grupos-gasto' }, GRUPOS_GASTO.map(grupoNodo))
         : h('p', { class: 'muted', style: 'margin:0' }, 'Todavía no hay gastos.'));
@@ -1016,6 +1049,100 @@
     });
     return [SR ? bMic : h('p', { class: 'small', style: 'margin:0' }, 'En este navegador usa el micrófono 🎤 de tu teclado para dictar aquí:'),
       nota, h('div', {}, h('button', { class: 'btn chico claro', type: 'button', onclick: usar }, 'Llenar el gasto con esto')), msgV];
+  }
+  // ---------- Leer un recibo (foto o PDF) en el navegador ----------
+  const LECTURA = new URL('../vendor/lectura/', location.href.split('#')[0]).href;
+  let cargaOCR = null;
+  const cargarOCR = () => (cargaOCR ||= new Promise((ok, mal) => {
+    const e = h('script', { src: LECTURA + 'tesseract.min.js' });
+    e.onload = () => ok(window.Tesseract); e.onerror = () => { cargaOCR = null; e.remove(); mal(new Error('No se pudo cargar el lector.')); };
+    document.head.append(e);
+  }));
+  // Pasa la imagen a grises y le quita las sombras para que las letras se lean mejor.
+  function limpiarImagen(img, w0, h0) {
+    const k = Math.min(2400 / Math.max(w0, h0), Math.max(1, 1100 / w0)), w = Math.round(w0 * k), al = Math.round(h0 * k);
+    const nuevo = (a, b) => { const c = document.createElement('canvas'); c.width = Math.max(1, a); c.height = Math.max(1, b); return c; };
+    const c = nuevo(w, al), x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, al); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, al);
+    const chico = nuevo(Math.round(w / 40), Math.round(al / 40)), xc = chico.getContext('2d'); xc.imageSmoothingQuality = 'high'; xc.drawImage(c, 0, 0, chico.width, chico.height);
+    const fondo = nuevo(w, al), xf = fondo.getContext('2d', { willReadFrequently: true }); xf.imageSmoothingQuality = 'high'; xf.drawImage(chico, 0, 0, w, al);
+    const d = x.getImageData(0, 0, w, al), f = xf.getImageData(0, 0, w, al).data, a = d.data, gris = (q, i) => q[i] * 0.3 + q[i + 1] * 0.59 + q[i + 2] * 0.11;
+    for (let i = 0; i < a.length; i += 4) { const v = Math.min(255, gris(a, i) / Math.max(30, gris(f, i)) * 235); a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; }
+    x.putImageData(d, 0, 0); return c;
+  }
+  async function leerImagenes(canvases, avance) {
+    const T = await cargarOCR();
+    const w = await T.createWorker('eng+spa', 1, { workerPath: LECTURA + 'worker.min.js', corePath: LECTURA.replace(/\/$/, ''), langPath: LECTURA.replace(/\/$/, ''), workerBlobURL: false,
+      logger: (m) => { if (m.status === 'recognizing text') avance(Math.round(m.progress * 100)); } });
+    try {
+      await w.setParameters({ tessedit_pageseg_mode: '4', preserve_interword_spaces: '1' });
+      const t = []; for (const c of canvases) t.push((await w.recognize(c)).data.text); return t.join('\n');
+    } finally { w.terminate(); }
+  }
+  async function leerArchivo(archivo, avance) {
+    if (archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name)) {
+      const pdf = await import(LECTURA + 'pdf.min.mjs'); pdf.GlobalWorkerOptions.workerSrc = LECTURA + 'pdf.worker.min.mjs';
+      const tarea = pdf.getDocument({ data: await archivo.arrayBuffer(), isEvalSupported: false }), doc = await tarea.promise;
+      try {
+        const lineas = [];
+        for (let n = 1; n <= Math.min(doc.numPages, 8); n++) {
+          const filas = [];
+          for (const it of (await (await doc.getPage(n)).getTextContent()).items) {
+            if (!it.str?.trim()) continue; const y = it.transform[5];
+            let f = filas.find((z) => Math.abs(z.y - y) < 3); if (!f) filas.push(f = { y, xs: [] }); f.xs.push([it.transform[4], it.str]);
+          }
+          lineas.push(...filas.sort((a, b) => b.y - a.y).map((f) => f.xs.sort((a, b) => a[0] - b[0]).map((z) => z[1]).join(' ')));
+        }
+        if (lineas.join('').length > 40) return lineas.join('\n');
+        const cs = []; // PDF escaneado: se lee como foto
+        for (let n = 1; n <= Math.min(doc.numPages, 3); n++) {
+          const pag = await doc.getPage(n), v0 = pag.getViewport({ scale: 1 }), v = pag.getViewport({ scale: 2000 / Math.max(v0.width, v0.height) });
+          const c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
+          await pag.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; cs.push(limpiarImagen(c, c.width, c.height));
+        }
+        return await leerImagenes(cs, avance);
+      } finally { tarea.destroy(); }
+    }
+    const url = URL.createObjectURL(archivo);
+    try { const img = new Image(); img.src = url; await img.decode(); return await leerImagenes([limpiarImagen(img, img.naturalWidth, img.naturalHeight)], avance); }
+    finally { URL.revokeObjectURL(url); }
+  }
+  // Saca monto, fecha, tienda y categoría del texto de un recibo. Lo que no está claro queda vacío.
+  function entenderRecibo(texto) {
+    const L = texto.split('\n').map((x) => sinAcentos(x).trim()).filter(Boolean);
+    const montos = (l) => [...l.matchAll(/(-\s*)?\$?\s*(-\s*)?((?:\d{1,3}(?:[,.]\s?\d{3})+|\d+))\s?[.,]\s?(\d{2})(?![\d%])(\s*-)?/g)].map((m) => (m[1] || m[2] || m[5] ? -1 : 1) * +(m[3].replace(/\D/g, '') + '.' + m[4]));
+    const enLinea = (re, no) => L.flatMap((l, i) => { if (!re.test(l) || (no && no.test(l))) return []; const a = montos(l), b = a.length ? a : montos(L[i + 1] || ''); return b.length ? [b.at(-1)] : []; }).filter((v) => v);
+    const NO = /sub\s*-?\s*total|sav(ed|ings)|ahorr|discount|descuento|items?\b|articulos|total\s+(sales\s+)?tax|points|before|year to date|ytd/;
+    const fuertes = enLinea(/grand\s*total|(amount|balance|total)\s*due|(invoice|order)\s*total|total\s*a\s*pagar|total\s*(amount|paid|usd)|net pay/, NO), simples = enLinea(/(^|[^a-z])t[o0]ta[l1i]\b/, NO);
+    const sub = enLinea(/sub\s*-?\s*total/).at(-1), imp = enLinea(/\btax\b|impuesto|\biva\b/, /total\s*(due|a)/).at(-1);
+    const cand = [...fuertes, ...simples], cuadra = sub && cand.find((v) => Math.abs(v - sub - (imp || 0)) < 0.015);
+    let monto = cuadra || fuertes.at(-1) || simples.at(-1) || null;
+    const devolucion = monto != null && monto < 0;
+    if (devolucion) monto = null;
+    const dudoso = !cuadra && new Set(cand.map(Math.abs)).size > 1;
+    // Fecha: primero la que está junto a la palabra fecha o a una hora; nunca la de vencimiento ni una futura.
+    const MES = ['jan|ene', 'feb', 'mar', 'apr|abr', 'may', 'jun', 'jul', 'aug|ago', 'sep', 'oct', 'nov', 'dec|dic'], hoy = hoyISO(), fechas = [];
+    L.forEach((l) => {
+      if (/expir|\bdue\b|venc|vence|valid|return|devol/.test(l) && !/invoice date|order date|fecha de compra/.test(l)) return;
+      const pon = (a, m, d) => { a = +a; if (a < 100) a += 2000; const x = new Date(a, m - 1, +d, 12), iso = `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (x.getMonth() === m - 1 && x.getDate() === +d && iso <= hoy && a >= +hoy.slice(0, 4) - 5) fechas.push([/date|fecha|\d:\d\d/.test(l) ? 0 : 1, iso]); };
+      for (const m of l.matchAll(/\b(20\d\d)-(\d{1,2})-(\d{1,2})\b/g)) pon(m[1], +m[2], m[3]);
+      for (const m of l.matchAll(/(?<![\d/-])(\d{1,2})[/-](\d{1,2})[/-](20\d\d|\d\d)(?!\d)/g)) pon(m[3], +m[1], m[2]);
+      MES.forEach((n, i) => {
+        for (const m of l.matchAll(new RegExp(`\\b(?:${n})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d\\d)\\b`, 'g'))) pon(m[2], i + 1, m[1]);
+        for (const m of l.matchAll(new RegExp(`\\b(\\d{1,2})\\s+(?:de\\s+)?(?:${n})[a-z]*\\.?,?\\s+(?:de\\s+|del\\s+)?(20\\d\\d)\\b`, 'g'))) pon(m[2], i + 1, m[1]);
+      });
+    });
+    const fecha = fechas.sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+    const todo = L.join('\n'), tienda = tiendaDe(L.slice(0, 12).join('\n')) || tiendaDe(todo);
+    let cat = null;
+    if (!tienda) cat = /tucson electric|southwest gas|tucson water|utility bill|\bkwh\b/.test(todo) ? ['mantener', 'Servicios (agua, luz, gas)'] : /insurance|\bpremium\b|poliza/.test(todo) ? ['mantener', 'Seguro'] : null;
+    if (!cat) { // la categoría con más renglones de productos
+      const items = L.filter((l) => !/total|\btax\b|depot|lowe|decor|visa|master|return|policy|www|\.com|phone|store|thank|gracias|cashier|survey/.test(l));
+      const votos = PALABRAS.filter((x) => x[1] === 'remodelacion' && x[2] !== 'Otro').map((x) => [x[2], items.filter((l) => x[0].test(l)).length]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
+      cat = votos.length ? ['remodelacion', votos[0][0]] : null;
+    }
+    const grupo = tienda ? '' : /\b(payroll|nomina|pay stub|earnings statement)\b/.test(todo) ? 'nomina' : /\b(contrato|contract|contractor)\b/.test(todo) ? 'contratos' : '';
+    return { monto, devolucion, dudoso, fecha, tienda, cat: grupo === 'nomina' ? ['remodelacion', 'Otro'] : cat, grupo };
   }
   const avisoVarios = () => aviso('Oí varias cantidades y no sé cuál es el total. Escribe el monto abajo, o borra la nota y di un gasto a la vez.', true);
   async function opcionesCasas() {
